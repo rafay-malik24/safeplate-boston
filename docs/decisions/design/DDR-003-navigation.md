@@ -1,6 +1,6 @@
 # DDR-003: Navigation (desktop and mobile)
 
-- ID: DDR-003 · Status: Proposed · Date: 2026-11-26
+- ID: DDR-003 · Status: Superseded by DDR-009 (2026-11-27), except option A (T05 Harbor Pill), kept as fx N00 · Date: 2026-11-26
 
 ## Context
 Needs: primary sections (Nearby, Search, Insights, Following), an alerts badge, a search entry

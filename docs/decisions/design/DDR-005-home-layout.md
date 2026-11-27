@@ -1,6 +1,6 @@
 # DDR-005: Home / landing layout
 
-- ID: DDR-005 · Status: Proposed · Date: 2026-11-26
+- ID: DDR-005 · Status: Superseded by DDR-009 (2026-11-27) · Date: 2026-11-26
 
 ## Context
 Home must state the value in one line, offer "Check where I am" (location requested only on tap),

@@ -8,14 +8,18 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
 ### Design (docs/decisions/design/)
 | ID | Title | Status |
 |---|---|---|
-| [DDR-001](decisions/design/DDR-001-color-palette.md) | Color palette and status colors | Proposed |
-| [DDR-002](decisions/design/DDR-002-typography.md) | Typography | Proposed |
-| [DDR-003](decisions/design/DDR-003-navigation.md) | Navigation (desktop + mobile) | Proposed |
-| [DDR-004](decisions/design/DDR-004-motion.md) | Motion system | Proposed |
-| [DDR-005](decisions/design/DDR-005-home-layout.md) | Home / landing layout | Proposed |
+| [DDR-001](decisions/design/DDR-001-color-palette.md) | Color palette and status colors | Superseded by DDR-011 |
+| [DDR-002](decisions/design/DDR-002-typography.md) | Typography | Superseded by DDR-012 |
+| [DDR-003](decisions/design/DDR-003-navigation.md) | Navigation (desktop + mobile) | Superseded by DDR-009 (except T05, kept as N00) |
+| [DDR-004](decisions/design/DDR-004-motion.md) | Motion system | Superseded by DDR-009, ADR-012 |
+| [DDR-005](decisions/design/DDR-005-home-layout.md) | Home / landing layout | Superseded by DDR-009 |
 | [DDR-006](decisions/design/DDR-006-nearby-map-sheet.md) | Nearby map + list, bottom sheet | Proposed |
 | [DDR-007](decisions/design/DDR-007-detail-risk-score.md) | Restaurant detail + risk-score visualization | Proposed |
 | [DDR-008](decisions/design/DDR-008-alerts-following.md) | Alerts and following | Proposed |
+| [DDR-009](decisions/design/DDR-009-effects-library-composer.md) | Effects library and landing composer | Proposed |
+| [DDR-010](decisions/design/DDR-010-photography.md) | Photography | Proposed |
+| [DDR-011](decisions/design/DDR-011-color-duotones-status.md) | Color system: duotones and status colors | Proposed |
+| [DDR-012](decisions/design/DDR-012-typography.md) | Typography sources and pairings | Proposed |
 
 ### Architecture (docs/decisions/architecture/)
 | ID | Title | Status |
@@ -31,6 +35,8 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
 | ADR-009 | mysql2 pool and prepared statements | Phase 4 |
 | ADR-010 | Server-side sessions, bcrypt 12, CSRF | Phase 4 |
 | ADR-011 | OpenStreetMap tiles, no tile caching (+ Leaflet wrapper, see log) | Phase 5 |
+| [ADR-012](decisions/architecture/ADR-012-gsap-three-webgl.md) | GSAP + Three.js and the WebGL performance strategy | Accepted |
+| [ADR-013](decisions/architecture/ADR-013-font-licensing-hosting.md) | Font licensing and hosting | Accepted |
 
 ## Log
 - 2026-11-26 · Project root is C:\Users\rafay\safeplate-boston, not the OneDrive "SafePlate"

@@ -49,10 +49,10 @@ passes incl. the anti-generic critique, axe + reduced-motion checks, committed.
 - [x] fx kit (env, GSAP+Lenis bridge, gates, pause, copy, mocks), builder contract, fx tests
 - [x] Old Style Lab removed (T05 kept as N00)
 - [ ] Research: Track A + Kind 50 + Track B + Behance/Dribbble catalog; Effects catalog in DESIGN_RESEARCH.md
-- [ ] Photography (docs/IMAGE_CREDITS.md, public/media, fx/media/manifest.ts) + <Photo>
+- [x] Photography (docs/IMAGE_CREDITS.md, public/media, fx/media/manifest.ts) + <Photo>/<InlineVideo>
 ### Color (7 palettes)
-- [ ] D1 Night Market · [ ] D2 Cobalt Press · [ ] D3 Oxblood (duotones)
-- [ ] A1 Stainless · [ ] A2 Back Bay · [ ] A3 Harbor Night · [ ] A4 Pistachio (two + accent)
+- [x] D1 Night Market · [x] D2 Cobalt Press · [x] D3 Oxblood (duotones)
+- [x] A1 Stainless · [x] A2 Back Bay · [x] A3 Harbor Night · [x] A4 Pistachio (two + accent)
 - [x] Status sticker system (scripts/status-colors.ts; contrast gate 28/28)
 ### Type (6 pairings)
 - [x] 1 Public Record · [x] 2 City Signal · [x] 3 Kinetic Gothic · [x] 4 Swiss Grail · [x] 5 Sharp Plate · [x] 6 Long Read (fonts load; specimens at /fx/type/:id)

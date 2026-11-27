@@ -1,6 +1,6 @@
 # DDR-004: Motion system
 
-- ID: DDR-004 · Status: Proposed · Date: 2026-11-26
+- ID: DDR-004 · Status: Superseded by DDR-009 and ADR-012 (2026-11-27) · Date: 2026-11-26
 
 ## Context
 Motion must feel crafted but calm, use only approved licenses (no GSAP, no Motion+), animate

@@ -41,7 +41,7 @@ not fade-ups. If it could be dropped onto any SaaS site unchanged, it isn't done
 - `PauseButton.tsx` → `usePausable()` + `<PauseButton>` for anything moving on its own > 5 s.
 - `copy.ts` (headlines, CTAs, stats, neighborhoods, steps, DATA_CREDIT) · `mock.ts` (seeded places).
 - `Photo.tsx` → `<Photo id="…" sizes="…" />` responsive AVIF/WebP with LQIP; `photoUrl(id, minWidth)` for
-  WebGL textures; `<InlineVideo id="video/…" paused={paused} />` (in-view autoplay, poster under reduced
+  WebGL textures; `<InlineVideo id="steam-stew-pot" paused={paused} />` (in-view autoplay, poster under reduced
   motion; any section using it needs a `<PauseButton>`). Media: `src/fx/media/manifest.ts` (`MEDIA`,
   `mediaById`, ids, alt, tags, group, orientation, dominant color). No faces anywhere.
 - `slot.tsx` → `useSlot()` → `{ role, H, H2 }`.

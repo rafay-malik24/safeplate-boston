@@ -1,6 +1,6 @@
 # DDR-001: Color palette and status colors
 
-- ID: DDR-001 · Status: Proposed · Date: 2026-11-26
+- ID: DDR-001 · Status: Superseded by DDR-011 (2026-11-27) · Date: 2026-11-26
 
 ## Context
 SafePlate is a food-safety tool: trustworthy and calm, never alarmist, with pass / conditional /

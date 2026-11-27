@@ -111,13 +111,20 @@ function accented(id: PaletteId, name: string, mood: string, light: string, dark
 }
 
 export const PALETTES: Palette[] = [
-  duotone("D1", "Night Market", "Near-black and electric lime: loud, nocturnal, confident.", "#0D0E0B", "#CCF25C", "Pending Effects catalog colors"),
-  duotone("D2", "Cobalt Press", "Cobalt ink on newsprint: civic, printed, unmistakable.", "#1B2ED6", "#F2EEE4", "Pending Effects catalog colors"),
-  duotone("D3", "Oxblood", "Oxblood and peach: warm, dining-room, a little dramatic.", "#3A0C15", "#FFCBAE", "Pending Effects catalog colors"),
-  accented("A1", "Stainless", "Kitchen steel and graphite with a tomato-red signal.", "#E8EAE6", "#141618", "#FF5533", "#FF6A4A", "light", "Pending Effects catalog colors"),
-  accented("A2", "Back Bay", "Cream and espresso with an electric-blue signal.", "#F3ECDF", "#23170F", "#2A43FF", "#8C9BFF", "light", "Pending Effects catalog colors"),
-  accented("A3", "Harbor Night", "Deep harbor teal and sea-glass with a marigold signal (dark-first).", "#D5E6DF", "#0B1A1E", "#C77700", "#FFB627", "dark", "Pending Effects catalog colors"),
-  accented("A4", "Pistachio", "Pistachio and plum with a rose signal.", "#E3ECCB", "#2B1030", "#D6336C", "#FF7AA2", "light", "Pending Effects catalog colors"),
+  duotone("D1", "Night Market", "Near-black and electric lime: loud, nocturnal, confident.", "#0D0E0B", "#CCF25C",
+    "Kind 50 (deep forest #0b291a + lime #ccf88e), Opal Tadpole (black + one yellow)"),
+  duotone("D2", "Cobalt Press", "Cobalt ink on newsprint: civic, printed, unmistakable.", "#1228C9", "#F4F0E6",
+    "Apartments Comparison (deep cobalt #001CA1 on white), La boîte à slides (one saturated blue-violet)"),
+  duotone("D3", "Oxblood", "Oxblood and peach: warm, dining-room, a little dramatic.", "#3A0C15", "#F7C9A2",
+    "BEINGS (near-black brown #1b0800 + peach #f6c9a1), Agrumea Farm (burgundy #762530 on cream)"),
+  accented("A1", "Stainless", "Kitchen steel and graphite with a hot-orange signal.", "#E8EAE6", "#141618", "#FF5F1F", "#FF7A45", "light",
+    "Grab&Go (orange #ff5f00 on sand), Workcation (marker red #F85540), Butter (ink #0f0f0f on #fafafa)"),
+  accented("A2", "Back Bay", "Cream and espresso with an electric-blue signal.", "#F3ECDF", "#23170F", "#2A43FF", "#8C9BFF", "light",
+    "Delta Cafés (espresso #2b1b14 / sand), Odyssee Clinic (cream #fffcf8), Apartments Comparison (cobalt)"),
+  accented("A3", "Harbor Night", "Deep harbor teal and sea-glass with a periwinkle signal (dark-first).", "#D5E6DF", "#0A1F22", "#5A3FD8", "#B4A6FF", "dark",
+    "Polpharma (teal #005453), La boîte à slides (violet #6630ff), Emotion Agency (lavender). A yellow accent was rejected: it collides with the conditional status."),
+  accented("A4", "Pistachio", "Pistachio and plum with a rose signal.", "#E3ECCB", "#2B1030", "#D6336C", "#FF7AA2", "light",
+    "Kind 50 (cream #fef7e9 + soft greens), Emotion Agency (lavender ground, deep ink #2a1647)"),
 ];
 
 export const paletteById = (id: PaletteId) => PALETTES.find((p) => p.id === id) ?? PALETTES[0]!;

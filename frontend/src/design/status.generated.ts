@@ -34,15 +34,15 @@ export const STATUS_BY_PALETTE: Record<string, Record<"pass" | "passBg" | "passF
     "failFg": "#783246"
   },
   "A1": {
-    "pass": "#1D83A4",
-    "passBg": "#D7F0FB",
-    "passFg": "#235466",
-    "cond": "#8A5F18",
-    "condBg": "#FDE8CB",
-    "condFg": "#604825",
-    "fail": "#8D0E41",
-    "failBg": "#FEE3E8",
-    "failFg": "#783246"
+    "pass": "#027FBB",
+    "passBg": "#DAEEFE",
+    "passFg": "#2C516B",
+    "cond": "#733D00",
+    "condBg": "#FBE7D8",
+    "condFg": "#733D00",
+    "fail": "#AB5E59",
+    "failBg": "#FFE4E1",
+    "failFg": "#7A3430"
   },
   "A2": {
     "pass": "#0B517F",
@@ -59,12 +59,12 @@ export const STATUS_BY_PALETTE: Record<string, Record<"pass" | "passBg" | "passF
     "pass": "#1D83A4",
     "passBg": "#D7F0FB",
     "passFg": "#235466",
-    "cond": "#733D00",
-    "condBg": "#FBE7D8",
-    "condFg": "#733D00",
-    "fail": "#CD345D",
-    "failBg": "#FFE3E6",
-    "failFg": "#793240"
+    "cond": "#9D6C2D",
+    "condBg": "#F9E8D6",
+    "condFg": "#624727",
+    "fail": "#7A3430",
+    "failBg": "#FFE4E1",
+    "failFg": "#7A3430"
   },
   "A4": {
     "pass": "#1D83A4",

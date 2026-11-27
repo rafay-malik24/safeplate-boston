@@ -1,6 +1,6 @@
 # DDR-002: Typography
 
-- ID: DDR-002 · Status: Proposed · Date: 2026-11-26
+- ID: DDR-002 · Status: Superseded by DDR-012 (2026-11-27) · Date: 2026-11-26
 
 ## Context
 Research: hero H1 72–110 px desktop / 36–60 px mobile, line-height 0.8–1.1, tracking −0.01 to
