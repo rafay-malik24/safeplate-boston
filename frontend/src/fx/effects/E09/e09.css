@@ -29,8 +29,9 @@
   opacity: 1;
 }
 
-/* Active: pointer hover (fine pointers only, like the reference), keyboard focus, or the phone's
-   reading line. */
+/* Filled: pointer hover (fine pointers only, like the reference), keyboard focus, or [data-active]
+   = the kitchen whose photo is on screen (so a photo is never shown without its name filled, also
+   while the pointer crosses a gap, and on phones it is the row at the reading line). */
 @media (hover: hover) and (pointer: fine) {
   .e09-pill:hover .e09-bg {
     transform: scale(1.065, 1.095);
@@ -48,20 +49,20 @@
   }
 }
 .e09-pill:focus-visible .e09-bg,
-.e09-pill[data-line] .e09-bg {
+.e09-pill[data-active] .e09-bg {
   transform: scale(1.065, 1.095);
 }
 .e09-pill:focus-visible .e09-circle,
-.e09-pill[data-line] .e09-circle {
+.e09-pill[data-active] .e09-circle {
   transform: translate(-50%, -50%) scale(1);
   transition-duration: 1250ms;
 }
 .e09-pill:focus-visible .e09-on,
-.e09-pill[data-line] .e09-on {
+.e09-pill[data-active] .e09-on {
   opacity: 1;
 }
 .e09-pill:focus-visible .e09-off,
-.e09-pill[data-line] .e09-off {
+.e09-pill[data-active] .e09-off {
   opacity: 0;
   transition: opacity 0s linear 400ms;
 }
@@ -73,10 +74,43 @@
 
 /* The pill under the pointer (or the one whose photo is showing) rides above the photo, like the
    reference's hovered row over its own image. */
-.e09-pill:hover,
-.e09-pill:focus-visible,
-.e09-pill[data-active] {
+.e09[data-layout="follow"] .e09-pill:hover,
+.e09[data-layout="follow"] .e09-pill:focus-visible,
+.e09[data-layout="follow"] .e09-pill[data-active] {
   z-index: 30;
+}
+
+/* The button spans its whole column track (no dead gaps), so the focus ring goes on the visible
+   pill instead of the track-wide box: same 3 px --sp-focus ring, 2 px offset. */
+.e09-pill:focus-visible {
+  outline: none;
+}
+.e09-pill:focus-visible [data-e09-shape] {
+  outline: 3px solid var(--sp-focus);
+  outline-offset: 2px;
+}
+
+/* Touch: the sticky photo slot (stacked above the list on phones, beside it on tablets). On phones
+   a 24 px fade under it lets rows dissolve instead of being sliced at the hairline. */
+.e09-slot {
+  top: var(--sp-sticky-top);
+}
+.e09-slot::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 24px;
+  background: linear-gradient(var(--sp-bg), transparent);
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .e09-slot {
+    top: calc(var(--sp-sticky-top) + 24px);
+  }
+  .e09-slot::after {
+    content: none;
+  }
 }
 
 /* Phones: the reading line sweeps the fill in from the number badge. */

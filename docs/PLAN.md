@@ -71,7 +71,7 @@ Parked items keep their partial work + research on branch `parked-phase1b`; they
 - N03, N04, N05, N06: parked (branch parked-phase1b)
 ### Effects
 - [x] E01 preloader · [ ] E03 (Kind 50 video stills) · [ ] E06 stacking cards (Get Hyped) · [ ] E07 zoom-through (Telescope)
-- [ ] E09 (Kind 50 index) · [ ] E10 curtain transition (Snellenberg) · [x] E12 marquee · [ ] E14 (Kind 50 wheel) · [ ] E16 sticker footer (Truus)
+- [x] E09 (Kind 50 index) · [ ] E10 curtain transition (Snellenberg) · [x] E12 marquee · [ ] E14 (Kind 50 wheel) · [ ] E16 sticker footer (Truus)
 - E02, E04, E05, E08, E11, E13, E15: parked (branch parked-phase1b)
 ### Features
 - [ ] F1a · [ ] F1b · [ ] F2a · [ ] F3a · [ ] F4b · [ ] F5b · [ ] F6b · [ ] F7b · [ ] F8a

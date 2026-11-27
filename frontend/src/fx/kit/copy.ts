@@ -35,6 +35,9 @@ export const STATS = {
   neighborhoods: 23,
   passRate: 0.71,
   criticalLastYear: 1260,
+  /** Mock counts until Phase 3; show this next to any count ("as of Nov 2026"). */
+  asOf: "Nov 2026",
+  asOfIso: "2026-11-01",
 };
 
 /** Neighborhoods used for labels and indexes (real Boston neighborhoods; data is mock). */

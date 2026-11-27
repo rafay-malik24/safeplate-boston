@@ -1,6 +1,6 @@
 /**
  * WCAG 2.2.2 (Pause, Stop, Hide): anything that moves on its own for more than 5 s gets this control.
- * Starts paused under reduced motion. The button is a real toggle (aria-pressed) with a visible label.
+ * Starts paused under reduced motion. The visible label itself says what a press does (Pause … / Play …), so no aria-pressed (it would read "Play videos, pressed").
  */
 import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,7 +18,6 @@ export function PauseButton({ paused, onToggle, label = "animation", className =
     <button
       type="button"
       onClick={onToggle}
-      aria-pressed={paused}
       className={`inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-line-strong bg-bg/85 px-4 text-sm font-semibold text-ink backdrop-blur-sm ${className}`}
     >
       {paused ? <Play aria-hidden="true" size={16} /> : <Pause aria-hidden="true" size={16} />}

@@ -39,6 +39,8 @@ const FADE = CustomEase.create("e09-fade", "0.14,1,0.34,1");
 const TAU = 160;
 /** At most 3 photo swaps per second (no strobing on fast sweeps). */
 const MIN_SWAP = 334;
+/** Phones: height of the fade under the sticky slot (rows dissolve into it instead of being sliced). */
+const SLOT_FADE = 24;
 const FOLLOW_W = "clamp(240px, 27vw, 460px)";
 const followWidth = () => Math.min(460, Math.max(240, window.innerWidth * 0.27));
 const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -50,14 +52,16 @@ interface ViewerApi {
   hide: () => void;
 }
 
-const warmed = new Set<string>();
+/** Warmed photos, kept referenced and pre-decoded so a hard cut never waits on a decode. */
+const warmed = new Map<string, HTMLImageElement>();
 function warm(id: string, cssW: number) {
   const url = photoUrl(id, Math.round(cssW * dpr()));
   if (!url || warmed.has(url)) return;
-  warmed.add(url);
   const img = new Image();
   img.decoding = "async";
   img.src = url;
+  warmed.set(url, img);
+  img.decode?.().catch(() => {});
 }
 
 /** One photo. Mounted fresh for every swap (hard cut), then drops in unless motion is reduced. */
@@ -74,7 +78,7 @@ function Figure({ place, rm, cssW, variant }: { place: IndexPlace; rm: boolean; 
     { scope: fig, dependencies: [rm] },
   );
   return (
-    <div ref={fig} data-e09-fig className="absolute inset-0" style={{ backgroundColor: m?.dominant }}>
+    <div ref={fig} data-e09-fig className="e09-fig absolute inset-0" style={{ backgroundColor: m?.dominant }}>
       <img
         ref={img}
         data-e09-img
@@ -84,12 +88,12 @@ function Figure({ place, rm, cssW, variant }: { place: IndexPlace; rm: boolean; 
         height={m?.height}
         decoding="async"
         draggable={false}
-        className="h-full w-full object-cover"
+        className="e09-img h-full w-full object-cover"
         style={{ backgroundImage: m ? `url("${m.lqip}")` : undefined, backgroundSize: "cover", backgroundPosition: "center" }}
       />
       <StatusBadge category={place.result} variant="plain" className="absolute left-3 top-3" />
       {variant === "follow" && (
-        <span className="absolute bottom-3 left-3 rounded-full bg-bg px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink">
+        <span className="absolute bottom-3 left-3 rounded-full bg-bg px-2.5 py-1 font-mono text-xs uppercase tracking-[0.08em] text-ink">
           {place.neighborhood} · {formatDate(place.inspected)}
         </span>
       )}
@@ -119,7 +123,7 @@ function Follower({ apiRef, rootRef }: { apiRef: RefObject<ViewerApi | null>; ro
   const place = shown >= 0 ? PLACES[shown] : undefined;
   return (
     <div ref={rootRef} aria-hidden="true" data-e09-follow className="pointer-events-none absolute left-0 top-0 z-20 will-change-transform">
-      <div className="absolute left-0 top-0 aspect-[5/3] -translate-x-1/2 -translate-y-1/2" style={{ width: FOLLOW_W }}>
+      <div data-e09-frame className="e09-frame absolute left-0 top-0 aspect-[5/3] -translate-x-1/2 -translate-y-1/2" style={{ width: FOLLOW_W }}>
         {place && <Figure key={shown} place={place} rm={false} cssW={w} variant="follow" />}
       </div>
     </div>
@@ -139,11 +143,12 @@ function Card({ apiRef, rm }: { apiRef: RefObject<ViewerApi | null>; rm: boolean
       <div ref={box} className="relative aspect-[5/3] w-full">
         <Figure key={shown} place={place} rm={rm} cssW={w} variant="card" />
       </div>
-      <p className={`${LABEL} relative flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line bg-bg py-2.5`}>
-        <span>
+      {/* Always two lines, so the sticky slot never changes height (and the list never jumps) between rows. */}
+      <p className={`${LABEL} relative grid gap-y-1 border-b border-line bg-bg py-2.5`}>
+        <span className="truncate">
           No. {String(place.n).padStart(2, "0")} · {place.neighborhood}
         </span>
-        <span>Inspected {formatDate(place.inspected)}</span>
+        <span className="truncate">Inspected {formatDate(place.inspected)}</span>
       </p>
     </div>
   );
@@ -159,21 +164,21 @@ const GRID: Record<Layout, string> = {
 function Pill({ p, i, layout, onOpen }: { p: IndexPlace; i: number; layout: Layout; onOpen: (p: IndexPlace) => void }) {
   const column = layout === "column";
   return (
-    <li className="min-w-0" style={column ? { scrollMarginTop: "calc(var(--sp-sticky-top) + var(--e09-card, 0px) + 12px)" } : undefined}>
+    <li className="min-w-0" style={column ? { scrollMarginTop: "calc(var(--sp-sticky-top) + var(--e09-card, 0px) + 24px)" } : undefined}>
       <button
         type="button"
         data-e09-pill
         data-e09-i={i}
         onClick={() => onOpen(p)}
-        className={`e09-pill h-11 max-w-full items-center rounded-full text-left ${column ? "flex w-full gap-3" : "inline-flex align-top"}`}
+        className={`e09-pill flex h-11 w-full max-w-full items-center rounded-full text-left ${column ? "flex-wrap content-start gap-x-3 overflow-y-clip" : ""}`}
       >
-        <span data-e09-shape className="relative flex h-9 min-w-0 items-center gap-2 rounded-full pl-[5px] pr-4">
+        <span data-e09-shape className={`relative flex h-9 min-w-0 items-center gap-2 rounded-full pl-[5px] pr-4 ${column ? "my-1" : ""}`}>
           <span aria-hidden="true" className="e09-bg absolute inset-0 overflow-hidden rounded-full border border-line bg-bg">
             <span className="e09-origin absolute inset-0">
               <span className="e09-circle absolute left-1/2 top-1/2 aspect-square w-[200%] rounded-full bg-accent" />
             </span>
           </span>
-          <span className="tabular relative flex size-[26px] shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-[11px] text-ink">
+          <span className="tabular relative flex size-[26px] shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-xs text-ink">
             {p.n}
           </span>
           <span className="relative grid min-w-0 text-[1.0625rem] font-semibold leading-tight">
@@ -184,7 +189,7 @@ function Pill({ p, i, layout, onOpen }: { p: IndexPlace; i: number; layout: Layo
           </span>
         </span>
         <span className="sr-only">, </span>
-        <span className={column ? `${LABEL} ml-auto shrink-0` : "sr-only"}>{p.neighborhood}</span>
+        <span className={column ? `${LABEL} ml-auto shrink-0 max-[479px]:sr-only` : "sr-only"}>{p.neighborhood}</span>
         <span className="sr-only">
           . {STATUS_LABEL[p.result]}, inspected {formatDate(p.inspected)}
         </span>
@@ -267,12 +272,12 @@ export default function IndexReveal() {
           window.clearTimeout(s.timer);
           s.timer = 0;
           onCommit.current = null;
-          ol.querySelectorAll("[data-active],[data-line]").forEach((el) => {
-            el.removeAttribute("data-active");
-            el.removeAttribute("data-line");
-          });
+          ol.querySelectorAll("[data-active]").forEach((el) => el.removeAttribute("data-active"));
         },
       ];
+      // The slot layouts open on the first kitchen's photo, so its name starts filled (a photo is
+      // never on screen without its name filled).
+      if (layout !== "follow") pillAt(0)?.setAttribute("data-active", "");
       const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, type: K, fn: (e: HTMLElementEventMap[K]) => void, opts?: AddEventListenerOptions) => {
         el.addEventListener(type, fn as EventListener, opts);
         cleanups.push(() => el.removeEventListener(type, fn as EventListener, opts));
@@ -280,26 +285,32 @@ export default function IndexReveal() {
 
       // Hover origin for the circle fill (REF-K5): pointer position relative to the pill's centre,
       // written on enter/move and once more at the exit point; CSS eases it (500 ms ease-out).
+      // Buttons span their whole column track, so while the pointer is in the track past the pill
+      // the origin is held at the pill's end (the 200 % circle still covers it); the exit point may
+      // sit a little past the edge, as on the reference.
       if (layout !== "column") {
         let last: HTMLElement | null = null;
-        const setOrigin = (pill: HTMLElement, e: PointerEvent) => {
+        const setOrigin = (pill: HTMLElement, e: PointerEvent, exit: boolean) => {
           const shape = pill.querySelector<HTMLElement>("[data-e09-shape]");
           if (!shape) return;
           const r = shape.getBoundingClientRect();
-          pill.style.setProperty("--hx", `${(e.clientX - (r.left + r.width / 2)).toFixed(1)}px`);
-          pill.style.setProperty("--hy", `${(e.clientY - (r.top + r.height / 2)).toFixed(1)}px`);
+          const lx = r.width * (exit ? 0.75 : 0.5), ly = r.height * (exit ? 1 : 0.5);
+          const hx = Math.min(lx, Math.max(-lx, e.clientX - (r.left + r.width / 2)));
+          const hy = Math.min(ly, Math.max(-ly, e.clientY - (r.top + r.height / 2)));
+          pill.style.setProperty("--hx", `${hx.toFixed(1)}px`);
+          pill.style.setProperty("--hy", `${hy.toFixed(1)}px`);
         };
         const track = (e: PointerEvent) => {
           if (e.pointerType === "touch") return;
           const pill = (e.target as Element | null)?.closest?.<HTMLElement>("[data-e09-pill]") ?? null;
-          if (last && last !== pill) setOrigin(last, e);
-          if (pill) setOrigin(pill, e);
+          if (last && last !== pill) setOrigin(last, e, true);
+          if (pill) setOrigin(pill, e, false);
           last = pill;
         };
         on(ol, "pointerover", track);
         on(ol, "pointermove", track);
         on(ol, "pointerleave", (e) => {
-          if (last) setOrigin(last, e);
+          if (last) setOrigin(last, e, true);
           last = null;
         });
       }
@@ -328,10 +339,10 @@ export default function IndexReveal() {
           if (!shape) return;
           const pr = shape.getBoundingClientRect();
           const wr = box.getBoundingClientRect();
-          const fw = followWidth(), fh = fw * 0.6, gap = 24, vw = document.documentElement.clientWidth;
+          const fw = followWidth(), fh = fw * 0.6, gap = 24;
           let x: number, y = pr.top + pr.height / 2 - wr.top;
-          if (pr.right + gap + fw <= vw - 12) x = pr.right + gap + fw / 2 - wr.left;
-          else if (pr.left - gap - fw >= 12) x = pr.left - gap - fw / 2 - wr.left;
+          if (pr.right + gap + fw <= wr.right) x = pr.right + gap + fw / 2 - wr.left;
+          else if (pr.left - gap - fw >= wr.left) x = pr.left - gap - fw / 2 - wr.left;
           else {
             x = pr.left + pr.width / 2 - wr.left;
             y = pr.bottom + gap + fh / 2 - wr.top;
@@ -341,10 +352,20 @@ export default function IndexReveal() {
         onCommit.current = (i) => {
           if (i >= 0 && m.anchored) anchorTo(i);
         };
+        // Target = the pointer, held between the page gutters (the list's edges) and inside the
+        // viewport height, so the photo lines up with the list and its sticker and inspection date
+        // are never cut off (the reference lets its frame run off-screen).
+        const target = (): [number, number] => {
+          const r = box.getBoundingClientRect();
+          const hw = followWidth() / 2, hh = hw * 0.6;
+          const vh = window.innerHeight;
+          const cx = Math.min(Math.max(m.px, r.left + hw), r.right - hw);
+          const cy = Math.min(Math.max(m.py, hh), vh - hh);
+          return [cx - r.left, cy - r.top];
+        };
         const tick = (_t: number, dt: number) => {
           if (!m.live || m.anchored || !m.has) return;
-          const r = box.getBoundingClientRect();
-          const tx = m.px - r.left, ty = m.py - r.top;
+          const [tx, ty] = target();
           if (!m.init) return place(tx, ty);
           const k = 1 - Math.exp(-dt / TAU);
           place(m.x + (tx - m.x) * k, m.y + (ty - m.y) * k);
@@ -383,8 +404,7 @@ export default function IndexReveal() {
             m.px = e.clientX;
             m.py = e.clientY;
             m.has = true;
-            const r = box.getBoundingClientRect();
-            if (!m.init) place(m.px - r.left, m.py - r.top);
+            if (!m.init) place(...target());
           }
           request(i);
         });
@@ -422,22 +442,17 @@ export default function IndexReveal() {
       if (layout === "column") {
         const card = cardBox.current;
         if (!card) return () => cleanups.forEach((c) => c());
-        // The sticky slot's height sets the spacer (so the last rows clear it) and the rows'
-        // scroll margin (so a focused row is never hidden under it).
+        // Phones stack the sticky slot above the list; touch tablets (≥ 768 px) put it beside the
+        // list. The slot's height sets the spacer (so the last rows can reach the reading line) and,
+        // when stacked, the rows' scroll margin (so a focused row is never hidden under it).
+        const beside = () => card.offsetLeft > 0;
         const ro = new ResizeObserver(() => {
           const h = card.offsetHeight;
-          wrap.current?.style.setProperty("--e09-card", `${h}px`);
+          wrap.current?.style.setProperty("--e09-card", beside() ? "0px" : `${h}px`);
           if (spacer.current) spacer.current.style.height = `${h}px`;
         });
         ro.observe(card);
         cleanups.push(() => ro.disconnect());
-        let lineAt = -1;
-        const setLine = (i: number) => {
-          if (i === lineAt) return;
-          if (lineAt >= 0) pillAt(lineAt)?.removeAttribute("data-line");
-          lineAt = i;
-          if (i >= 0) pillAt(i)?.setAttribute("data-line", "");
-        };
         onCommit.current = (i) => {
           const w = card.offsetWidth || 360;
           for (const j of [i + 1, i + 2, i + 3, i - 1]) {
@@ -445,15 +460,17 @@ export default function IndexReveal() {
             if (p) warm(p.photo, w);
           }
         };
-        // Reading line: just under the slot. The row crossing it fills and takes the slot.
+        // Reading line: the first row clear of the slot and its 24 px fade (beside it: the row level
+        // with its middle). That row takes the slot and fills with it (data-active), so the lit name
+        // and the photo always agree.
         const read = () => {
           const items = ol.children;
           if (items.length < 2) return;
-          const lineY = card.getBoundingClientRect().bottom + 10;
+          const cr = card.getBoundingClientRect();
           const top = items[0]!.getBoundingClientRect().top;
           const pitch = items[1]!.getBoundingClientRect().top - top || 48;
+          const lineY = beside() ? cr.top + cr.height / 2 : cr.bottom + SLOT_FADE - 6 + pitch;
           const raw = Math.floor((lineY - top) / pitch);
-          setLine(raw >= 0 && raw < PLACES.length ? raw : -1);
           request(Math.min(PLACES.length - 1, Math.max(0, raw)));
         };
         ScrollTrigger.create({ trigger: ol, start: "top bottom", end: "bottom top", onUpdate: read, onRefresh: read });
@@ -518,14 +535,14 @@ export default function IndexReveal() {
         )}
 
         {layout === "column" && (
-          <div ref={wrap} className="relative mt-12">
-            <div ref={cardBox} className="sticky z-20 bg-bg pt-3" style={{ top: "var(--sp-sticky-top)" }}>
+          <div ref={wrap} className="relative mt-12 md:mt-20 md:grid md:grid-cols-12 md:items-start md:gap-x-8">
+            <div ref={cardBox} className="e09-slot sticky z-20 bg-bg pt-3 md:col-span-5 md:col-start-8 md:row-start-1 md:pt-0">
               <Card apiRef={viewer} rm={rm} />
             </div>
-            <ol ref={list} role="list" aria-label="Fifty kitchens, A to Z" className={`${GRID.column} mt-1`}>
+            <ol ref={list} role="list" aria-label="Fifty kitchens, A to Z" className={`${GRID.column} mt-1 md:col-span-7 md:col-start-1 md:row-start-1 md:mt-0`}>
               {pills}
             </ol>
-            <div ref={spacer} aria-hidden="true" />
+            <div ref={spacer} aria-hidden="true" className="md:col-span-12" />
           </div>
         )}
 
