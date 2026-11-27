@@ -28,7 +28,7 @@ its decision records (docs/decisions/), and a git commit. Rafay runs /clear betw
 - [x] DDR-001..008 (Proposed)
 - [x] typecheck + build pass (shared, frontend); axe = 0 violations (viewer + every preview, desktop + mobile)
 - [x] docs/THIRD_PARTY_LICENSES.md generated; npm audit --omit=dev clean
-- [ ] Commit; dev server running; reply with URL, palettes, top-3 techniques, "Waiting for your picks."
+- [x] Commit; dev server running; reply with URL, palettes, top-3 techniques, "Waiting for your picks."
 
 ## Phase 2: apply picks
 - [ ] Record picks in DECISIONS.md; DDR-001..008 → Accepted (reasons, tweaks)
