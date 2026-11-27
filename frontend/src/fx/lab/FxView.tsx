@@ -132,6 +132,16 @@ export default function FxView() {
     document.title = fx ? `${fx.id} ${fx.name} · SafePlate FX` : "Component not found · SafePlate FX";
   }, [fx]);
 
+  // Heroes wait for a preloader only when one plays (never in a hero's own preview).
+  useEffect(() => {
+    const root = document.documentElement;
+    const reduce = settings.rm || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.dataset.preloader = fx?.slots.includes("preloader") && !reduce ? "on" : "off";
+    const done = () => (root.dataset.preloader = "done");
+    window.addEventListener("sp:preloader-done", done);
+    return () => window.removeEventListener("sp:preloader-done", done);
+  }, [fx, settings.rm, replay]);
+
   if (!fx)
     return (
       <main className="p-8">

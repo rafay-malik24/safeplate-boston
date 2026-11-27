@@ -63,8 +63,8 @@ passes incl. the anti-generic critique, axe + reduced-motion checks, committed.
 - [x] N00 (Phase 1 T05 baseline)
 - [ ] N01 · [ ] N02 · [ ] N03 · [ ] N04 · [ ] N05 · [ ] N06
 ### Effects
-- [ ] E01 · [ ] E02 · [ ] E03 (Kind 50 video stills) · [ ] E04 · [ ] E05 · [ ] E06 · [ ] E07 · [ ] E08
-- [ ] E09 (Kind 50 index) · [ ] E10 · [ ] E11 · [ ] E12 · [ ] E13 · [ ] E14 (Kind 50 wheel) · [ ] E15 · [ ] E16
+- [x] E01 · [ ] E02 · [ ] E03 (Kind 50 video stills) · [ ] E04 · [ ] E05 · [ ] E06 · [ ] E07 · [ ] E08
+- [ ] E09 (Kind 50 index) · [ ] E10 · [ ] E11 · [x] E12 · [ ] E13 · [ ] E14 (Kind 50 wheel) · [ ] E15 · [ ] E16
 ### Features
 - [ ] F1a · [ ] F1b · [ ] F2a · [ ] F2b · [ ] F3a · [ ] F3b · [ ] F4a · [ ] F4b
 - [ ] F5a · [ ] F5b · [ ] F6a · [ ] F6b · [ ] F7a · [ ] F7b · [ ] F8a · [ ] F8b

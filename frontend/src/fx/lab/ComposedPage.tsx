@@ -54,6 +54,16 @@ function Composed({ build, rm }: { build: Build; rm: boolean }) {
 
   useEffect(() => applyTokens(settings), [settings]);
 
+  // Tell heroes whether a preloader will play (they start their entrance on sp:preloader-exit).
+  useEffect(() => {
+    const root = document.documentElement;
+    const reduce = rm || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.dataset.preloader = build.preloader && !reduce ? "on" : "off";
+    const done = () => (root.dataset.preloader = "done");
+    window.addEventListener("sp:preloader-done", done);
+    return () => window.removeEventListener("sp:preloader-done", done);
+  }, [build.preloader, rm, replay]);
+
   const go = useCallback((p: FxPage, opts?: { detail?: string }) => {
     pending.current = true;
     setDetail(opts?.detail);

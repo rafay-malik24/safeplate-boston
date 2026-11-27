@@ -76,7 +76,11 @@ export function DemoPage() {
 }
 
 export function DemoFooterNote() {
-  return <p className="px-5 py-10 text-sm text-muted md:px-12">{DATA_CREDIT}</p>;
+  return (
+    <footer className="px-5 py-10 text-sm text-muted md:px-12">
+      <p>{DATA_CREDIT}</p>
+    </footer>
+  );
 }
 
 export function LabNotice({ children }: { children: ReactNode }) {

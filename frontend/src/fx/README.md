@@ -19,10 +19,10 @@ not fade-ups. If it could be dropped onto any SaaS site unchanged, it isn't done
 ## What each slot renders (the host renders `<main>`, the skip link, Lenis)
 | Slot | Renders | Notes |
 |---|---|---|
-| hero | `<section>` with the page heading `const { H } = useSlot()` (h1 as hero, h2 as section) | Can also list `"section"` in slots. |
+| hero | `<section>` with the page heading `const { H } = useSlot()` (h1 as hero, h2 as section) | Can also list `"section"` in slots. If the reference's hero entrance waits for a preloader, start it on `sp:preloader-exit` when a preloader is present (`document.documentElement.dataset.preloader === "on"`), else on mount. |
 | section | `<section aria-labelledby>` with an `H` (h2) heading | Full-bleed. |
 | nav | Only navigation chrome (`<header>`/`<nav>`), fixed/sticky | Never `<main>`. Set `--sp-sticky-top` on `<html>` while visible so focus isn't hidden (2.4.11). Use `useFx().go(page)` for links (Nearby F1, Search F2, Insights F6, Following F5, Sign in F8). |
-| preloader | A fixed overlay that plays once (≤ 2.5 s), then unmounts | Content stays in the DOM underneath; overlay `aria-hidden`; skip entirely under reduced motion. |
+| preloader | A fixed overlay that plays once (≤ 2.5 s), then unmounts; dispatch `window` events `sp:preloader-exit` (hand-off starts) and `sp:preloader-done` | Content stays in the DOM underneath; overlay `aria-hidden`; skip entirely under reduced motion. |
 | transition | `({ pageKey, children, onSwapped }: TransitionProps)`; animates when `pageKey` changes, swaps children at the midpoint, calls `onSwapped()` | Reduced motion: instant swap. |
 | footer | `<footer>` | Credit "Data: City of Boston, Analyze Boston" (`DATA_CREDIT`). |
 | feature | A full app screen; heading via `useSlot().H` (h1) | Use mocks (`src/mocks`, `kit/mock.ts`), SafePlate copy, `StatusBadge`. |
