@@ -13,6 +13,10 @@ its decision records (docs/decisions/), and a git commit. Rafay runs /clear betw
   tracer `trace.ts` + `compare.ts`). Raw output in research/{catalog,traces,showcase,compare} (gitignored).
 - Builder contract: frontend/src/fx/README.md (slots, kit, a11y, anti-generic check, accuracy loop).
 - Phase 1B usage rule overrides (no batching/caps/Sonnet-only) applied to Phase 1B only.
+- Phase 1B scope cut (2026-11-27): 23-component final set in docs/PHASE_1B_BRIEF.md; the rest parked on
+  branch `parked-phase1b`. Run rules: ≤ 3 agents at once; Sonnet for research/measurement agents, Opus for
+  building + critique; update this file after each finished component. Loop notes per component:
+  research/loop/<ID>.md (local).
 - Phase 2 must also: keep the contrast gate green; drop @fontsource-variable/geist if the lab chrome goes.
 - Project root: C:\Users\rafay\safeplate-boston (outside OneDrive on purpose; see DECISIONS.md).
 - Proposal + ER PDFs: C:\Users\rafay\Downloads\SafePlate_Boston_Proposal_with_ER.pdf (reconcile
@@ -48,7 +52,7 @@ passes incl. the anti-generic critique, axe + reduced-motion checks, committed.
 - [x] /fx lab, /fx/view/:id, /fx/composer, /fx/compose, /fx/palette/:id, /fx/type/:id; dev-only Reference vs ours
 - [x] fx kit (env, GSAP+Lenis bridge, gates, pause, copy, mocks), builder contract, fx tests
 - [x] Old Style Lab removed (T05 kept as N00)
-- [ ] Research: Track A + Kind 50 + Track B + Behance/Dribbble catalog; Effects catalog in DESIGN_RESEARCH.md
+- [x] Research: Track A + Kind 50 + Track B + Dribbble catalog (Behance robots-blocked); Effects catalog in DESIGN_RESEARCH.md (final set on main; all 71 references on parked-phase1b; generator research/catalog-md.cjs)
 - [x] Photography (docs/IMAGE_CREDITS.md, public/media, fx/media/manifest.ts) + <Photo>/<InlineVideo>
 ### Color (7 palettes)
 - [x] D1 Night Market · [x] D2 Cobalt Press · [x] D3 Oxblood (duotones)
@@ -56,24 +60,28 @@ passes incl. the anti-generic critique, axe + reduced-motion checks, committed.
 - [x] Status sticker system (scripts/status-colors.ts; contrast gate 28/28)
 ### Type (6 pairings)
 - [x] 1 Public Record · [x] 2 City Signal · [x] 3 Kinetic Gothic · [x] 4 Swiss Grail · [x] 5 Sharp Plate · [x] 6 Long Read (fonts load; specimens at /fx/type/:id)
+**Scope cut 2026-11-27** (docs/PHASE_1B_BRIEF.md "Scope cut"): 23 components, full quality loop each.
+Parked items keep their partial work + research on branch `parked-phase1b`; they are not done.
 ### Heroes
-- [ ] H01 collage around giant wordmark (Kind 50) · [ ] H02 inline photo pills (Kind 50)
-- [ ] H03 · [ ] H04 · [ ] H05 · [ ] H06 · [ ] H07 · [ ] H08
+- [ ] H01 collage around giant wordmark (Kind 50) · [ ] H02 inline photo pills (Kind 50) · [ ] H06 video through type (David Alaba)
+- H03, H04, H05, H07, H08: parked (branch parked-phase1b)
 ### Navigation
 - [x] N00 (Phase 1 T05 baseline)
-- [ ] N01 · [ ] N02 · [ ] N03 · [ ] N04 · [ ] N05 · [ ] N06
+- [ ] N01 floating nav card (Dapper) · [ ] N02 overlay menu + burger morph (Duten)
+- N03, N04, N05, N06: parked (branch parked-phase1b)
 ### Effects
-- [x] E01 · [ ] E02 · [ ] E03 (Kind 50 video stills) · [ ] E04 · [ ] E05 · [ ] E06 · [ ] E07 · [ ] E08
-- [ ] E09 (Kind 50 index) · [ ] E10 · [ ] E11 · [x] E12 · [ ] E13 · [ ] E14 (Kind 50 wheel) · [ ] E15 · [ ] E16
+- [x] E01 preloader · [ ] E03 (Kind 50 video stills) · [ ] E06 stacking cards (Get Hyped) · [ ] E07 zoom-through (Telescope)
+- [ ] E09 (Kind 50 index) · [ ] E10 curtain transition (Snellenberg) · [x] E12 marquee · [ ] E14 (Kind 50 wheel) · [ ] E16 sticker footer (Truus)
+- E02, E04, E05, E08, E11, E13, E15: parked (branch parked-phase1b)
 ### Features
-- [ ] F1a · [ ] F1b · [ ] F2a · [ ] F2b · [ ] F3a · [ ] F3b · [ ] F4a · [ ] F4b
-- [ ] F5a · [ ] F5b · [ ] F6a · [ ] F6b · [ ] F7a · [ ] F7b · [ ] F8a · [ ] F8b
+- [ ] F1a · [ ] F1b · [ ] F2a · [ ] F3a · [ ] F4b · [ ] F5b · [ ] F6b · [ ] F7b · [ ] F8a
+- F2b, F3b, F4a, F5a, F6a, F7a, F8b: parked (branch parked-phase1b)
 ### Wrap-up
 - [ ] 3 example builds in the composer, whole-page critique, fixes
 - [ ] Lighthouse mobile ≥ 80 perf / 100 a11y on the assembled page
 - [ ] DDR-001..005 Superseded (DDR-003 except T05); DDR-009..012, ADR-012, ADR-013
 - [ ] THIRD_PARTY_LICENSES (GSAP exception, fonts table), licenses script; typecheck, build, tests; commit
-- [ ] Reply: URLs, per-component lines, palettes, pairings, 3 build lines, calls, "Waiting for your build."
+- [ ] Reply (scope-cut format): composer URL, one line per component (signature move, reference, match), 3 build lines; then STOP
 
 ## Phase 2: apply picks
 - [ ] Record the build line in DECISIONS.md; DDR-006..012 → Accepted (reasons, tweaks)

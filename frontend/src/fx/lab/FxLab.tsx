@@ -275,6 +275,8 @@ export default function FxLab() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-[1600px] px-4 pb-24 pt-8 outline-none md:px-8">
         <h1 className="sr-only">SafePlate FX lab</h1>
         <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="outline-none">
+          {/* Cards use h3; features groups them under visible h2s, other tabs need this one (heading-order). */}
+          {tab !== "features" && <h2 className="sr-only">{tabs.find((t) => t.id === tab)?.label}</h2>}
           {tab === "color" ? (
             <div className="grid gap-8">
               {PALETTES.map((p) => (

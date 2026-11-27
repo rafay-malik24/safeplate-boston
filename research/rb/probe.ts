@@ -207,6 +207,7 @@ async function main() {
         else if (s.do === 'type' && loc) { startSample(); await loc.pressSequentially(s.text || '', { delay: 90 }); }
         else if (s.do === 'key') { startSample(); await page.keyboard.press(s.text || 'Enter'); }
         else if (s.do === 'clickxy') { startSample(); await page.mouse.click(s.x || 0, s.y || 0); }
+        else if (s.do === 'clickNext') { const p: any = await page.evaluate('window.__nb || null'); if (p) { startSample(); await page.mouse.click(p[0], p[1]); r.at = p; } await page.evaluate('window.__nb = null'); }
         else if (s.do === 'mouse') { startSample(); await page.mouse.move(s.x || 0, s.y || 0, { steps: 8 }); }
         else if (s.do === 'wheel') { await page.mouse.move(s.x || W / 2, s.y || 400); startSample(); await page.mouse.wheel(0, s.dy || 600); }
         else if (s.do === 'scrollTo') { startSample(); await page.evaluate(`window.scrollTo(0, ${s.y || 0})`); }

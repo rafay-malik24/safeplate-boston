@@ -18,7 +18,10 @@ const INIT = fs.readFileSync(path.join(HERE, 'init.js'), 'utf8');
 const INPAGE = fs.readFileSync(path.join(HERE, 'inpage.js'), 'utf8');
 
 type Site = { name: string; url: string; award: string; year: number; category: string; reserve?: boolean };
-const sites: Site[] = JSON.parse(fs.readFileSync(path.join(HERE, 'sites.json'), 'utf8'));
+// --sites=<file> (relative to research/ or absolute) reads another site list; default stays sites.json.
+const SITES_ARG = (process.argv.find((a) => a.startsWith('--sites=')) || '').replace('--sites=', '');
+const SITES_FILE = SITES_ARG ? path.resolve(HERE, SITES_ARG) : path.join(HERE, 'sites.json');
+const sites: Site[] = JSON.parse(fs.readFileSync(SITES_FILE, 'utf8'));
 const TARGET = 20;
 const DESKTOP_TIMEOUT = 45_000;
 const MOBILE_TIMEOUT = 25_000;
@@ -463,7 +466,8 @@ async function main() {
     }
     await sleep(2000);
   }
-  fs.writeFileSync(path.join(RAW, '_summary.json'), JSON.stringify({ date: new Date().toISOString().slice(0, 10), ok: okCount, wapReady, wapNote, results, replaced }, null, 1));
+  const summaryName = SITES_ARG ? `_summary-${path.basename(SITES_FILE, '.json')}.json` : '_summary.json';
+  fs.writeFileSync(path.join(RAW, summaryName), JSON.stringify({ date: new Date().toISOString().slice(0, 10), ok: okCount, wapReady, wapNote, results, replaced }, null, 1));
   console.log(`done: ${okCount} ok, ${replaced.length} replaced`);
 }
 

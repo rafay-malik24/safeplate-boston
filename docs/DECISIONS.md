@@ -93,3 +93,17 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   tritan simulation and ≥ 15 ΔE from both theme accents (DDR-011). Pass is blue-teal, never lime/green.
 - 2026-11-27 · Old Style Lab removed (git history keeps it); Phase 1 nav A (T05) kept as fx N00. The
   previous dev server process left running from Phase 1 is reused (Vite hot-reloads).
+- 2026-11-27 · **Phase 1B scope cut** (Rafay): 46 components → a 23-component final set, same quality loop
+  each (docs/PHASE_1B_BRIEF.md "Scope cut"). All partial work snapshotted on branch `parked-phase1b`
+  (fcd3902; full 71-reference Effects catalog in that branch's DESIGN_RESEARCH.md, 2baa528); main carries
+  the final set only. Picks: hero alt H06 (David Alaba), navs N01 (Dapper) + N02 (Duten, with its N04
+  burger), sections E06 (Get Hyped) + E07 (Telescope), transition E10, footer E16 (Truus), F4b/F5b/F6b/F7b
+  (Dribbble refs with measured motion) + F8a (Vitra). F1b kept (built, traced, compared). Run rules: ≤ 3
+  agents at once; Sonnet for research/measurement agents, Opus for building and critique.
+- 2026-11-27 · docs/PHASE_1B_BRIEF.md recovered verbatim from the Phase 1B session log (it had only lived in
+  the chat). The critique step keeps the anti-generic checklist (Impeccable still not installed) and adds
+  the installed ui-ux-pro-max review rules.
+- 2026-11-27 · F1a map pins are pointer shortcuts (aria-hidden, keyboard off): close pins overlapped (axe
+  target-size, WCAG 2.5.8) once they were named; the card list is the map's keyboard/screen-reader
+  equivalent with the same onPick. Also fixed: pins were never labeled because Leaflet defers onAdd until
+  the map has a view. Lab tabs got an sr-only h2 (heading-order); F3a's table scroller has its own name.
