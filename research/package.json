@@ -1,0 +1,15 @@
+{
+  "name": "safeplate-research",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Design research tooling only. Not an npm workspace, never shipped, GPL tool (webappalyzer-js) lives here only.",
+  "scripts": {
+    "study": "tsx study.ts"
+  },
+  "dependencies": {
+    "playwright": "^1.65.1",
+    "tsx": "^4.23.15",
+    "webappalyzer-js": "^1.0.7"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "safeplate-boston",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SafePlate Boston: restaurant inspection tracker on City of Boston open data (CS 3200 group project).",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @safeplate/frontend",
+    "dev:lan": "npm run dev:lan -w @safeplate/frontend",
+    "build": "npm run build -w @safeplate/frontend",
+    "typecheck": "npm run typecheck -w @safeplate/shared && npm run typecheck -w @safeplate/frontend",
+    "test:a11y": "npm run test:a11y -w @safeplate/frontend",
+    "licenses": "node scripts/licenses.mjs",
+    "audit:prod": "npm audit --omit=dev"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

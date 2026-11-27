@@ -1,0 +1,7 @@
+{
+  "name": "@safeplate/backend",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Fastify + TypeScript API. Built in Phase 4; intentionally empty in Phase 1.",
+  "type": "module"
+}

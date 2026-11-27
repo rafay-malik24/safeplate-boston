@@ -1,0 +1,67 @@
+# SafePlate Boston
+
+CS 3200 (Database Design) group project, Northeastern (Rafay Malik + Yaser Yusuf). Restaurant
+inspection tracker on the City of Boston's Food Establishment Inspections and Active Food
+Establishment Licenses datasets (Analyze Boston). Responsive web app + installable PWA.
+
+**Read docs/PLAN.md first.** It holds the current phase, open TODOs, and resume notes.
+Decisions: docs/DECISIONS.md (log + index of docs/decisions/{design,architecture}/).
+
+## Stack
+MySQL 8 (all logic in handwritten SQL) · Node 24 LTS + TypeScript · Fastify API (/api/v1) ·
+zod schemas in shared/ · React + Vite + React Router + TanStack Query + Tailwind (CSS-variable
+tokens) + Motion (`motion/react`) + Lenis (`lenis/react`) + Leaflet/OSM (own thin wrapper) · Python + pandas ETL.
+
+## Folder map
+- shared/ zod schemas + types for every API request/response (used by backend and frontend)
+- frontend/ React app (Style Lab at /style-lab now, real app later); mocks in src/mocks/
+- backend/ Fastify API (Phase 4) · etl/ Python loader (Phase 3)
+- db/setup (00_users.sql, run as root by Rafay) · db/schema (01–06) · db/queries (showcase)
+- research/ design-research scripts (raw output + screenshots gitignored)
+- docs/ ARCHITECTURE, SECURITY, ACCESSIBILITY, THIRD_PARTY_LICENSES, DESIGN_RESEARCH, PLAN
+
+## Usage rules
+- Never cat or open files in data/raw/. Inspect with `head -n 5`, `wc -l`, or a short pandas
+  script printing only shape, columns, dtypes, null counts, top-15 value counts.
+- Every exploratory SQL query uses LIMIT 20 or less.
+- Only the design-researcher subagent browses the web, within DESIGN_RESEARCH limits. The main
+  session never fetches sites or views screenshots; it reads docs/DESIGN_RESEARCH.md.
+- Don't re-read files you just wrote or print whole files back. Summarize changes in ≤10 lines.
+- Install dependencies in one batch per phase. Verify with typecheck, build, and tests instead of
+  repeatedly launching servers. Run only the tests for what changed, in quiet mode.
+- No agent teams. Subagents only for verbose work (design research, profiling raw data), on
+  Sonnet, returning short summaries.
+- Update docs/PLAN.md checkboxes after each major step. If a hook blocks with a usage-cap
+  message, stop immediately and give a 5-line summary of where things stand.
+- Don't ask questions unless truly blocked; make reasonable calls and log them (DECISIONS.md).
+- Never run commands that prompt for a password or need sudo; give Rafay the exact command.
+  Never print secrets or .env contents.
+- Never commit .env, data/raw/, data/clean/, research/raw/, research/screenshots/, node_modules.
+
+## Non-negotiables (security, accessibility, licenses)
+- SQL is graded: tables, constraints, indexes, views, procedures, triggers are handwritten in db/.
+  No ORM/query builder. Don't recompute in TS what a view/procedure computes.
+- Parameterized queries only (`?` + pool.execute; executemany in ETL); identifier whitelists;
+  multipleStatements off. API connects only as safeplate_app; never widen its grants.
+- No hardcoded secrets anywhere (tests and seeds included); env validated with zod at startup.
+- bcrypt cost 12; passwords 12 chars min, 72 UTF-8 bytes max; generic login errors + dummy compare.
+- Server-side sessions (SHA-256 of a 32-byte token stored), HttpOnly + SameSite=Lax + Secure in
+  prod; rotate on login; CSRF token + Origin check on every state change; object-level checks
+  (`WHERE id = ? AND user_id = ?`) on user-owned rows. Rate-limit auth. Helmet + strict CSP.
+- Location is used per request only: never stored or logged. pino redacts secrets.
+- WCAG 2.2 AA everywhere: semantic landmarks, one h1, keyboard + visible 3:1 focus never hidden
+  by sticky UI, 4.5:1 text, status = icon + label (never color alone), list equivalent for the
+  map, buttons for every drag, aria-live for updates, prefers-reduced-motion (Lenis off),
+  transform/opacity animation only, 44px targets, 320px reflow. axe = 0 violations per phase.
+- Licenses: MIT/ISC/BSD/Apache-2.0 packages, SIL OFL fonts only; ask before GPL/AGPL/unclear.
+  No GSAP, no Motion+. OSM tiles: attribution visible, no tile caching/prefetch. No stock photos
+  or logos; restaurant names only as factual data. Credit "Data: City of Boston, Analyze Boston".
+- Never use dangerouslySetInnerHTML; CSV and user data render as plain text.
+
+## Commands
+`npm install` · `npm run dev` (http://localhost:5173/style-lab) · `npm run typecheck` ·
+`npm run build` · `npm run test:a11y` · `npm run licenses`
+
+## Compact instructions
+When compacting, keep: the current phase, open TODOs from docs/PLAN.md, decisions made (and
+their IDs), and user picks. Drop file contents and command output.
