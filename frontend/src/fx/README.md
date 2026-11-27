@@ -40,7 +40,10 @@ not fade-ups. If it could be dropped onto any SaaS site unchanged, it isn't done
   `useTokenColor("accent")` (live CSS-variable colors for canvas/WebGL).
 - `PauseButton.tsx` → `usePausable()` + `<PauseButton>` for anything moving on its own > 5 s.
 - `copy.ts` (headlines, CTAs, stats, neighborhoods, steps, DATA_CREDIT) · `mock.ts` (seeded places).
-- `Photo.tsx` → `<Photo id="…" sizes="…" />` responsive AVIF/WebP with LQIP (media manifest).
+- `Photo.tsx` → `<Photo id="…" sizes="…" />` responsive AVIF/WebP with LQIP; `photoUrl(id, minWidth)` for
+  WebGL textures; `<InlineVideo id="video/…" paused={paused} />` (in-view autoplay, poster under reduced
+  motion; any section using it needs a `<PauseButton>`). Media: `src/fx/media/manifest.ts` (`MEDIA`,
+  `mediaById`, ids, alt, tags, group, orientation, dominant color). No faces anywhere.
 - `slot.tsx` → `useSlot()` → `{ role, H, H2 }`.
 
 ## Libraries (Phase 1B rules, ADR-012)
@@ -103,3 +106,16 @@ call generic here? Is the composition distinctive? Does it hold up at 390 px?
 5. Critique (anti-generic check) and revise; at least two revision passes in total.
 6. `cd frontend && FX_IDS=<ID> npx playwright test fx --reporter=line` (axe + reduced motion +
    overflow + cursor) must pass. Write `meta.match` and `meta.traces`.
+
+## Shared layout conventions (so sections from different builders compose into one page)
+- Gutters: `px-5 md:px-12` (20 / 48 px). Wide content max `max-w-[1600px] mx-auto`; reading text ≤ 62ch.
+- Vertical rhythm: section padding `py-24 md:py-40` unless the effect is full-viewport/pinned.
+- Display sizes (with `.fx-display`): hero `text-[clamp(3.25rem,11vw,11rem)]`; section h2
+  `text-[clamp(2.5rem,6.5vw,6.5rem)]`; sub-display `text-[clamp(1.75rem,3.5vw,3rem)]`. Let the pairing's
+  leading/tracking apply (don't hard-code leading on display text unless the effect requires it).
+- Labels: `font-mono text-xs uppercase tracking-[0.08em] text-muted` (IDs, dates, counters, section
+  numbers like "03 / Nearby").
+- Grounds: alternate `bg-bg` and `bg-surface-2` only when the reference does; full-bleed photos are
+  fine. Rounded corners: photos `rounded-[clamp(12px,1.4vw,22px)]` unless the reference is square.
+- Copy: from `kit/copy.ts` or written in the same voice (calm, factual, confident; no hype, no
+  exclamation marks, never alarmist about a fail). Every result shows its inspection date.
