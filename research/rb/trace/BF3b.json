@@ -1,0 +1,15 @@
+[
+ {"do":"wait","ms":300},
+ {"do":"click","selector":"text=Whole Chicken"},
+ {"do":"wait","ms":2000},
+ {"do":"click","selector":"text=Chicken Parts"},
+ {"do":"wait","ms":2000},
+ {"do":"scrollTo","y":1200},
+ {"do":"wait","ms":600},
+ {"do":"move","to":[437,351],"ms":300},
+ {"do":"wait","ms":1200},
+ {"do":"move","to":[553,333],"ms":300},
+ {"do":"wait","ms":1200},
+ {"do":"move","to":[900,600],"ms":200},
+ {"do":"wait","ms":1000}
+]

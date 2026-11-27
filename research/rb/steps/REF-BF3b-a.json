@@ -1,0 +1,1 @@
+[{"do":"eval","js":"(()=>[...document.querySelectorAll('ul.states-list li a, a[href*=\"/chicken/\"]')].slice(0,12).map(a=>a.getAttribute('href')+' | '+a.textContent.trim().slice(0,30)))()","ms":100}]

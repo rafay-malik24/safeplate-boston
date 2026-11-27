@@ -1,0 +1,9 @@
+[
+ {"do":"wait","ms":300},
+ {"do":"tap","selector":"text=Whole Chicken"},
+ {"do":"wait","ms":1800},
+ {"do":"scrollToSelector","selector":"#chickenparts-calendar","block":"center"},
+ {"do":"wait","ms":800},
+ {"do":"tap","selector":"#daychickenparts-21-04-13"},
+ {"do":"wait","ms":1500}
+]

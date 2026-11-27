@@ -1,0 +1,6 @@
+[
+ {"do":"wheel","dy":700,"steps":10,"ms":600},{"do":"wait","ms":1500},
+ {"do":"wheel","dy":700,"steps":10,"ms":600},{"do":"wait","ms":1500},
+ {"do":"wheel","dy":700,"steps":10,"ms":600},{"do":"wait","ms":1500},
+ {"do":"wheel","dy":700,"steps":10,"ms":600},{"do":"wait","ms":1500}
+]

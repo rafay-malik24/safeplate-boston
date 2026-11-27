@@ -1,0 +1,1 @@
+[{"do":"eval","js":"(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^Accept$/.test(b.innerText.trim()));b.closest('div.mt-2').scrollIntoView({block:'center',behavior:'instant'})})()"},{"do":"wait","ms":1500}]

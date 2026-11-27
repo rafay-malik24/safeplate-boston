@@ -1,0 +1,1 @@
+[{"do":"click","sel":"#axeptio_btn_dismiss","ms":500},{"do":"eval","js":"[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')+' | '+a.innerText.trim().replace(/s+/g,' ').slice(0,50)).filter(x=>/2022//.test(x)).slice(0,30)","ms":50}]
