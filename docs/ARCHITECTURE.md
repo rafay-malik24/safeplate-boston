@@ -1,6 +1,6 @@
 # SafePlate Boston: Architecture
 
-Status: Phase 1 (only frontend/ and shared/ are built). Each later phase fills in its part and
+Status: Phase 1B (only frontend/ and shared/ are built). Each later phase fills in its part and
 records decisions in docs/decisions/architecture/ (ADR-xxx).
 
 Fixed by the course/team: MySQL 8, TypeScript on Node LTS for the API and frontend, React,
@@ -37,12 +37,14 @@ Analyze Boston CSVs ──▶ Python/pandas ETL (safeplate_migrator) ┘
 | Routing | React Router 7 | Standard, lazy routes, data-free SPA mode. |
 | Server state | TanStack Query 5 | Caching, retries, loading/error states without hand-rolled stores. |
 | Styling | Tailwind 4 + CSS-variable tokens | Tokens swap at runtime (palette/theme); utility classes keep CSS small. |
-| Motion | Motion (`motion/react`, MIT) | Springs, layout/shared-element transitions, reduced-motion hooks; replaces GSAP (license). |
-| Smooth scroll | Lenis (`lenis/react`, MIT) | Long pages only; respects native touch scroll; off for reduced motion. |
+| Scroll choreography | GSAP 3.15 + ScrollTrigger (+ SplitText, Flip, Draggable, Inertia, CustomEase, …), `@gsap/react` useGSAP | Measured reference timelines reproduced exactly (CustomEase); Standard "No Charge" License, approved exception (ADR-012). |
+| Motion | Motion (`motion/react`, MIT) | Component-level UI micro-interactions (springs, layout). Never on the same element as GSAP. |
+| WebGL | Three.js (MIT), lazy-loaded per component; OGL/raw WebGL allowed | Shader/3D heroes and image effects; in-view only, DPR cap, poster fallback (ADR-012). |
+| Smooth scroll | Lenis (`lenis/react`, MIT) | Driven from gsap.ticker (autoRaf off), ScrollTrigger.update on Lenis scroll, lagSmoothing(0); native touch scroll; off for reduced motion. |
 | Map | Leaflet 1.9 (BSD-2) + own ~100-line React wrapper + OSM tiles | No API key; tile URL in config. react-leaflet rejected: Hippocratic-2.1 license is outside 4.10. ADR-011 |
 | Icons | lucide-react (ISC) | Consistent open icon set; tree-shakeable. |
 | Charts | Hand-built SVG (risk gauge, timeline) | Few charts; full control of a11y text alternatives; no chart dependency. |
-| Fonts | Fontsource (self-hosted, SIL OFL) | No third-party font requests; CSP stays `'self'`. |
+| Fonts | Fontsource + self-hosted OFL files; Fontshare CSS API for ITF FFL fonts | Six pairings load on demand. Fontshare files may not be redistributed, so they load from api/cdn.fontshare.com (CSP + ADR-013). |
 | PWA | vite-plugin-pwa (Workbox) | Manifest + offline shell; runtime caching denylist for /api and tiles. |
 | a11y tests | Playwright + @axe-core/playwright | Real browser, desktop + mobile widths, zero-violation gate. |
 | ETL | Python 3.13, pandas, mysql-connector-python, python-dotenv (venv, pinned) | Course-fixed pandas; parameterized `executemany`. |
@@ -171,9 +173,19 @@ Indexes (each justified by a SQL comment in 03_indexes.sql):
   app shell; the service worker never caches /api responses with user data and never caches
   tiles. `npm run dev:https` (Phase 5) for geolocation testing over LAN.
 - Code-split routes; lazy-load the map; skeletons; real empty/error states. Lighthouse mobile
-  targets: performance ≥ 90, accessibility 100. Never dangerouslySetInnerHTML.
-- Style Lab (Phase 1): /style-lab viewer + /style-lab/preview/:section/:variant iframes; settings
-  sync through localStorage `storage` events plus postMessage; mocks typed by shared/.
+  targets: performance ≥ 80 (Phase 1B trade-off for award-level effects, ADR-012), accessibility 100.
+  Never dangerouslySetInnerHTML.
+- Animation rules (Phase 1B): GSAP + ScrollTrigger for scroll choreography and timelines, Motion for
+  component-level micro-interactions, never both on one element; `useGSAP` for setup/cleanup; Lenis
+  driven by gsap.ticker; CustomEase reproduces measured curves. "Transform and opacity only" applies to
+  DOM/CSS animation; canvas/WebGL may animate anything. WebGL starts only in view, pauses off-screen,
+  caps DPR (1 phone, 1.5 desktop), disposes everything on unmount, and shows a static poster when WebGL
+  is unavailable, Save-Data is on, the device is low-power, or motion is reduced.
+- FX lab (Phase 1B): /fx gallery (Heroes, Navigation, Effects, Features, Color, Type), /fx/view/:id
+  previews, /fx/composer landing builder (dev-only UI, ADR-012), /fx/compose assembled build,
+  /fx/palette/:id, /fx/type/:id. Settings sync via localStorage + BroadcastChannel; URL params pin a
+  combination. The "Reference vs ours" view reads research/ through a dev-server-only route and is
+  never part of a production build. Contract: frontend/src/fx/README.md.
 
 ## 4.8 Security
 See docs/SECURITY.md for every control, the threat it addresses, where it lives, and its test.
@@ -190,6 +202,11 @@ WCAG 2.2 AA. See docs/ACCESSIBILITY.md for success criteria, known gaps, and man
 - OSM tiles: `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (in config), "© OpenStreetMap
   contributors" linked to openstreetmap.org/copyright, Referrer-Policy keeps a Referer, no
   prefetch/bulk/offline caching.
-- Packages: MIT/ISC/BSD/Apache-2.0; fonts: SIL OFL. docs/THIRD_PARTY_LICENSES.md is generated by
+- Packages: MIT/ISC/BSD/Apache-2.0 (+ the GSAP exception); fonts: SIL OFL (+ the Fontshare exception). docs/THIRD_PARTY_LICENSES.md is generated by
   `npm run licenses` from package-lock.json. Research tools never become dependencies.
-- No stock photos, logos, or trademarks; original SVG/CSS illustrations + lucide icons.
+- Photography (Phase 1B, DDR-010): Unsplash License or Pexels License only, converted to AVIF/WebP at
+  responsive sizes in frontend/public/media/, each logged in docs/IMAGE_CREDITS.md (source URL, author,
+  license). No logos, brand names, trademarks, or identifiable real restaurants; no identifiable faces
+  anywhere a food-safety judgment is shown. Original SVG/CSS illustrations + lucide icons otherwise.
+- Approved license exceptions: GSAP Standard "No Charge" License (ADR-012); Fontshare ITF FFL 2.0
+  fonts served from Fontshare, never committed (ADR-013). Both recorded in docs/THIRD_PARTY_LICENSES.md.

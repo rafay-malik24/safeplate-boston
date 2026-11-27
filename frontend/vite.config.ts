@@ -1,9 +1,44 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RESEARCH = resolve(fileURLToPath(new URL(".", import.meta.url)), "../research");
+const ALLOWED = ["traces", "compare", "showcase"];
+const TYPES: Record<string, string> = { ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
+
+/**
+ * DEV ONLY: serves research/{traces,compare,showcase} at /__research/ for the lab's
+ * "Reference vs ours" view. `apply: "serve"` keeps it out of builds; GET only; paths are resolved
+ * and confined to the allowed folders; only image/JSON types are served.
+ */
+function researchServe(): Plugin {
+  return {
+    name: "safeplate-research-serve",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/__research", (req, res, next) => {
+        if (req.method !== "GET" || !req.url) return next();
+        const rel = decodeURIComponent(req.url.split("?")[0]!).replace(/^\/+/, "");
+        const top = rel.split("/")[0]!;
+        const file = resolve(RESEARCH, rel);
+        const type = TYPES[extname(file).toLowerCase()];
+        if (!ALLOWED.includes(top) || !file.startsWith(resolve(RESEARCH, top) + sep) || !type || !existsSync(file) || !statSync(file).isFile()) {
+          res.statusCode = 404;
+          return res.end();
+        }
+        res.setHeader("Content-Type", type);
+        res.setHeader("Cache-Control", "no-store");
+        createReadStream(file).pipe(res);
+      });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), researchServe()],
   server: {
     port: 5173,
     strictPort: true,

@@ -1,0 +1,5 @@
+[
+ {"do":"wait","ms":4000,"name":"settled"},
+ {"do":"mouse","x":540,"y":340,"ms":1200,"name":"mouse-globe"},
+ {"do":"probe","ms":200}
+]

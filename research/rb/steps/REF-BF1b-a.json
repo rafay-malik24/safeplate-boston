@@ -1,0 +1,4 @@
+[
+ {"do":"eval","js":"(()=>{const out={};let el=document.querySelector('#map');for(let d=0;el&&d<6;d++,el=el.parentElement){const v=el.__vue__||el.__vueParentComponent;if(v){out['d'+d]=Object.keys(v.$data||v.data||{}).slice(0,20).concat(Object.keys(v).filter(k=>!k.startsWith('_')&&!k.startsWith('$')).slice(0,20))}}out.app=!!document.querySelector('[data-v-app]');out.vue2=!!document.querySelector('#map').__vue__;return out})()","ms":100},
+ {"do":"eval","js":"(()=>{const seen=new Set();const found=[];function scan(o,path,depth){if(!o||typeof o!=='object'||seen.has(o)||depth>4)return;seen.add(o);try{if(typeof o.getCenter==='function'&&typeof o.flyTo==='function'){found.push(path);return}}catch(e){}for(const k of Object.keys(o).slice(0,60)){try{scan(o[k],path+'.'+k,depth+1)}catch(e){}}}let el=document.querySelector('#map');for(let d=0;el&&d<6;d++,el=el.parentElement){const v=el.__vue__;if(v)scan(v,'p'+d,0)}return found.slice(0,5)})()","ms":100}
+]

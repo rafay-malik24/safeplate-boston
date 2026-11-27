@@ -1,0 +1,8 @@
+[
+ {"do":"wait","ms":400},
+ {"do":"tap","selector":"div.stores-grid li:nth-of-type(1) > button.store-card"},
+ {"do":"track","selector":"div.store-modal > div.inner"},
+ {"do":"track","selector":"div.store-modal"},
+ {"do":"track","selector":"div.store-modal > *"},
+ {"do":"wait","ms":2200}
+]

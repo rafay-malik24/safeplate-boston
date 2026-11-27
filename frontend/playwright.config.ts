@@ -13,12 +13,12 @@ export default defineConfig({
     { name: "contrast", testMatch: /contrast\.spec\.ts/ },
     {
       name: "desktop",
-      testMatch: /(a11y|smoke)\.spec\.ts/,
+      testMatch: /fx\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
       name: "mobile",
-      testMatch: /(a11y|smoke)\.spec\.ts/,
+      testMatch: /fx\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
   ],

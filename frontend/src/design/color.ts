@@ -95,3 +95,21 @@ export function statusSeparation(colors: string[]): Record<"normal" | CvdType, n
     tritanopia: minPair(colors.map((c) => simulateCvd(c, "tritanopia"))),
   };
 }
+
+/** sRGB mix: t = 0 → a, t = 1 → b. */
+export function mix(a: string, b: string, t: number): string {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return "#" + A.map((v, i) => Math.round(v + (B[i]! - v) * t).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+/**
+ * Smallest mix of `from` toward `toward` that reaches `min` contrast against `bg`
+ * (e.g. a muted text tint that still passes 4.5:1). Returns `toward` if nothing lighter passes.
+ */
+export function mixForContrast(from: string, toward: string, bg: string, min: number): string {
+  for (let t = 0; t <= 1.0001; t += 0.01) {
+    const c = mix(from, toward, t);
+    if (contrast(c, bg) >= min) return c;
+  }
+  return toward;
+}

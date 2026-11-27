@@ -41,3 +41,12 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Phase 1B research output (local only, never ships)
+research/traces/
+research/showcase/
+research/catalog/
+research/media-src/
+research/lighthouse/
+research/fonts/cache/
+research/compare/

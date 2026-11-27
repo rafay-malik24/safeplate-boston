@@ -1,0 +1,12 @@
+[
+ {"do":"scrollTo","y":700,"ms":1200,"name":"grid"},
+ {"do":"click","sel":"button.filter-button:nth-of-type(2)","sample":["div.talent-grid-item","div.talent-grid-content"],"sampleMs":2000,"ms":2100,"name":"filter-rainbow"},
+ {"do":"probe","ms":100},
+ {"do":"click","sel":"button.filter-button:nth-of-type(1)","sample":["div.talent-grid-item"],"sampleMs":1500,"ms":1600},
+ {"do":"click","sel":"button.search-toggle-btn","sample":["div.talent-grid-controls","input"],"sampleMs":1200,"ms":1300,"name":"search-open"},
+ {"do":"probe","ms":100},
+ {"do":"hover","sel":"div.talent-grid-item:nth-of-type(1) > a.talent-grid-item-link","sample":["div.talent-grid-item:nth-of-type(1) img","div.talent-grid-item:nth-of-type(1) button.shortlist-btn"],"sampleMs":800,"ms":900,"name":"hover-item"},
+ {"do":"click","sel":"div.talent-grid-item:nth-of-type(1) button.shortlist-btn","sample":["button.shortlist-toggle","div.talent-grid-item:nth-of-type(1) button.shortlist-btn"],"sampleMs":1200,"ms":1300,"name":"shortlist-add"},
+ {"do":"click","sel":"button.shortlist-toggle","sample":["body > *"],"sampleMs":1500,"ms":1600,"name":"shortlist-open"},
+ {"do":"probe","ms":100}
+]

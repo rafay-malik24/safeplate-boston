@@ -18,6 +18,7 @@
   --color-on-secondary: var(--sp-onSecondary);
   --color-accent: var(--sp-accent);
   --color-on-accent: var(--sp-onAccent);
+  --color-accent-text: var(--sp-accentText);
   --color-pass: var(--sp-pass);
   --color-pass-bg: var(--sp-passBg);
   --color-pass-fg: var(--sp-passFg);
@@ -30,6 +31,7 @@
   --color-focus: var(--sp-focus);
   --font-display: var(--sp-font-display);
   --font-body: var(--sp-font-body);
+  --font-mono: var(--sp-font-mono);
   --tracking-display: var(--sp-display-tracking);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
@@ -104,6 +106,17 @@
   .font-display {
     letter-spacing: var(--sp-display-tracking);
   }
+  /* Full display style from the chosen pairing (weight, tracking, leading, case, italic). */
+  .fx-display {
+    font-family: var(--sp-font-display);
+    font-weight: var(--sp-display-weight, 600);
+    letter-spacing: var(--sp-display-tracking);
+    line-height: var(--sp-display-leading, 0.92);
+    text-transform: var(--sp-display-case, none);
+    font-style: var(--sp-display-style, normal);
+    font-stretch: var(--sp-display-stretch, normal);
+    font-variation-settings: var(--sp-display-variation, normal);
+  }
 }
 
 /* Reduced motion: no smooth scroll, no CSS animation; Motion components check
@@ -119,6 +132,17 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+/* Lab reduced-motion override (html[data-rm="1"]) mirrors the OS setting exactly. */
+html[data-rm="1"] {
+  scroll-behavior: auto !important;
+}
+html[data-rm="1"] *,
+html[data-rm="1"] *::before,
+html[data-rm="1"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* Leaflet: focus ring for markers and controls; attribution stays legible. */

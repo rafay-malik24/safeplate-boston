@@ -59,3 +59,31 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   equal footing; previews use the selected palette/type/theme.
 - 2026-11-26 · Charts (risk gauge, timeline) are hand-built SVG; no chart dependency for now.
 - 2026-11-26 · Icons: lucide-react (ISC).
+- 2026-11-27 · **Phase 1B rule changes** (Rafay's Phase 1B prompt): GSAP + all plugins allowed under
+  GSAP's Standard "No Charge" License (approved exception, ADR-012); Three.js (MIT), OGL/raw WebGL,
+  Lenis and Motion allowed. Division of labor: GSAP + ScrollTrigger for scroll choreography/timelines,
+  Motion for UI micro-interactions, never both on one element; useGSAP for setup/cleanup; Lenis driven
+  from gsap.ticker with ScrollTrigger.update on scroll and lagSmoothing(0). "Transform/opacity only"
+  now applies to DOM/CSS only; canvas/WebGL allowed. Photography allowed (Unsplash/Pexels License,
+  AVIF/WebP, docs/IMAGE_CREDITS.md; DDR-010). Fontshare fonts allowed under ITF FFL if loaded from
+  Fontshare (ADR-013). Lighthouse mobile performance target 80 (was 90); accessibility stays 100.
+  CLAUDE.md cost-saving usage rules were suspended for Phase 1B only and stay in the file.
+- 2026-11-27 · The `reanimate` and `Impeccable` skills named in the Phase 1B prompt are not installed in
+  this environment. Fallbacks: our own motion tracer (research/trace.ts: per-frame computed styles via
+  rAF, CDP Animation domain, GSAP tween vars, WebGL uniforms, filmstrips, cubic-bezier/CustomEase fits,
+  validated on known ground truth) + compare.ts for Steps 1 and 6; the anti-generic checklist in
+  frontend/src/fx/README.md stands in for Impeccable's critique.
+- 2026-11-27 · Research agents for Phase 1B are general-purpose subagents on the current model briefed by
+  research/BRIEF-1B.md (politeness: sequential, 2 s apart, homepage + ≤ 3 subpages, one Behance/Dribbble
+  page per reference, robots.txt, no bulk downloads). The Phase 1 design-researcher agent is unchanged.
+- 2026-11-27 · GSAP license and the composer: the Standard License forbids use "in tools that allow users
+  to build visual animations without code" that compete with Webflow. The /fx/composer builder UI only
+  picks pre-coded components, but to stay clearly outside that clause it is dev-only (not in production
+  builds); /fx/compose (an assembled page) ships like any website. No timeline/keyframe/easing editor
+  will be added. (ADR-012)
+- 2026-11-27 · Result badges are self-contained light "stickers" (tint + icon in the solid status color +
+  label) in both themes; status colors appear nowhere else. One status set per palette, chosen by
+  scripts/status-colors.ts so statuses are ≥ 12 OKLab ΔE apart under normal vision and protan/deutan/
+  tritan simulation and ≥ 15 ΔE from both theme accents (DDR-011). Pass is blue-teal, never lime/green.
+- 2026-11-27 · Old Style Lab removed (git history keeps it); Phase 1 nav A (T05) kept as fx N00. The
+  previous dev server process left running from Phase 1 is reused (Vite hot-reloads).

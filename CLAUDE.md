@@ -10,14 +10,17 @@ Decisions: docs/DECISIONS.md (log + index of docs/decisions/{design,architecture
 ## Stack
 MySQL 8 (all logic in handwritten SQL) · Node 24 LTS + TypeScript · Fastify API (/api/v1) ·
 zod schemas in shared/ · React + Vite + React Router + TanStack Query + Tailwind (CSS-variable
-tokens) + Motion (`motion/react`) + Lenis (`lenis/react`) + Leaflet/OSM (own thin wrapper) · Python + pandas ETL.
+tokens) + GSAP/ScrollTrigger (`@gsap/react` useGSAP) + Motion (`motion/react`) + Lenis (`lenis/react`,
+driven by gsap.ticker) + Three.js (WebGL, lazy) + Leaflet/OSM (own thin wrapper) · Python + pandas ETL.
+Division of labor: GSAP for scroll choreography and timelines, Motion for UI micro-interactions,
+never both on one element (ADR-012).
 
 ## Folder map
 - shared/ zod schemas + types for every API request/response (used by backend and frontend)
-- frontend/ React app (Style Lab at /style-lab now, real app later); mocks in src/mocks/
+- frontend/ React app (FX lab at /fx + /fx/composer now, real app later; contract in src/fx/README.md); mocks in src/mocks/
 - backend/ Fastify API (Phase 4) · etl/ Python loader (Phase 3)
 - db/setup (00_users.sql, run as root by Rafay) · db/schema (01–06) · db/queries (showcase)
-- research/ design-research scripts (raw output + screenshots gitignored)
+- research/ design-research scripts incl. the motion tracer (TRACE.md); raw output gitignored
 - docs/ ARCHITECTURE, SECURITY, ACCESSIBILITY, THIRD_PARTY_LICENSES, DESIGN_RESEARCH, PLAN
 
 ## Usage rules
@@ -52,14 +55,21 @@ tokens) + Motion (`motion/react`) + Lenis (`lenis/react`) + Leaflet/OSM (own thi
 - WCAG 2.2 AA everywhere: semantic landmarks, one h1, keyboard + visible 3:1 focus never hidden
   by sticky UI, 4.5:1 text, status = icon + label (never color alone), list equivalent for the
   map, buttons for every drag, aria-live for updates, prefers-reduced-motion (Lenis off),
-  transform/opacity animation only, 44px targets, 320px reflow. axe = 0 violations per phase.
-- Licenses: MIT/ISC/BSD/Apache-2.0 packages, SIL OFL fonts only; ask before GPL/AGPL/unclear.
-  No GSAP, no Motion+. OSM tiles: attribution visible, no tile caching/prefetch. No stock photos
-  or logos; restaurant names only as factual data. Credit "Data: City of Boston, Analyze Boston".
+  DOM/CSS animation transform/opacity only (canvas/WebGL may animate anything; canvases aria-hidden
+  with a text equivalent, poster fallback, DPR cap 1 phone / 1.5 desktop), pause control for > 5 s
+  motion, nothing flashes, native cursor always visible, 44px targets, 320px reflow. axe = 0 violations per phase.
+- Licenses: MIT/ISC/BSD/Apache-2.0/Unlicense packages; ask before GPL/AGPL/unclear. Approved exception:
+  GSAP + all plugins under GSAP's Standard "No Charge" License (ADR-012; the composer builder UI stays
+  dev-only). No Motion+. Fonts: SIL OFL, plus Fontshare fonts under the ITF FFL loaded from Fontshare's
+  servers, never committed (ADR-013). OSM tiles: attribution visible, no tile caching/prefetch.
+  Photos: Unsplash/Pexels License only, AVIF/WebP in frontend/public/media, every image logged in
+  docs/IMAGE_CREDITS.md; no logos, brand names, identifiable restaurants, or identifiable faces near a
+  food-safety judgment. Restaurant names only as factual data. Credit "Data: City of Boston, Analyze Boston".
+- Performance: Lighthouse mobile ≥ 80 performance (effects trade-off, ADR-012), accessibility 100.
 - Never use dangerouslySetInnerHTML; CSV and user data render as plain text.
 
 ## Commands
-`npm install` · `npm run dev` (http://localhost:5173/style-lab) · `npm run typecheck` ·
+`npm install` · `npm run dev` (http://localhost:5173/fx) · `npm run typecheck` ·
 `npm run build` · `npm run test:a11y` · `npm run licenses`
 
 ## Compact instructions

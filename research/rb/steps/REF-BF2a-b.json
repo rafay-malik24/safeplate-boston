@@ -1,0 +1,4 @@
+[
+ {"do":"eval","js":"(()=>{const r=[...document.querySelectorAll('.talent-grid-controls *')].filter(e=>/advanced/i.test(e.textContent)&&e.children.length===0).map(e=>window.__rb&&__rb.sel(e));const s=[...document.querySelectorAll('.talent-grid-controls input, .talent-grid-controls button, .talent-grid-controls [role]')].map(e=>({s:window.__rb?__rb.sel(e):e.tagName,t:(e.innerText||e.type||'').slice(0,20)}));return {adv:r,ctrls:s}})()","ms":100},
+ {"do":"probe","ms":100}
+]

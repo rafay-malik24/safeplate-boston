@@ -1,0 +1,1 @@
+[{"do":"click","selector":"button.dismissButton"},{"do":"wait","ms":800}]

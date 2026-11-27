@@ -1,0 +1,7 @@
+[
+ {"do":"eval","js":"(()=>{const m=document.querySelector('#map');window.scrollTo(0,m.getBoundingClientRect().top+scrollY-220);return scrollY})()","ms":1500,"name":"map-view"},
+ {"do":"eval","js":"(()=>{const map=document.querySelector('#map').__vue__.map||document.querySelector('#map').__vue__.$options.parent._data.map;window.__cam=[];const t0=performance.now();const f=()=>{const c=map.getCenter();window.__cam.push([Math.round(performance.now()-t0),+c.lng.toFixed(5),+c.lat.toFixed(5),+map.getZoom().toFixed(4),+map.getBearing().toFixed(2),+map.getPitch().toFixed(2)]);if(performance.now()-t0<9000)requestAnimationFrame(f)};requestAnimationFrame(f);return 'ok'})()","ms":300},
+ {"do":"click","sel":"div.slide-container div.slide:nth-of-type(3)","ms":6000,"name":"slide3"},
+ {"do":"eval","js":"window.__cam.filter((r,i,a)=>i===0||i===a.length-1||r.slice(1).join()!==a[i-1].slice(1).join())","ms":100},
+ {"do":"probe","ms":100}
+]
