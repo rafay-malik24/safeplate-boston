@@ -27,7 +27,7 @@
 .fx07-top{position:absolute;z-index:2;top:clamp(18px,2.8cqw,40px);left:var(--gutter);right:var(--gutter);display:flex;justify-content:space-between;align-items:baseline;gap:8px 20px;flex-wrap:wrap}
 .fx07-top .lab-label:first-child{color:var(--ink)}
 .fx07-track{position:absolute;left:0;top:47%;translate:0 -50%;display:flex;align-items:center;white-space:nowrap;font-size:clamp(56px,9.6cqw,176px);will-change:transform}
-.fx07-head{margin:0;font-size:1em;position:relative;white-space:nowrap;color:var(--ink);font-kerning:none}
+.fx07-head{margin:0;font-size:1em;position:relative;white-space:nowrap;color:var(--ink);font-kerning:none;font-weight:max(600,var(--display-weight))}
 .fx07-w,.fx07-ch{position:relative;display:inline-block}
 .fx07-ch{transform-origin:50% 62%;will-change:transform}
 .fx07-cluster{position:relative;flex:none;width:2.15em;height:1.2em;margin-right:.62em}
@@ -41,7 +41,7 @@
 .fx07-arrow path{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .fx07-disc{position:absolute;top:50%;width:1.12em;height:1.12em;margin-top:-.5em;border-radius:50%;background:var(--lime);color:var(--on-lime);display:grid;place-content:center;justify-items:center;line-height:1;will-change:transform}
 .fx07-disc b{font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);font-stretch:var(--display-stretch);font-variation-settings:var(--display-variation);font-size:.5em;line-height:.9}
-.fx07-disc small{font-family:var(--font-mono);font-size:max(10px,.085em);letter-spacing:.08em;text-transform:uppercase;margin-top:.55em}
+.fx07-disc small{font-family:var(--font-mono);font-size:max(11px,.085em);letter-spacing:.08em;text-transform:uppercase;margin-top:.55em}
 .fx07-foot{position:absolute;z-index:2;left:var(--gutter);right:var(--gutter);bottom:clamp(22px,3.2cqw,48px);display:flex;justify-content:space-between;align-items:flex-end;gap:14px 32px;flex-wrap:wrap}
 .fx07-line{margin:0;max-width:30ch;font-size:clamp(16px,1.45cqw,21px);line-height:1.4;color:var(--ink)}
 .fx07-scale{display:grid;gap:8px;width:min(300px,100%)}
@@ -60,13 +60,13 @@
 .fx07-static__stk>.lab-status:nth-child(2){rotate:3deg}
 .fx07-static__stk>.lab-status:nth-child(3){rotate:-2deg}
 @container (max-width: 699px){
-  .fx07-track{font-size:21cqw;top:46%}
-  .fx07-stk>.lab-status{scale:.66}
-  .fx07-cluster{width:1.95em;height:1.05em;margin-right:.5em}
-  .fx07-stk:nth-child(1){top:-.2em}
-  .fx07-stk:nth-child(2){top:.3em;left:.26em}
-  .fx07-stk:nth-child(3){top:.8em}
-  .fx07-arrow{left:1.4em}
+  .fx07-track{font-size:18cqw;top:46%}
+  .fx07-stk>.lab-status{scale:.62}
+  .fx07-cluster{width:2.75em;height:1.2em;margin-right:.45em}
+  .fx07-stk:nth-child(1){top:-.32em}
+  .fx07-stk:nth-child(2){top:.3em;left:.3em}
+  .fx07-stk:nth-child(3){top:.92em}
+  .fx07-arrow{left:2.05em;top:-.86em}
   .fx07-scale{display:none}
   .fx07-static .fx07-head{font-size:15cqw}
   .fx07-line{font-size:16px}
@@ -147,7 +147,7 @@
       // real DOM text: the h3 keeps an aria-label, the split words/chars are aria-hidden
       const split = SplitText.create(head, { type: "words,chars", wordsClass: "fx07-w", charsClass: "fx07-ch", aria: "auto" });
       const gapWord = split.words.find((w) => /number/.test(w.textContent)) || split.words[1];
-      if (gapWord) gapWord.style.marginRight = "1.34em"; // room for the score disc
+      if (gapWord) gapWord.style.marginRight = "1.6em"; // room for the score disc
 
       // every moving part is a paused tween whose progress follows its position on the stage
       const items = [];
@@ -168,6 +168,7 @@
       const draw = gsap.timeline({ paused: true })
         .fromTo(arrow, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01, ease: "none" }, 0) // no round-cap dot at length 0
         .fromTo(loop, { drawSVG: "0% 0%" }, { drawSVG: "0% 100%", duration: 0.82, ease: "power2.inOut" })
+        .fromTo(tip, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001, ease: "none" })
         .fromTo(tip, { drawSVG: "0% 0%" }, { drawSVG: "0% 100%", duration: 0.18, ease: "power1.out" });
       items.push({ el: arrow, tw: draw, range: ARROW_RANGE, left: 0, last: -1 });
 
@@ -175,12 +176,32 @@
       const setX = gsap.quickSetter(track, "x", "px");
       function measure() {
         W = screen.clientWidth || 1;
-        if (gapWord) score.style.left = leftIn(gapWord, track) + gapWord.offsetWidth + 0.12 * parseFloat(getComputedStyle(track).fontSize) + "px";
+        const g = foot.offsetLeft;
+        const words = split.words;
+        // phones: the type size lets the last two words ("read plainly.") fit between the gutters at
+        // every type option, so the end frame never shows a lone word
+        if (W < 700) {
+          const fsNow = parseFloat(getComputedStyle(track).fontSize);
+          const lastTwo = leftIn(words[words.length - 1], track) + words[words.length - 1].offsetWidth - leftIn(words[words.length - 2], track);
+          const want = Math.min(0.18 * W, (fsNow * (W - 2 * g)) / lastTwo);
+          if (Math.abs(want - fsNow) > 0.5) track.style.fontSize = want.toFixed(1) + "px";
+        } else if (track.style.fontSize) track.style.fontSize = "";
+        if (gapWord) score.style.left = leftIn(gapWord, track) + gapWord.offsetWidth + 0.22 * parseFloat(getComputedStyle(track).fontSize) + "px";
         for (const it of items) it.left = leftIn(it.el, track);
-        // start: the first sticker on the stage; end: the line's last letter on the right gutter
+        // start: the first sticker on the stage. End: as far right as the line can sit with its last
+        // letter inside the right gutter while the stage's left edge falls in a gap between words
+        // (never through one), so the frame people stop on reads as whole words.
         const lastChar = split.chars[split.chars.length - 1];
+        const lineRight = leftIn(lastChar, track) + lastChar.offsetWidth;
+        const units = [cluster, ...split.words, score].map((el) => ({ l: leftIn(el, track), r: leftIn(el, track) + el.offsetWidth })).sort((a, b) => a.l - b.l);
         x0 = START_AT[W < 700 ? 1 : 0] * W;
-        x1 = Math.min(x0, W - foot.offsetLeft - (leftIn(lastChar, track) + lastChar.offsetWidth));
+        x1 = W - g - lineRight;
+        for (let i = 1; i < units.length; i++) {
+          const gap = units[i].l - units[i - 1].r;
+          const xi = Math.min(g, Math.max(2, gap - 2)) - units[i].l; // unit i starts inside the gutter; i−1 is off-stage
+          if (xi + lineRight <= W - g * 0.5) { x1 = xi; break; }
+        }
+        x1 = Math.min(x0, x1);
       }
       const settleEase = gsap.parseEase("power1.inOut");
       const state = { p: 0 };
