@@ -1,5 +1,5 @@
 // Generates design-lab/palettes.js from the React app's palette system (frontend/src/design/palettes.ts),
-// so the lab's palette switcher shows exactly the 7 palettes × light/dark the app uses (DDR-011).
+// so the lab's palette switcher shows exactly the palettes (10 since L1–L3) × light/dark the app uses (DDR-011).
 // Run: cd research && npx tsx ../design-lab/qa/palettes.ts
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,6 +12,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const vars = (t: Tokens) => ({
   "--bg": t.bg, "--surface": t.surface, "--surface-2": t.surface2,
   "--ink": t.text, "--lime": t.accent, "--on-lime": t.onAccent, "--accent-text": t.accentText,
+  // large accent areas (full-screen menus, headers, full-bleed panels): never a whole screen of bright accent
+  "--lime-ground": t.accentGround, "--on-lime-ground": t.onAccentGround,
   "--muted": t.muted, "--line": t.border, "--line-strong": t.borderStrong, "--focus": t.focus,
   "--pass": t.pass, "--pass-bg": t.passBg, "--pass-fg": t.passFg,
   "--cond": t.cond, "--cond-bg": t.condBg, "--cond-fg": t.condFg,

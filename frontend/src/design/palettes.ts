@@ -1,5 +1,5 @@
 /**
- * Phase 1B color system (DDR-011). Seven simple palettes:
+ * Phase 1B color system (DDR-011). Ten simple palettes (L1–L3 light-first, added 2026-11-28):
  *   D1–D3 duotones: two colors only, high contrast. "dark" = color A ground + color B ink;
  *         "light" = the inverted version (B ground + A ink). Neutrals are tints of the two colors.
  *   A1–A4 two-plus-accent: two base colors + one accent, still simple and bold.
@@ -10,8 +10,8 @@
 import { contrast, mix, mixForContrast } from "./color";
 import { STATUS_BY_PALETTE } from "./status.generated";
 
-export type PaletteId = "D1" | "D2" | "D3" | "A1" | "A2" | "A3" | "A4";
-export const PALETTE_IDS: PaletteId[] = ["D1", "D2", "D3", "A1", "A2", "A3", "A4"];
+export type PaletteId = "D1" | "D2" | "D3" | "A1" | "A2" | "A3" | "A4" | "L1" | "L2" | "L3";
+export const PALETTE_IDS: PaletteId[] = ["D1", "D2", "D3", "A1", "A2", "A3", "A4", "L1", "L2", "L3"];
 
 export interface Tokens {
   bg: string;
@@ -29,6 +29,13 @@ export interface Tokens {
   onAccent: string;
   /** Accent used as text on bg (≥ 4.5:1); equals accent when it passes, else a darker/lighter step. */
   accentText: string;
+  /**
+   * Large accent areas (full-screen overlays, menus, headers, full-bleed panels): the accent sunk toward
+   * the ground so a whole screen never glares. Bright `accent` stays for small fills (buttons, chips,
+   * indicators). Rafay, 2026-11-28: a full screen of D1 lime looked "very bright and weird".
+   */
+  accentGround: string;
+  onAccentGround: string;
   pass: string;
   passBg: string;
   passFg: string;
@@ -81,6 +88,8 @@ function derive(id: PaletteId, ground: string, ink: string, accent: string | und
   const borderStrong = mixForContrast(mix(ground, ink, 0.35), ink, surface2, 3.1);
   const accentText = contrast(acc, ground) >= 4.6 && contrast(acc, surface) >= 4.6 ? acc : mixForContrast(acc, ink, surface2, 4.6);
   const focus = contrast(acc, ground) >= 3.2 && contrast(acc, surface2) >= 3.1 ? acc : ink;
+  const accentGround = mix(ground, acc, theme === "dark" ? 0.2 : 0.3);
+  const onAccentGround = onColor(accentGround, theme === "dark" ? [acc, ink, WHITE] : [ink, "#0B0B0B", WHITE]);
   const status = STATUS_BY_PALETTE[id] ?? FALLBACK_STATUS;
   return {
     bg: ground,
@@ -97,6 +106,8 @@ function derive(id: PaletteId, ground: string, ink: string, accent: string | und
     accent: acc,
     onAccent: onColor(acc, [ink, ground, WHITE, "#0B0B0B"]),
     accentText,
+    accentGround,
+    onAccentGround,
     ...status,
     focus,
   };
@@ -125,6 +136,13 @@ export const PALETTES: Palette[] = [
     "Polpharma (teal #005453), La boîte à slides (violet #6630ff), Emotion Agency (lavender). A yellow accent was rejected: it collides with the conditional status."),
   accented("A4", "Pistachio", "Pistachio and plum with a rose signal.", "#E3ECCB", "#2B1030", "#D6336C", "#FF7AA2", "light",
     "Kind 50 (cream #fef7e9 + soft greens), Emotion Agency (lavender ground, deep ink #2a1647)"),
+  // Light-first palettes (Rafay, 2026-11-28: "a few lighter color palettes … most of these are very dark").
+  accented("L1", "Daylight Market", "Night Market in daylight: soft white, near-black ink, lime as the signal.", "#F4F6EE", "#0D0E0B", "#CCF25C", "#CCF25C", "light",
+    "D1 Night Market (its light sibling); Kind 50 (cream + forest + lime), Butter (ink #0f0f0f on #fafafa)"),
+  accented("L2", "Garden Ledger", "Cream paper and forest ink with a fresh green signal.", "#FBF8F0", "#10291C", "#B9E769", "#CCF88E", "light",
+    "Kind 50 (deep forest #0b291a + lime #ccf88e on cream #fef7e9), Agrumea Farm (warm cream ground)"),
+  accented("L3", "Civic White", "Clean white and graphite with a cobalt signal: plain, public, easy to read.", "#FAFAF8", "#14171C", "#2F54EB", "#8EA2FF", "light",
+    "Apartments Comparison (cobalt on white), Butter (#fafafa + #0f0f0f), Opal Tadpole (restraint)"),
 ];
 
 export const paletteById = (id: PaletteId) => PALETTES.find((p) => p.id === id) ?? PALETTES[0]!;
@@ -142,6 +160,7 @@ export const CONTRAST_PAIRS: [keyof Tokens, keyof Tokens, number, string][] = [
   ["onPrimary", "primary", 4.5, "On-primary / primary"],
   ["onSecondary", "secondary", 4.5, "On-secondary / secondary"],
   ["onAccent", "accent", 4.5, "On-accent / accent"],
+  ["onAccentGround", "accentGround", 4.5, "On-accent-ground / accent ground"],
   ["passFg", "passBg", 4.5, "Pass label / pass tint"],
   ["condFg", "condBg", 4.5, "Conditional label / tint"],
   ["failFg", "failBg", 4.5, "Fail label / fail tint"],

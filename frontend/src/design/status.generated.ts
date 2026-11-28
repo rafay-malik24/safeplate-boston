@@ -76,5 +76,38 @@ export const STATUS_BY_PALETTE: Record<string, Record<"pass" | "passBg" | "passF
     "fail": "#7A3430",
     "failBg": "#FFE4E1",
     "failFg": "#7A3430"
+  },
+  "L1": {
+    "pass": "#1D83A4",
+    "passBg": "#D7F0FB",
+    "passFg": "#235466",
+    "cond": "#9D6C2D",
+    "condBg": "#F9E8D6",
+    "condFg": "#624727",
+    "fail": "#7A3430",
+    "failBg": "#FFE4E1",
+    "failFg": "#7A3430"
+  },
+  "L2": {
+    "pass": "#1D83A4",
+    "passBg": "#D7F0FB",
+    "passFg": "#235466",
+    "cond": "#9D6C2D",
+    "condBg": "#F9E8D6",
+    "condFg": "#624727",
+    "fail": "#7A3430",
+    "failBg": "#FFE4E1",
+    "failFg": "#7A3430"
+  },
+  "L3": {
+    "pass": "#0B517F",
+    "passBg": "#DBEEFE",
+    "passFg": "#0B517F",
+    "cond": "#9D6C2D",
+    "condBg": "#F9E8D6",
+    "condFg": "#624727",
+    "fail": "#862726",
+    "failBg": "#FFE4E1",
+    "failFg": "#7A3430"
   }
 };
