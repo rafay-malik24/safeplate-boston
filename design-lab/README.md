@@ -61,6 +61,7 @@ CSS variables only: `--bg --surface --surface-2 --ink --lime --on-lime --muted -
 (applies the switcher's weight/tracking/leading/case/stretch), `lab-label`, `lab-mono`.
 Icons: only `LAB.icon("bell", { size, label })` (concepts: `LAB.iconConcepts`). Status: only `LAB.status("pass"
 | "conditional" | "fail", "2026-11-12", { size: "sm" | "lg" })`: icon + label + date; status colours nowhere else.
+Accent areas (Rafay, 2026-11-28): bright `--lime` only for small fills (buttons, chips, indicators, type, strokes). Any accent fill covering a large part of the stage or screen (menus, headers, full-bleed panels, columns, cards wider than ~half the stage) uses `--lime-ground` with `--on-lime-ground` text, so no screen is ever a wall of bright lime. Check: `node design-lab/qa/limeshare.mjs <qa out dir>` (run from research/) flags > 40 %.
 Palette: the header has Palette (7, from the app's palettes.ts via `qa/palettes.ts` → `palettes.js`) + Mode (light/dark); switching remounts every effect, so read colours from CSS variables at mount, never hard-code hex. `--lime` = the palette's accent fill, `--accent-text` = accent safe as text.
 Copy: `LAB.copy` (ideas, stats, asOf, neighborhoods, steps, credit), `LAB.mock.places(n, seed)` (one canonical roster: a name always has the same facts in every effect; use it for every restaurant name), `LAB.formatDate`.
 
