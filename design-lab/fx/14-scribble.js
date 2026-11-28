@@ -19,10 +19,13 @@
   const HOLD = 1.0;          // lime intro with the mark before the scribble (reference: ~1.1 s in)
   const WORDS_AT = 0.57;     // words start this long after the scribble (reference ~2,000 − 1,435 ms)
   const ONSCREEN = 0.5;      // share of the path that crosses the screen; the rest exits off-corner
-  const THIN = CustomEase.get("fx14-thin") || CustomEase.create("fx14-thin", "M0,0 C0.16,0 0.22,0.62 0.38,0.84 0.52,1 0.7,1 1,1");
+  const THIN = CustomEase.create("fx14-thin", "M0,0 C0.3,0 0.3,0.62 0.44,0.84 0.58,1 0.74,1 1,1");
   const UNDER = CustomEase.get("fx14-under") || CustomEase.create("fx14-under", "0.625,0.05,0,1"); // Truus UI curve
   const ELASTIC = "elastic.out(1, 0.75)";
   let seq = 0;
+  // the followed place and its new result come from the canonical roster (LAB.mock.places), so the
+  // name keeps the same facts in every effect: the most recent passing inspection on record
+  const FOLLOWED = () => LAB.mock.places(360).filter((p) => p.result === "pass").sort((a, b) => b.inspected.localeCompare(a.inspected))[0];
 
   const CSS = `
 .fx14{position:relative;height:var(--stage-h);overflow:hidden;container-type:inline-size;background:var(--bg);color:var(--ink)}
@@ -46,7 +49,7 @@
 .fx14-note__ic .lab-icon{width:20px;height:20px}
 .fx14-note__txt{display:grid;gap:6px;justify-items:start;min-width:0}
 .fx14-note__name{margin:0;font-weight:600;font-size:16px;line-height:1.2;color:var(--ink)}
-.fx14-note .lab-label{font-size:11px}
+.fx14-note .lab-label{font-size:12px}
 .fx14-intro{position:absolute;inset:0;z-index:5;width:100%;height:100%;pointer-events:none}
 .fx14-intro .fx14-fill,.fx14-intro .fx14-tint{fill:var(--lime)}
 .fx14-mark{fill:var(--on-lime);transform-box:fill-box;transform-origin:50% 50%;animation:fx14-wiggle .3s steps(2,jump-none) infinite}
@@ -65,15 +68,15 @@
   function scribble(W, H, sw, rnd) {
     const R2 = Math.SQRT2;
     const span = (W + H) / R2;              // the screen projected on the top-left → bottom-right axis
-    const s = sw * 0.44;                     // hatch spacing (V gaps stay under the stroke width)
+    const s = sw * 0.4;                      // hatch spacing (V gaps stay under the stroke width)
     const pts = [];
     const at = (u, v) => [(u + v) / R2, (u - v) / R2];
     const range = (u) => { const c = u * R2, x0 = Math.max(0, c - H), x1 = Math.min(W, c); return [(2 * x0 - c) / R2, (2 * x1 - c) / R2]; };
     let i = 0;
-    for (let u = -sw * 0.3; u < span + sw * 0.3; u += s, i++) {
+    for (let u = -sw * 0.6; u < span + sw * 0.6; u += s, i++) {
       const uu = u + (rnd() - 0.5) * s * 0.3;
       const [v0, v1] = range(Math.min(span, Math.max(0, uu)));
-      const pad = sw * (0.12 + rnd() * 0.16);
+      const pad = sw * (0.3 + rnd() * 0.16);
       pts.push(at(uu, i % 2 ? v1 + pad : v0 - pad));
     }
     // tail: one more hatch and a flourish running out past the bottom-right corner
@@ -124,12 +127,13 @@
         h("span", { class: "fx14-row" }, "Know when", sticker),
         h("span", { class: "fx14-row" }, "something ", h("span", { class: "fx14-u" }, "changes.", under)));
       const head = h("h3", { class: "fx14-head lab-display" }, h("span", { class: "sr-only" }, IDEA.headline), words);
+      const place = FOLLOWED();
       const note = h("div", { class: "fx14-note" },
         h("span", { class: "fx14-note__ic" }, LAB.icon("bell")),
         h("div", { class: "fx14-note__txt" },
           h("p", { class: "lab-label" }, "New result · Following"),
-          h("p", { class: "fx14-note__name" }, "Saltbox Diner"),
-          LAB.status("pass", "2026-11-20", { size: "sm" })));
+          h("p", { class: "fx14-note__name" }, place.name),
+          LAB.status(place.result, place.inspected, { size: "sm" })));
       const hero = h("div", { class: "fx14-hero" },
         LAB.media.img(PHOTO, { sizes: "(max-width: 699px) 92vw, 80vw", eager: true }),
         h("div", { class: "fx14-shade", "aria-hidden": "true" }),

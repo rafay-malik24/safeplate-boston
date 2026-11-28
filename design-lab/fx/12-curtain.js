@@ -16,12 +16,39 @@
   const T = { cover: 0.5, dome: 0.4, label: 0.55, exit: 1.188, lift: 0.8, lip: 0.85, labelOut: 0.6, rise: 1.3, riseDur: 1.1 };
   const ORDER = ["nearby", "insights", "data"];
   const START = "data";
-  const NEARBY = [
-    { name: "Juniper Noodle House", hood: "Fenway", mi: "0.2", kind: "pass", date: "2026-11-12" },
-    { name: "Cobble Bakery", hood: "Mission Hill", mi: "0.3", kind: "pass", date: "2026-10-28" },
-    { name: "Lantern Curry House", hood: "Fenway", mi: "0.4", kind: "conditional", date: "2026-11-03" },
-    { name: "Ferry Taqueria", hood: "Back Bay", mi: "0.6", kind: "pass", date: "2026-09-30" },
+  // Nearby = the four kitchens nearest to a landmark in the canonical roster (LAB.mock.places), so every
+  // name keeps its own neighborhood, result and date; distances are measured, never invented. The
+  // first landmark whose honest nearest-four reads calmly wins: at most one non-pass, carried by a
+  // neutral name (or alongside another cuisine-named kitchen that passed), and four different names.
+  const LANDMARKS = [
+    ["Near Northeastern", 42.3398, -71.0892], ["Near Symphony Hall", 42.3426, -71.0857], ["Near Mass Ave", 42.3415, -71.0834],
+    ["Near Copley Square", 42.3496, -71.0779], ["Near Mass General", 42.3631, -71.0686], ["Near South Station", 42.3519, -71.0552],
+    ["Near Downtown Crossing", 42.3555, -71.0603], ["Near Fenway Park", 42.3467, -71.0972],
   ];
+  const NEUTRAL = /(Kitchen|Bakery|Diner|Café|Grill|Market)$/;
+  function nearby(n) {
+    const t = Math.PI / 180, R = 3958.8;
+    const seen = new Set();
+    const all = LAB.mock.places(400).filter((p) => !seen.has(p.id) && seen.add(p.id));
+    const calm = (rows) => {
+      const off = rows.filter((p) => p.result !== "pass");
+      if (off.length > 1) return 0;
+      if (new Set(rows.map((p) => p.name.split(" ")[0])).size < rows.length) return 0;
+      if (!off.length) return 1;
+      const coded = rows.filter((p) => !NEUTRAL.test(p.name));
+      if (NEUTRAL.test(off[0].name)) return 3;
+      return coded.some((p) => p.result === "pass") ? 2 : 0;
+    };
+    let best = null;
+    for (const [label, lat, lng] of LANDMARKS) {
+      const miles = (p) => { const dl = (p.lat - lat) * t, dn = (p.lng - lng) * t; const x = Math.sin(dl / 2) ** 2 + Math.cos(lat * t) * Math.cos(p.lat * t) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+      const rows = all.map((p) => Object.assign({ mi: miles(p) }, p)).sort((x, y) => x.mi - y.mi).slice(0, n);
+      const score = calm(rows);
+      if (!best || score > best.score) best = { label, rows, score };
+      if (score === 3) break;
+    }
+    return best;
+  }
   let seq = 0;
 
   const CSS = `
@@ -41,14 +68,13 @@
 .fx12-eye{grid-column:1/-1;margin:0 0 14px;display:flex;align-items:center;gap:8px;color:var(--on-lime)}
 .fx12-eye .lab-icon{width:16px;height:16px}
 .fx12 .lab-label{color:var(--on-lime)}
-.fx12-h{margin:0;font-size:clamp(40px,6.6cqw,92px);color:var(--on-lime)}
+.fx12-h{margin:0;font-size:clamp(40px,6.6cqw,92px);color:var(--on-lime);text-wrap:balance}
 .fx12-h:focus{outline:none}
 .fx12-copy{margin:0;font-size:clamp(16px,1.5cqw,19px);line-height:1.45;max-width:30ch}
 .fx12-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
 .fx12-rows li{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:clamp(12px,1.6cqw,18px) 0;border-bottom:1px solid var(--hair)}
 .fx12-rows .lab-icon{width:22px;height:22px}
 .fx12-rows strong{font-weight:600;font-size:clamp(16px,1.5cqw,19px)}
-.fx12-n{font-family:var(--font-mono);font-size:12px;min-width:2.2em}
 .fx12-grow{flex:1 1 12em;min-width:0;display:grid;gap:2px}
 /* data */
 .fx12-page--data .fx12-hgroup{grid-column:1/9;grid-row:2}
@@ -89,7 +115,6 @@
   .fx12-page--data .fx12-rows{margin-top:auto}
   .fx12-big{margin-top:auto}
   .fx12-big b{font-size:38cqw}
-  .fx12-rows li .lab-status{margin-left:calc(2.2em + 18px)}
 }`;
 
   function eyebrow(icon, text) {
@@ -114,12 +139,15 @@
     const id = uid + "-nearby";
     const idea = LAB.copy.ideas[2];
     const head = h("h3", { class: "fx12-h lab-display", id, tabindex: "-1" }, idea.headline);
+    const near = nearby(4);
+    const rows = near.rows;
+    const mi = (v) => Math.max(0.1, Math.round(v * 10) / 10).toFixed(1);
+    const within = (Math.ceil(rows[rows.length - 1].mi * 10) / 10).toFixed(1);
     const blocks = [
-      h("div", { class: "fx12-hgroup fx12-in" }, eyebrow("pin", "Near Northeastern · 0.5 mi"), head),
-      h("ol", { class: "fx12-rows fx12-in" }, NEARBY.map((p, i) => h("li", null,
-        h("span", { class: "fx12-n" }, String(i + 1).padStart(2, "0")),
-        h("span", { class: "fx12-grow" }, h("strong", null, p.name), h("span", { class: "lab-label" }, p.hood + " · " + p.mi + " mi")),
-        LAB.status(p.kind, p.date, { size: "sm" })))),
+      h("div", { class: "fx12-hgroup fx12-in" }, eyebrow("pin", near.label + " · within " + within + " mi"), head),
+      h("ul", { class: "fx12-rows fx12-in" }, rows.map((p) => h("li", null,
+        h("span", { class: "fx12-grow" }, h("strong", null, p.name), h("span", { class: "lab-label" }, p.neighborhood + " · " + mi(p.mi) + " mi")),
+        LAB.status(p.result, p.inspected, { size: "sm" })))),
       h("p", { class: "fx12-copy fx12-in" }, "The latest result for every kitchen around you, with its date."),
     ];
     return { key: "nearby", nav: "Nearby", icon: "pin", head, blocks, el: h("section", { class: "fx12-page fx12-page--nearby", "aria-labelledby": id }, blocks) };
@@ -200,39 +228,65 @@
         if (user && !preview) pages[k].head.focus({ preventScroll: true });
       }
 
+      // A request during a transition: before the swap it retargets the running curtain (new name,
+      // new screen); after the swap the latest request waits and plays when this one ends.
+      let target = null, targetUser = false, swapped = false, pending = null, pendingUser = false;
       function go(k, user) {
-        if (busy || k === current) return;
+        if (busy) {
+          if (!swapped) {
+            if (k === target) { targetUser = targetUser || user; return; }
+            target = k; targetUser = user;
+            labelText.textContent = pages[k].nav;
+            setNav(k);
+          } else {
+            pending = k === current ? null : k; pendingUser = user;
+            setNav(pending || current);
+          }
+          return;
+        }
+        if (k === current) return;
         if (reduced) { swap(k, user); return; }
-        busy = true;
+        busy = true; swapped = false; target = k; targetUser = user;
+        setNav(k);
         labelText.textContent = pages[k].nav;
-        const blocks = pages[k].blocks;
-        const rise = screenH() * (narrow() ? 0.2 : 0.5);
         if (tl) tl.kill();
-        tl = ctx.add(() => gsap.timeline({ onComplete: () => { busy = false; gsap.set(curtain, { visibility: "hidden" }); } })
+        tl = ctx.add(() => gsap.timeline({ onComplete: finish })
           .set(curtain, { visibility: "visible", yPercent: 100 }, 0)
           .set(dome, { scaleY: 0 }, 0)
           .set(lip, { scaleY: 0 }, 0)
           .set(labelGroup, { opacity: 0, y: 0 }, 0)
-          .set(blocks, { y: rise }, 0)
           // cover: domed leading edge
           .to(curtain, { yPercent: 0, duration: T.cover, ease: "power4.in" }, 0)
           .to(dome, { scaleY: 1, duration: T.dome, ease: "power4.in" }, 0)
-          .call(swap, [k, user], T.cover)
+          .call(cover, null, T.cover)
           // the destination's name
           .to(labelGroup, { opacity: 1, y: -50, duration: 0.8, ease: "power4.out" }, T.label)
-          // lift: curved trailing edge, the new screen rises in
+          // lift: curved trailing edge (the new screen's rise is added at the swap, for the final target)
           .set(lip, { scaleY: 1 }, T.exit)
           .to(curtain, { yPercent: -100, duration: T.lift, ease: "power3.inOut" }, T.exit)
           .to(lip, { scaleY: 0, duration: T.lip, ease: "power3.inOut" }, T.exit)
-          .to(labelGroup, { opacity: 0, duration: T.labelOut, ease: "none" }, T.exit)
-          .to(blocks, { y: 0, duration: T.riseDur, ease: "expo.out", stagger: 0.05 }, T.rise));
+          .to(labelGroup, { opacity: 0, duration: T.labelOut, ease: "none" }, T.exit));
+      }
+      function cover() {
+        swapped = true;
+        const blocks = pages[target].blocks;
+        gsap.set(blocks, { y: screenH() * (narrow() ? 0.2 : 0.5) });
+        swap(target, targetUser);
+        tl.to(blocks, { y: 0, duration: T.riseDur, ease: "expo.out", stagger: 0.05 }, T.rise);
+      }
+      function finish() {
+        busy = false; swapped = false;
+        gsap.set(curtain, { visibility: "hidden" });
+        const next = pending, user = pendingUser;
+        pending = null; pendingUser = false;
+        if (next && next !== current) go(next, user); else setNav(current);
       }
       const nextKey = () => ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
 
       function reset() {
         if (tl) { tl.kill(); tl = null; }
         if (timer) { timer.kill(); timer = null; }
-        busy = false;
+        busy = false; swapped = false; pending = null;
         gsap.set(curtain, { visibility: "hidden" });
         for (const k of ORDER) gsap.set(pages[k].blocks, { y: 0 });
         show(START); setNav(START); current = START;

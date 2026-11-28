@@ -15,6 +15,8 @@
 
   const PHOTO = "ladles-steel-rack";
   const IDEA = LAB.copy.ideas[1];
+  // the credit breaks only after "Boston," (each half stays on one line)
+  const CREDIT = LAB.copy.credit.replace(/\.$/, "").split(/(?<=,) /);
   const SLIT = CustomEase.get("fx15-slit") || CustomEase.create("fx15-slit", "0.76,0,0.24,1");
   const CSS_EASE = CustomEase.get("fx15-ease") || CustomEase.create("fx15-ease", "0.25,0.1,0.25,1"); // CSS `ease`
   const T = { mark: 0.05, markOut: 0.98, line: 1.31, p1: 1.43, d1: 0.25, d2: 0.87, type: 2.32 };
@@ -26,7 +28,8 @@
 .fx15-top .lab-label{display:flex;align-items:center;gap:8px;color:inherit}
 .fx15-top .lab-icon{width:16px;height:16px}
 .fx15-foot{position:absolute;z-index:2;left:var(--gutter);right:var(--gutter);bottom:clamp(22px,3.2cqw,48px);display:flex;justify-content:space-between;align-items:flex-end;gap:18px 40px}
-.fx15-aside{display:grid;gap:14px;justify-items:start;max-width:31ch;margin-left:auto}
+.fx15-aside{flex:none;display:grid;gap:14px;justify-items:start;width:max-content;max-width:100%;margin-left:auto}
+.fx15-credit span{white-space:nowrap}
 .fx15-aside .lab-label{color:inherit}
 .fx15-ground .fx15-head,.fx15-ground .fx15-line{visibility:hidden}
 .fx15-mid{position:absolute;left:var(--gutter);right:var(--gutter);top:50%;display:flex;align-items:center;gap:clamp(14px,1.6cqw,24px);translate:0 -50%}
@@ -38,13 +41,13 @@
 .fx15-photo{background:var(--bg);color:var(--ink);visibility:hidden}
 .fx15-photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:28% 62%}
 .fx15-shade{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 78%,transparent) 0%,color-mix(in srgb,var(--bg) 30%,transparent) 16%,transparent 32%,transparent 46%,color-mix(in srgb,var(--bg) 88%,transparent) 100%)}
-.fx15-head{margin:0;font-size:clamp(44px,7.4cqw,128px);max-width:9.6em;color:var(--ink)}
-.fx15-line{margin:0;font-size:clamp(16px,1.35cqw,19px);line-height:1.45;color:var(--ink)}
+.fx15-head{flex:0 1 auto;min-width:0;margin:0;text-wrap:balance;font-size:clamp(44px,7.4cqw,128px);max-width:9.6em;color:var(--ink)}
+.fx15-line{margin:0;justify-self:stretch;contain:inline-size;font-size:clamp(16px,1.35cqw,19px);line-height:1.45;color:var(--ink)}
 .fx15-photo .fx15-aside .lab-label{color:var(--ink)}
 .fx15.is-static .fx15-photo{visibility:visible}
 @container (max-width: 699px){
   .fx15-foot{flex-direction:column;align-items:flex-start}
-  .fx15-aside{margin-left:0;max-width:30ch}
+  .fx15-aside{margin-left:0}
   .fx15-head{font-size:11.6cqw}
 }`;
 
@@ -61,7 +64,7 @@
     // the ground gets a hidden copy of the headline + line so its credit lands where the photo's does
     const head = h(real ? "h3" : "p", { class: "fx15-head lab-display" }, IDEA.headline);
     const line = h("p", { class: "fx15-line" }, IDEA.line);
-    const el = h("div", { class: "fx15-foot" }, head, h("div", { class: "fx15-aside" }, line, h("p", { class: "lab-label" }, LAB.copy.credit.replace(/\.$/, ""))));
+    const el = h("div", { class: "fx15-foot" }, head, h("div", { class: "fx15-aside" }, line, h("p", { class: "lab-label fx15-credit" }, CREDIT.map((t, i) => [i ? " " : null, h("span", null, t)]))));
     return { el, head, line };
   }
 
