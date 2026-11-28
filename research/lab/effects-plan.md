@@ -40,4 +40,6 @@ preloader, F1a/F1b nearby map screens, E14 story wheel.
 | 27 | photo-pile | Pointer-following photo pile: photos follow the cursor with lag (τ ≈ 220 ms, no overshoot), stacking as you move | REF-E08 Telescope | page | 1 |
 | 28 | name-pop | Hovering a neighborhood name pops two tilted photos beside it | REF-SA6 Places & Spaces (Love Henry) | page | 2 |
 | 29 | sticker-footer | Footer with a giant wordmark; stickers pop on in random order with elastic each time it enters | REF-E16b Truus | page | 7 |
-| 30–31 | gap-fill | From R2's new sites (e.g. WebGL image hover distortion, text scramble) | R2 | — | — |
+| 30 | cursor-dent | WebGL card sheets dented by a fast cursor (trail decay 0.972, radius 0.04, amp by pointer speed); click expands a card to a sheet | REF-G1 Jesper Landberg | page | 3 |
+| 31 | scramble | Text scramble on hover (new glyph every 26 ms, 690 ms total, 3 centred glyphs, lock left→right) + an ASCII field that scatters and reforms into a word on click | REF-G2 Aino | page | 7 |
+| 32 | camera-scroll | three.js camera flies through scroll-mapped stations with linear colour wipes; phones get a light gradient canvas | REF-G3 La boîte à slides (Sparkk) | page (scroll) | 6 |

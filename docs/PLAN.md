@@ -93,7 +93,7 @@ Sonnet for research/measurement, Opus for building + critique; commit after each
 - [x] WIP parked on branch parked-scope-cut; docs/LAB_BRIEF.md (verbatim prompt + project brief + copy deck)
 ### Research
 - [x] R1 site studies: 15 measured sites in depth (effects, transitions, how built) in DESIGN_RESEARCH.md; new records REF-E08, REF-E16, REF-N05
-- [ ] R2 gap fill: 2–5 new sites for missing techniques (15–20 sites total)
+- [x] R2 gap fill: 3 new sites (Jesper Landberg, Aino, La boîte à slides) → 18 sites studied in depth
 - [x] R3 type (5 options) + icons (5 sets), licenses checked (research/lab/type-icons.json; Remix rejected, MDI flagged)
 ### Lab (design-lab/)
 - [x] Shell: index.html, lab.css, lab.js (registry, index previews, picks bar, toggles), qa/shoot.mjs
