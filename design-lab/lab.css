@@ -254,18 +254,16 @@ select option { background: var(--surface); color: var(--ink); }
 }
 .pv-screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; container-type: size; overflow: clip; background: var(--bg); --stage-h: 100cqh; }
 .pv-scroll { position: absolute; inset: 0; overflow: hidden; }
+/* touch preview toggle: a 44 px round button in the card's title row, outside the preview */
+.card__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.card__row .card__title { min-width: 0; }
 .pv-btn {
-  position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; margin: 0; padding: 10px;
-  background: transparent; cursor: pointer; display: flex; align-items: flex-start; justify-content: flex-end;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0; padding: 0;
+  border-radius: 50%; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); cursor: pointer;
 }
-.pv-btn__chip {
-  display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 10px 0 8px;
-  border-radius: 999px; background: var(--bg); border: 1px solid var(--line-strong);
-  font-size: 12px; font-weight: 600; color: var(--ink);
-}
-.pv-btn__chip .lab-icon { width: 13px; height: 13px; }
-.pv-btn[aria-pressed="true"] .pv-btn__chip { width: 28px; padding: 0; justify-content: center; font-size: 0; }
-.pv-btn:focus-visible { outline-offset: -3px; border-radius: 14px; }
+.pv-btn__chip { display: grid; place-items: center; font-size: 0; }
+.pv-btn__chip .lab-icon { width: 18px; height: 18px; }
+.pv-btn[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
 .card__title { display: flex; gap: 10px; align-items: baseline; font-size: 16px; font-weight: 600; line-height: 1.25; }
 .card__num { font-family: var(--font-mono); font-weight: 400; color: var(--lime); font-size: 14px; }
 .card__link { text-decoration: none; }

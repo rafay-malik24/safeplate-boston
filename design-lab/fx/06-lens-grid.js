@@ -66,7 +66,7 @@ void main() {
   vec2 de = min(f, 1.0 - f) / fw;                            // px to the cell edge
   col = mix(col, uLine, 1.0 - smoothstep(0.35, 1.25, min(de.x, de.y)));
 
-  col = mix(col, uBg, smoothstep(0.6, 1.5, length(n)) * 0.72);   // vignette
+  col = mix(col, uBg, smoothstep(0.6, 1.5, length(n)) * 0.5);    // vignette
   gl_FragColor = vec4(mix(uBg, col, uIntro), 1.0);
 }`;
 
@@ -74,18 +74,19 @@ void main() {
 .lg{position:relative;height:var(--stage-h);overflow:hidden;background:var(--bg);color:var(--ink)}
 .lg-grid{position:absolute;inset:0;touch-action:pan-y;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
 .lg-grid.is-dragging{cursor:grabbing}
-.lg-grid:focus-visible{box-shadow:inset 0 0 0 3px var(--focus)}
+.lg-grid::after{content:"";position:absolute;inset:6px;z-index:1;border-radius:calc(var(--radius) - 4px);box-shadow:0 0 0 3px var(--focus);opacity:0;pointer-events:none}
+.lg-grid:focus-visible::after{opacity:1}
 .lg-grid canvas{position:absolute;inset:0;width:100%;height:100%}
-.lg-head{position:absolute;left:0;top:0;z-index:3;display:grid;gap:10px;justify-items:start;max-width:min(31rem,calc(100% - var(--gutter)));padding:clamp(16px,2.2vw,28px) clamp(20px,2.6vw,36px) clamp(18px,2.2vw,28px) var(--gutter);background:var(--bg);border-radius:0 0 var(--radius) 0;pointer-events:none}
+.lg-head{position:absolute;left:var(--gutter);top:clamp(14px,2vw,26px);z-index:3;display:grid;gap:10px;justify-items:start;max-width:min(30rem,calc(100% - 2 * var(--gutter)));padding:clamp(14px,1.7vw,22px) clamp(16px,2vw,26px) clamp(16px,1.9vw,24px);background:var(--bg);border:1px solid var(--line-strong);border-radius:var(--radius);pointer-events:none}
 .lg-head .lab-label{display:flex;align-items:center;gap:8px;color:var(--ink)}
 .lg-head .lab-label .lab-icon{width:16px;height:16px}
-.lg-head h3{margin:0;font-size:clamp(1.85rem,3.5vw,3.4rem)}
+.lg-head h3{margin:0;font-size:clamp(1.85rem,3.5vw,3.4rem);text-wrap:balance}
 .lg-line{color:var(--muted);font-size:15px;line-height:1.4;max-width:33ch}
 .lg.is-narrow .lg-line{display:none}
 .lg-tag{position:absolute;left:0;top:0;z-index:2;pointer-events:none;will-change:transform}
-.lg-tag-in{display:grid;gap:7px;justify-items:start;padding:10px 12px 12px;background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;max-width:16rem}
-.lg-tag-name{font-weight:650;font-size:15px;line-height:1.2;color:var(--ink)}
-.lg-tag .lab-label{font-size:11px}
+.lg-tag-in{display:grid;gap:4px;justify-items:start;padding:8px 10px 9px;background:var(--bg);border:1px solid var(--line-strong);border-radius:10px;max-width:15rem}
+.lg-tag-name{font-weight:650;font-size:14px;line-height:1.2;color:var(--ink)}
+.lg-tag .lab-label{font-size:10.5px;margin-bottom:2px}
 .lg-ctrl{position:absolute;left:50%;bottom:clamp(14px,2.2vw,26px);z-index:3;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px;border-radius:999px;background:var(--bg);border:1px solid var(--line-strong)}
 .lg-ctrl .lab-label{padding:0 12px 0 10px;white-space:nowrap;color:var(--muted)}
 .lg-ctrl .btn{width:44px;padding:0;border-color:var(--line)}
@@ -202,6 +203,9 @@ void main() {
         kick();
       }
       function move(dx, dy, via) { setFocus(S.focus.x + dx, S.focus.y + dy, via); }
+      // keyboard focus lights the focused tile's ring at once (not only after the first arrow key)
+      grid.addEventListener("focus", () => { if (grid.matches(":focus-visible")) { S.ringT = 1; if (poster) poster.paint(); kick(); } });
+      grid.addEventListener("blur", () => { S.ringT = 0; if (poster) poster.paint(); kick(); });
       grid.addEventListener("keydown", (e) => {
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (!d) return;
@@ -213,10 +217,11 @@ void main() {
       function placeTag() {
         const tw = tag.offsetWidth, th = tag.offsetHeight, m = 12;
         let x, y, show = true;
-        if (poster) { const r = poster.rect(S.focus.x, S.focus.y); if (!r) show = false; else { x = r.x + 10; y = r.y - th - 10; } }
+        // anchored to the label strip under the photo: it overlaps only the photo's last 10 px
+        if (poster) { const r = poster.rect(S.focus.x, S.focus.y); if (!r) show = false; else { x = r.x - 2; y = r.y - 10; } }
         else {
           const c = toScreen(S.focus.x + PH.x0, S.focus.y + PH.y1);
-          x = c.x + 10; y = c.y - th - 10;
+          x = c.x - 2; y = c.y - 10;
           if (c.x < -cellW() || c.x > W + cellW() * 0.5 || c.y < 0 || c.y > H + cellH() * 0.5) show = false;
         }
         if (!show || (drag && drag.moved)) { tag.style.opacity = "0"; return; }   // the sticker rests while the grid is dragged
@@ -354,7 +359,7 @@ void main() {
           ox = W / 2 - cw / 2 - Math.ceil(cols / 2) * cw; oy = H / 2 - ch / 2 - Math.ceil(rows / 2) * ch;
           if (narrow) {   // phones: two whole columns, first row just under the heading plate
             ox -= cw / 2;
-            oy += head.offsetHeight + 8 - (H / 2 - ch / 2);
+            oy += head.offsetTop + head.offsetHeight + 10 - (H / 2 - ch / 2);
           }
           for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
             const cx = i - Math.ceil(cols / 2), cy = j - Math.ceil(rows / 2), x = ox + i * cw, y = oy + j * ch;
@@ -453,8 +458,6 @@ void main() {
           g2.fillText(fitT(p.name.toUpperCase()), x, oy + 0.105 * CH);
           g2.fillStyle = tok("--muted");
           g2.fillText(fitT(p.neighborhood.toUpperCase()), x, oy + 0.925 * CH);
-          g2.textAlign = "right";
-          g2.fillText(String(i + 1).padStart(2, "0"), x + w, oy + 0.105 * CH);
         });
 
         renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
@@ -472,7 +475,7 @@ void main() {
           uniforms: {
             uAtlas: { value: tex }, uView: { value: new THREE.Vector2(W, H) }, uCell: { value: new THREE.Vector2() },
             uOffset: { value: new THREE.Vector2() }, uFocus: { value: new THREE.Vector2() },
-            uZoom: { value: 1 }, uK: { value: narrow ? -0.032 : -0.112 }, uDim: { value: fine || preview ? 0.34 : 0.55 },
+            uZoom: { value: 1 }, uK: { value: narrow ? -0.032 : -0.112 }, uDim: { value: fine || preview ? 0.62 : 0.78 },
             uIntro: { value: 0 }, uRing: { value: 0 },
             uActive: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
             uBg: { value: v3("--bg") }, uSurf: { value: v3("--surface-2") }, uLine: { value: v3("--line") }, uLime: { value: v3("--lime") },

@@ -1,8 +1,8 @@
 /* 05 Video type. After REF-H06 David Alaba (HOLOGRAPHIK): a kitchen clip seen through giant headline
    type. The reference puts a white panel with near-black type in mix-blend-mode: lighten over a sticky
-   video; our D1 inverse is a near-black panel with lime type and rules in mix-blend-mode: darken, so the
-   footage shows only inside the letters (capped at lime). Scroll: the panel leaves 1:1 while the video
-   settles from scale 1.25 and x −12.5 % to full bleed (linear, scrubbed; 906 px at 1440 = one screen).
+   video; our dark inverse is a near-black panel in mix-blend-mode: darken whose type and rules are a
+   white mask (never seen as white: darken keeps the footage there in true colour), over a faint lime
+   lift. Scroll: the panel leaves 1:1 while the video settles from scale 1.25 and x −12.5 % to full bleed (linear, scrubbed; 906 px at 1440 = one screen).
    Entrance: rules draw scaleX 0 → 1 (1.2 s, stagger 0.1), words rise yPercent 100 → 0 (1.4 s,
    stagger 0.06) on the fitted curve cubic-bezier(0.581, 0.034, 0.044, 1). Pause control on the clip;
    poster under reduced motion. Written from scratch; no code, copy or media from the reference. */
@@ -14,11 +14,11 @@
   const HEIGHT = 1 + EXIT + HOLD;   // screens: sticky screen + exit + hold → the exit runs 1:1
 
   const CSS = `
-.vt{position:sticky;top:0;height:var(--stage-h);overflow:hidden;isolation:isolate;background:var(--bg)}
+.vt{position:sticky;top:0;height:var(--stage-h);overflow:hidden;isolation:isolate;background:var(--bg);--vt-mask:#fff}
 .vt-media{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
 .vt-media video,.vt-media img{width:100%;height:100%;object-fit:cover;max-width:none}
-.vt-lift{position:absolute;inset:0;z-index:1;background:var(--lime);opacity:.34;mix-blend-mode:screen;will-change:transform}
-.vt-panel{position:absolute;inset:0;z-index:1;background:var(--bg);mix-blend-mode:darken;color:var(--ink);display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--gutter) clamp(28px,5.5vh,64px);will-change:transform}
+.vt-lift{position:absolute;inset:0;z-index:1;background:var(--lime);opacity:.12;mix-blend-mode:screen;will-change:transform}
+.vt-panel{position:absolute;inset:0;z-index:1;background:var(--bg);mix-blend-mode:darken;color:var(--vt-mask);display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--gutter) clamp(28px,5.5vh,64px);will-change:transform}
 .vt-head{margin:0;font-weight:var(--display-weight)}
 .vt-rows{display:block}
 .vt-row{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:0 0.24em;padding-top:0.05em;line-height:1}
@@ -28,12 +28,12 @@
 .vt-group{display:flex;gap:0 0.24em}
 .vt-clip{display:block;overflow:clip;padding:0.02em 0.02em 0.1em;margin-bottom:-0.08em}
 .vt-w{display:block;white-space:nowrap;will-change:transform}
-.vt-meta{position:absolute;left:0;right:0;top:0;z-index:2;display:grid;justify-items:start;gap:12px;padding:clamp(18px,2.6vw,32px) calc(var(--gutter) + 170px) 0 var(--gutter);pointer-events:none;will-change:transform}
+.vt-meta{position:absolute;left:0;right:0;top:0;z-index:2;display:grid;justify-items:start;gap:12px;padding:clamp(18px,2.6vw,32px) calc(var(--gutter) + 64px) 0 var(--gutter);pointer-events:none;will-change:transform}
 .vt-meta .lab-label{display:flex;align-items:center;gap:8px;color:var(--ink)}
 .vt-meta .lab-label .lab-icon{width:16px;height:16px}
 .vt-line{max-width:30ch;font-size:clamp(14px,1.15vw,16px);line-height:1.4;color:var(--muted)}
-.vt-ctrl{position:absolute;right:var(--gutter);top:clamp(12px,2.2vw,26px);z-index:3;background:var(--bg)}
-.vt-ctrl .lab-icon{width:16px;height:16px}
+.vt-ctrl{position:absolute;right:var(--gutter);top:clamp(12px,2.2vw,26px);z-index:3;width:44px;height:44px;padding:0;border-radius:50%;background:var(--bg)}
+.vt-ctrl .lab-icon{width:18px;height:18px}
 `;
 
   LAB.register({
@@ -76,8 +76,7 @@
         h("p", { class: "vt-line" }, idea.line));
 
       const ctrlIcon = h("span", { style: { display: "contents" } });
-      const ctrlText = h("span", null, "");
-      const ctrl = reduced ? null : h("button", { type: "button", class: "btn vt-ctrl", "aria-pressed": "false" }, ctrlIcon, ctrlText);
+      const ctrl = reduced ? null : h("button", { type: "button", class: "btn vt-ctrl", "aria-pressed": "false", "aria-label": "Pause video" }, ctrlIcon);
       const lift = h("div", { class: "vt-lift", "aria-hidden": "true" });   // floors dark footage inside the letters; travels with the panel
       const screen = h("div", { class: "vt" }, media, lift, panel, meta, ctrl);
       root.append(h("style", null, CSS), screen);
@@ -140,7 +139,8 @@
 
       /* ---------- scroll: panel leaves 1:1, the clip settles to full bleed ---------- */
       const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } })
-        .fromTo([panel, lift, meta], { yPercent: 0 }, { yPercent: -100, duration: EXIT }, 0)
+        .fromTo([panel, lift], { yPercent: 0 }, { yPercent: -100, duration: EXIT }, 0)
+        .fromTo(meta, { y: 0 }, { y: () => -screen.clientHeight, duration: EXIT }, 0)   // by the screen, not its own height
         .fromTo(media, { scale: 1.25, xPercent: -12.5 }, { scale: 1, xPercent: 0, duration: EXIT }, 0)
         .to({}, { duration: HOLD }, EXIT);
       ctx.scrub(tl);
@@ -166,7 +166,6 @@
         if (ctrl) {
           ctrl.setAttribute("aria-pressed", String(userPaused));
           ctrlIcon.replaceChildren(LAB.icon(userPaused ? "play" : "pause"));
-          ctrlText.textContent = userPaused ? "Play video" : "Pause video";
         }
       }
       if (ctrl) ctrl.addEventListener("click", () => { userPaused = !userPaused; sync(); });

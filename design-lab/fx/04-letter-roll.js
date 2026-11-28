@@ -4,7 +4,8 @@
    (scaleY 0.1 → 1, origin bottom), 0.9 s power3.inOut, 12.5 ms per letter. Load: a cover slides off the
    photo rows (1 s expo.inOut), letters rise and unsquash (1.15 s, stagger amount 0.15). Rows of kitchen
    photos drift against the pointer (0.5 s follow) and tilt toward it (±2.5°, 0.14 s, 10 ms stagger).
-   Touch / preview: an auto-roll loop; the round button toggles the roll for keyboard and tap.
+   Rest = solid lime, rolled = lime outline. Touch: one roll there and back after the intro, then rest
+   (tap the headline or the round button to roll again); the index preview loops.
    Written from scratch for SafePlate; no code, copy or media from the reference. */
 (function () {
   const h = LAB.h;
@@ -26,22 +27,22 @@
 .lr-top .lab-label .lab-icon{width:16px;height:16px;color:var(--lime)}
 .lr-copyline{max-width:31ch;font-size:clamp(14px,1.15vw,16px);line-height:1.4;color:var(--muted);text-align:right}
 .lr.is-narrow .lr-copyline{text-align:left}
-.lr-rows{position:relative;z-index:1;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(6px,0.6vw,10px);min-height:0}
+.lr-rows{position:relative;z-index:1;overflow:clip;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(6px,0.6vw,10px);min-height:0}
 .lr-row{display:flex;gap:clamp(6px,0.6vw,10px);height:100%;margin-left:-7%;perspective:900px;will-change:transform}
 .lr-row:nth-child(2){margin-left:-13%}
 .lr-row:nth-child(3){margin-left:-4%}
 .lr-tile{flex:0 0 auto;height:100%;aspect-ratio:16/10;border-radius:clamp(6px,0.55vw,10px);overflow:hidden;background:var(--surface);transform-style:preserve-3d}
 .lr-tile img{width:100%;height:100%;object-fit:cover;opacity:.78}
 .lr-cover{position:absolute;inset:-2px;z-index:2;background:var(--bg)}
-.lr-shade{position:absolute;left:0;right:0;bottom:0;height:42%;z-index:1;background:linear-gradient(to top,var(--bg) 6%,transparent);pointer-events:none}
+.lr-shade{position:absolute;left:0;right:0;bottom:-2px;height:42%;z-index:1;background:linear-gradient(to top,var(--bg) 6%,transparent);pointer-events:none}
 .lr-foot{position:relative;z-index:3;padding:0 var(--gutter) clamp(22px,3.2vw,46px)}
 .lr-head{margin:0;font-stretch:75%;font-weight:max(700,var(--display-weight));text-transform:uppercase;letter-spacing:-0.012em;line-height:1;cursor:default;width:max-content;max-width:100%}
 .lr-vis{display:block}
 .lr-clip{display:block;position:relative;width:max-content;overflow:clip;overflow-clip-margin:0.035em}
 .lr-clip+.lr-clip{margin-top:${LH}em}
 .lr-copy{display:block;white-space:nowrap;font-kerning:none;text-box:trim-both cap alphabetic}
-.lr-a{color:var(--muted)}
-.lr-b{position:absolute;left:0;top:0;color:var(--lime)}
+.lr-a{color:var(--lime)}
+.lr-b{position:absolute;left:0;top:0;color:var(--bg);-webkit-text-stroke:max(4px,.024em) var(--lime);paint-order:stroke fill}
 .lr-ch{display:inline-block;will-change:transform;text-box:trim-both cap alphabetic}
 .lr-btn{position:absolute;left:0;top:0;display:grid;place-items:center;border-radius:50%;border:0;padding:0;background:var(--lime);color:var(--on-lime);cursor:pointer}
 .lr-btn:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
@@ -105,7 +106,7 @@
         if (rollTl) rollTl.kill();
         vis.replaceChildren();
         const lines = isNarrow ? ["Every", "kitchen", "has a", "story."] : ["Every kitchen", "has a story."];
-        btnLine = isNarrow ? 2 : 1;
+        btnLine = isNarrow ? 2 : 0;   // desktop: the button closes line 1, so the headline spans edge to edge
         aChars = []; bChars = [];
         for (const t of lines) {
           const a = h("span", { class: "lr-copy lr-a" }, t);
@@ -152,7 +153,7 @@
           const extra = i === btnLine ? (BTN_EM + GAP_EM) * 100 : 0;
           size = Math.min(size, (100 * (W - 2 * g - 2)) / (w + extra));
         });
-        size = Math.min(size, (100 * H * (isNarrow ? 0.44 : 0.4)) / vis.offsetHeight);
+        size = Math.min(size, (100 * H * (isNarrow ? 0.44 : 0.47)) / vis.offsetHeight);
         fs = Math.max(28, Math.floor(size));
         head.style.fontSize = fs + "px";
         foot.style.marginTop = -Math.round(fs * 0.1) + "px";
@@ -185,15 +186,18 @@
       let pressed = false, hovering = false, focused = false, loopOn = false, loopCall = null, looping = false;
       const sync = () => setRolled(pressed || hovering || focused || loopOn);
       function stopLoop() { looping = false; loopOn = false; if (loopCall) { loopCall.kill(); loopCall = null; } }
+      let loopLeft = Infinity;   // preview: loops; touch: one roll there and back, then rest
       function loopStep() {
         if (!looping) return;
         loopOn = !loopOn;
         sync();
+        if (--loopLeft <= 0) { looping = false; loopCall = null; return; }
         loopCall = gsap.delayedCall(loopOn ? 1.9 : 1.6, loopStep);
       }
-      function startLoop(delay) {
+      function startLoop(delay, steps) {
         if (reduced || looping) return;
         looping = true;
+        loopLeft = steps || Infinity;
         loopCall = gsap.delayedCall(delay, loopStep);
       }
       function toggle() {
@@ -255,7 +259,7 @@
         intro.kill();
         intro = makeIntro();
         intro.play(0);
-        if (!fine && !preview) startLoop(2.6);
+        if (!fine && !preview) startLoop(2.8, 2);
       }
       let io = null;
       if (reduced) {

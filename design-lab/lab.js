@@ -677,9 +677,12 @@
     const btn = h("button", { type: "button", class: "pv-btn", "aria-pressed": "false", "aria-label": "Preview " + name },
       h("span", { class: "pv-btn__chip", "aria-hidden": "true" }, LAB.icon("play"), "Preview"));
     const link = h("a", { class: "card__link", href: "#e" + id }, h("span", { class: "card__num" }, id), " ", h("span", { class: "card__name" }, def.name));
+    // touch: the preview toggle sits in the title row (44 px), never over the effect; a tap on the preview also toggles it
+    const box = h("div", { class: "pv" }, cardPoster(id, def), h("span", { class: "card__picked", "aria-hidden": "true" }, LAB.icon("check"), "Picked"));
+    box.addEventListener("click", () => { if (!canHover.matches) btn.click(); });
     const card = h("li", { class: "card", "data-id": id },
-      h("div", { class: "pv" }, cardPoster(id, def), btn, h("span", { class: "card__picked", "aria-hidden": "true" }, LAB.icon("check"), "Picked")),
-      h("h3", { class: "card__title" }, link),
+      box,
+      h("div", { class: "card__row" }, h("h3", { class: "card__title" }, link), btn),
       h("p", { class: "card__site" }, [def.inspiredBy && def.inspiredBy.site, def.category].filter(Boolean).join(" · ")));
     card.addEventListener("pointerenter", (e) => {
       if (e.pointerType !== "mouse") return;
@@ -712,7 +715,7 @@
     const scroll = h("div", { class: "pv-scroll" }, root);
     const screen = h("div", { class: "pv-screen", "aria-hidden": "true", style: { width: vw + "px", height: vh + "px", transform: "scale(" + scale + ")" } }, scroll);
     screen.inert = true;
-    box.insertBefore(screen, $(".pv-btn", box));
+    box.insertBefore(screen, $(".card__picked", box));
     if (def.webgl) ensureGLBudget(null);
     const m = mountEffect(def, root, "preview", scroll, { scale });
     pv = { card, def, m, loop: null, screen };
