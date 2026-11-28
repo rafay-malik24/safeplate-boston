@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SafePlate Boston · effects lab</title>
+<meta name="description" content="SafePlate Boston effects lab: numbered effects to pick from, plus type and icon options.">
+<meta name="color-scheme" content="dark">
+
+<!-- three.js resolves through this map (static and dynamic imports, also LAB.import("three/addons/…")). -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+<script>
+  // Bootstrap: LAB exists before anything else runs; LAB.three resolves when the module below loads.
+  window.LAB = window.LAB || {};
+  LAB.three = new Promise(function (resolve, reject) { LAB._threeResolve = resolve; LAB._threeReject = reject; });
+  LAB.three.catch(function () {});
+  // Effect files to load (fx/<name>.js). One line per effect; keep sorted. Missing files show as "not built yet".
+  window.LAB_FX = [
+    "01-noise-fluid", "02-sun-sphere", "03-glass-lens", "04-letter-roll", "05-video-type", "06-lens-grid",
+    "07-letter-drop", "08-panel-track", "09-card-stack", "10-zoom-through", "11-scrub-footage",
+    "12-curtain", "13-staircase", "14-scribble", "15-slit-reveal",
+    "16-score-reveal", "17-particle-number", "18-alert-toast", "19-donut-line", "20-beeswarm", "21-re-rank",
+    "22-float-card-nav", "23-overlay-menu", "24-dock-pill", "25-half-header",
+    "26-magnetic", "27-image-trail", "28-name-pop", "29-sticker-footer"
+  ];
+</script>
+<script type="module">
+  import("three").then(function (THREE) { window.THREE = THREE; LAB._threeResolve(THREE); }, function (err) { LAB._threeReject(err); });
+</script>
+
+<link rel="stylesheet" href="lab.css">
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/Flip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/Draggable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/InertiaPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/CustomEase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/DrawSVGPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/MorphSVGPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.29/dist/lenis.min.js"></script>
+</head>
+<body>
+<a class="skip" href="#index">Skip to the effects index</a>
+
+<header class="lab-head" id="top">
+  <div class="lab-head__title">
+    <p class="lab-label">SafePlate Boston · Phase 1C</p>
+    <h1 class="lab-display">Effects lab</h1>
+    <p class="lab-head__line">Hover a card to preview it. Pick what you like, leave a note, then copy your picks into chat.</p>
+  </div>
+  <div class="lab-controls" id="controls" aria-label="Lab settings" role="group">
+    <label class="ctl">
+      <span class="lab-label">Type</span>
+      <select id="ctl-type"></select>
+    </label>
+    <label class="ctl">
+      <span class="lab-label">Icons</span>
+      <select id="ctl-icons"></select>
+    </label>
+    <div class="ctl">
+      <span class="lab-label" id="ctl-motion-label">Reduce motion</span>
+      <button type="button" class="switch" id="ctl-motion" role="switch" aria-checked="false" aria-labelledby="ctl-motion-label"><span class="switch__knob"></span><span class="switch__text">Off</span></button>
+    </div>
+    <div class="ctl">
+      <span class="lab-label" aria-hidden="true">Autoplay</span>
+      <button type="button" class="btn btn--ghost" id="ctl-pause" data-pause aria-pressed="false"></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="lab-band kept" id="kept" aria-labelledby="kept-title">
+    <div class="band-head">
+      <h2 class="band-title" id="kept-title">Kept</h2>
+      <p class="band-note">Already chosen. These run in the React lab: start it with <code>npm run dev</code>, then open a link.</p>
+    </div>
+    <ul class="kept__list" id="kept-list"></ul>
+  </section>
+
+  <section class="lab-band index" id="index" aria-labelledby="index-title" tabindex="-1">
+    <div class="band-head">
+      <h2 class="band-title" id="index-title">Effects</h2>
+      <p class="band-note" id="index-note"></p>
+    </div>
+    <ol class="index__grid" id="index-grid"></ol>
+  </section>
+
+  <div class="fx-list" id="fx-list"></div>
+
+  <section class="lab-band options" id="type" aria-labelledby="type-title">
+    <div class="band-head">
+      <h2 class="band-title" id="type-title">Typography</h2>
+      <p class="band-note" id="type-note"></p>
+    </div>
+    <ol class="options__grid options__grid--type" id="type-grid"></ol>
+  </section>
+
+  <section class="lab-band options" id="icons" aria-labelledby="icons-title">
+    <div class="band-head">
+      <h2 class="band-title" id="icons-title">Icons</h2>
+      <p class="band-note" id="icons-note"></p>
+    </div>
+    <ol class="options__grid options__grid--icons" id="icons-grid"></ol>
+  </section>
+
+  <footer class="lab-foot">
+    <p>Data: City of Boston, Analyze Boston. Numbers are mock until Phase 3 (as of Nov 2026). Restaurant names are fictional.</p>
+    <p>Photos: Unsplash License; clips: Pexels License. Effects are recreated from scratch after the sites named in each section.</p>
+  </footer>
+</main>
+
+<div class="bar" id="bar" role="region" aria-label="Your picks">
+  <p class="bar__count" id="bar-count" aria-live="polite"></p>
+  <p class="bar__msg" id="bar-msg" role="status" aria-live="polite"></p>
+  <button type="button" class="btn btn--ghost bar__pause" data-pause aria-pressed="false"></button>
+  <button type="button" class="btn btn--lime" id="bar-copy"></button>
+</div>
+
+<dialog class="copy-dialog" id="copy-dialog" aria-labelledby="copy-dialog-title">
+  <h2 class="copy-dialog__title" id="copy-dialog-title">Copy your picks</h2>
+  <p>Copying straight to the clipboard didn't work here. The text is selected: press Ctrl+C (or Cmd+C), then paste it into chat.</p>
+  <textarea id="copy-dialog-text" rows="12" readonly></textarea>
+  <form method="dialog"><button class="btn btn--lime" type="submit">Done</button></form>
+</dialog>
+
+<script src="media.js"></script>
+<script src="type-icons.js"></script>
+<script src="posters/index.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

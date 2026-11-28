@@ -52,3 +52,7 @@ research/fonts/cache/
 research/compare/
 research/loop/
 design-lab/qa/out/
+
+# Design lab (local QA output + generated texture data URIs: node design-lab/qa/media.mjs)
+design-lab/qa/out/
+design-lab/textures/

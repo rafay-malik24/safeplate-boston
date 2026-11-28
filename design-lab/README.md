@@ -1,0 +1,80 @@
+# SafePlate effects lab: contract for effect builders
+
+Open `design-lab/index.html` by double-clicking (file://; nothing goes through Vite). `?only=07,08`
+loads just those effects, `?fixture=1` adds the QA fixture (`fx/_fixture.js`, ids 00/99: read it first).
+
+## One file per effect: `fx/NN-slug.js` (classic script, no import/export)
+The name must match its entry in `window.LAB_FX` in index.html (pre-filled from
+research/lab/effects-plan.md; edit that one line only if your slug differs, or you are 30/31).
+```js
+LAB.register({
+  id: "07", slug: "letter-drop", name: "Letter drop", category: "scroll", // hero|scroll|transition|cursor|nav|data|footer|text
+  idea: 4,             // 1–7; copy deck in LAB.copy.ideas[n] = { name, short, headline, line }
+  inspiredBy: { site, designer, award, year, url, effect, measured },  // measured = numbers from the catalog
+  scroll: true,        // driven by page scroll; previews tween progress 0→1→0
+  frame: "page",       // "device" = mock screen with its own scroller (fixed navs, toasts, transitions, cursors)
+  height: 3,           // number = screens (calc(var(--stage-h) * 3)) or a CSS length; default 2 if scroll, else 1 (min)
+  webgl: false,        // true if you make a WebGL context (the lab keeps ≤ 3 alive)
+  mount(root, ctx) { return { progress(p) {}, play() {}, replay() {}, destroy() {} }; },  // may be async
+});
+```
+`ctx`: `mode` ("full" | "preview"), `reducedMotion`, `scroller`, `frame`, `scale`, `paused`, `onPause(fn)`, `signal`
+(aborted on unmount; check after every `await`), `add(fn)`, `screenHeight()`, `scrub(tl, vars?)`.
+
+## Lifecycle (the lab owns it)
+- Sections mount within one screen of the viewport and are destroyed ~2.5 screens away; the index
+  mounts one `mode: "preview"` copy on hover/tap (inside a scaled 1280 or 390 px viewport, inert).
+- GSAP made synchronously in `mount` (tweens, timelines, ScrollTriggers, SplitText, Draggable) is
+  reverted for you. Anything made later (after `await`, in handlers/timers) goes through
+  `ctx.add(() => …)` or dies in `destroy()`, along with listeners, observers, rAF loops, videos, and
+  WebGL (dispose geometry/material/texture, `renderer.dispose()`, `renderer.forceContextLoss()`).
+- `replay()` optional (else Replay remounts). `play()`: what a non-scroll preview runs (loop it in
+  preview). `progress(p)`: scroll previews; optional when you used `ctx.scrub(tl)`.
+
+## Scroll effects (`scroll: true`)
+The lab sizes `root` to `height` before mounting, so the page never shifts. Make one sticky screen:
+```js
+const screen = LAB.h("div", { style: { position: "sticky", top: "0", height: "var(--stage-h)" } });
+const tl = gsap.timeline({ paused: true }).to(/* … */);
+ctx.scrub(tl);         // full mode: ScrollTrigger over root's sticky range, scrub: true; null in preview
+return { progress: (p) => tl.progress(p), destroy() {} };
+```
+No pin-spacing growth: if you must pin, pin inside root with `pinSpacing: false`. Your own
+ScrollTriggers take `scroller: ctx.scroller`. Reduced motion: no ScrollTrigger; the lab calls
+`progress(1)` (`reducedProgress: 0.5` or `false` to change) and the root is `reducedHeight` (1) screens.
+
+## Isolation (QA fails you on these)
+- Build only inside `root`: never append to `<body>`, never style `html`/`body`, never scroll the page.
+- Page frame: no `position: fixed` (sticky/absolute in root). Device frame: `position: fixed` is
+  contained by the screen and stays put while its scroller moves: navs, toasts, curtains, cursors.
+- One screen = `var(--stage-h)` (viewport above the picks bar; the screen in device/preview), never
+  100vh. Widths in %; `cqw/cqh` work in device/preview. Size from root (ResizeObserver), not window.
+- No horizontal overflow at 390 or 320; visible text/buttons stay inside the stage or device screen.
+- No new Lenis (`LAB.lenis`, null under reduced motion); inner scrollers get `data-lenis-prevent`.
+- Pause: honor `ctx.paused`/`ctx.onPause` in rAF/WebGL loops and videos (the lab pauses gsap's global
+  timeline and CSS animations). Reduced motion: static designed state, no autoplay/scrub/parallax.
+- Type and motion switches remount every effect (read fonts at mount); icon switches repaint in place.
+
+## Look: D1 Night Market only; calm copy, no exclamation marks, every result dated
+CSS variables only: `--bg --surface --surface-2 --ink --lime --on-lime --muted --line --line-strong
+--focus --gutter --radius`; type `--font-display --font-body --font-mono --font-accent` or `lab-display`
+(applies the switcher's weight/tracking/leading/case/stretch), `lab-label`, `lab-mono`.
+Icons: only `LAB.icon("bell", { size, label })` (concepts: `LAB.iconConcepts`). Status: only `LAB.status("pass"
+| "conditional" | "fail", "2026-11-12", { size: "sm" | "lg" })`: icon + label + date; status colours nowhere else.
+Copy: `LAB.copy` (ideas, stats, asOf, neighborhoods, steps, credit), `LAB.mock.places(n, seed)`, `LAB.formatDate`.
+
+## Media and libraries
+`LAB.media[id]` = `{ kind, src, srcset, alt, w, h, group, tags, dominant, lqip }` (video: mp4 `src`,
+`poster`). Helpers: `LAB.media.img(id, { sizes, alt })`, `.video(id)`, `.ids("dish")`, `.url(id, w)`.
+WebGL: Chrome blocks file:// images in WebGL, so `const img = await LAB.media.texture(id, 480 | 960)`
+(data URI; `node design-lab/qa/media.mjs` regenerates `textures/`). Videos can't be WebGL textures here.
+Globals: `gsap` + ScrollTrigger, SplitText, Flip, Draggable, InertiaPlugin, CustomEase, DrawSVGPlugin,
+MorphSVGPlugin (registered), `Lenis`, `LAB.h(tag, props, ...kids)`. three 0.187: `const THREE = await
+LAB.three`; addons: `await import("three/addons/…")`. DPR ≤ 1 phone / 1.5 desktop; canvases `aria-hidden`.
+
+## QA: `node design-lab/qa/shoot.mjs --ids=07` (`--fixture`, `--posters`, `--widths=1440`)
+Per effect at 1440×900 and 390×844: card idle + preview, section head/start/mid/end, reduced motion
+(`qa/out/<width>/*.jpg`, `qa/out/report.json`) + a 320 overflow pass. Fails on console errors,
+overflow, section overlap, text/buttons outside the stage or device screen, > 3 live WebGL contexts.
+Look at your own screenshots at both widths before handing off. `--posters` writes the index posters;
+`qa/type-icons.mjs` rebuilds `type-icons.js` (Type + Icons options) from R3's research/lab/type-icons.json.
