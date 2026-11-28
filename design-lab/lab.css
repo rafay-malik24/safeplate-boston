@@ -63,6 +63,9 @@ body {
   padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
 }
 img, video, canvas, svg { display: block; max-width: 100%; }
+/* Chromium skips painting the top of a partly scrolled WebGL canvas under the fixed picks bar unless
+   the canvas gets its own compositing layer. */
+canvas { filter: opacity(1); }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 h1, h2, h3, p, ol, ul, figure { margin: 0; }

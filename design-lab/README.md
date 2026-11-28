@@ -74,7 +74,7 @@ LAB.three`; addons: `await import("three/addons/…")`. DPR ≤ 1 phone / 1.5 de
 
 ## QA: `node design-lab/qa/shoot.mjs --ids=07` (`--fixture`, `--posters`, `--widths=1440`)
 Per effect at 1440×900 and 390×844: card idle + preview, section head/start/mid/end, reduced motion
-(`qa/out/<width>/*.jpg`, `qa/out/report.json`) + a 320 overflow pass. Fails on console errors,
+(`qa/out/<ids|all>/<width>/*.jpg` + `report.json`, or `--out=<dir>`; parallel runs never clash) + a 320 overflow pass. Fails on console errors,
 overflow, section overlap, text/buttons outside the stage or device screen, > 3 live WebGL contexts.
 Look at your own screenshots at both widths before handing off. `--posters` writes the index posters;
 `qa/type-icons.mjs` rebuilds `type-icons.js` (Type + Icons options) from R3's research/lab/type-icons.json.

@@ -1,6 +1,6 @@
 // Lab QA: screenshots + isolation checks for every registered effect (or --ids=07,08).
 //   node design-lab/qa/shoot.mjs [--ids=07,08] [--fixture] [--posters] [--widths=1440,390] [--no-320] [--headed]
-// Output: design-lab/qa/out/<width>/… (jpg), design-lab/qa/out/report.json, a compact console summary.
+// Output: design-lab/qa/out/<ids|all>/<width>/… (jpg) + report.json (or --out=<dir>), a compact console summary.
 // Uses playwright + sharp from research/node_modules.
 import { createRequire } from "node:module";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -16,7 +16,8 @@ const { chromium } = require("playwright");
 const argv = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const wantIds = argv.ids ? String(argv.ids).split(",").map((s) => s.trim().padStart(2, "0")) : null;
 const widths = String(argv.widths || "1440,390").split(",").map(Number);
-const outDir = join(lab, "qa/out");
+// Each run writes its own folder (qa/out/<ids|all>, or --out=<dir>) so parallel runs never wipe each other.
+const outDir = argv.out ? String(argv.out) : join(lab, "qa/out", wantIds ? wantIds.join("-") : "all");
 const VIEWPORTS = {
   1440: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   390: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
@@ -365,5 +366,5 @@ for (const id of ids) {
 }
 if (pageProblems.length) console.log("PAGE\n     - " + [...new Set(pageProblems)].slice(0, 10).join("\n     - "));
 if (report.copy) console.log(`copy my picks: ${report.copy.ok ? "ok" : "FAIL"} (clipboard ${report.copy.clipboard}${report.copy.fallbackDialog ? ", fallback dialog" : ""})`);
-console.log(`report: design-lab/qa/out/report.json · screenshots: design-lab/qa/out/<width>/`);
+console.log(`report: ${join(outDir, "report.json")} · screenshots: ${join(outDir, "<width>")}/`);
 process.exitCode = failed.length || pageProblems.length ? 1 : 0;
