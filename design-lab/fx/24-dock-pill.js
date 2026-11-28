@@ -17,7 +17,10 @@
     ui: CustomEase.create("fx24-ui", "0.5,1,0.89,1"),
   };
   const T = { rise: 96, dock: 0.95, item: 0.768, stagger: 0.09, move: 0.6, ui: 0.3 };
-  const TYPES = [["Oyster Bar", "oysters-on-ice"], ["Bagel Co.", "bagels-stacked"], ["Pho", "pho-overhead"], ["Taqueria", "tacos-beef-cilantro"], ["Bakery", "croissants-baking-sheet"], ["Slice", "pizza-slice-paper"], ["Curry House", "curry-steel-bowls"], ["Sushi Counter", "sushi-salmon-pink"], ["Cannoli Shop", "cannoli-orange"], ["Chowder Hall", "clam-chowder"]];
+  // photo per kind of place; dishes only beside a Pass, rooms and ingredients beside the rest
+  const DISH = { "Oyster Bar": "oysters-on-ice", "Bagel Co.": "bagels-stacked", "Pho": "pho-overhead", "Taqueria": "tacos-beef-cilantro", "Bakery": "croissants-baking-sheet", "Slice": "pizza-slice-paper", "Curry House": "curry-steel-bowls", "Sushi Counter": "sushi-salmon-pink", "Cannoli Shop": "cannoli-orange", "Chowder Hall": "clam-chowder" };
+  const NEUTRAL = { "Diner": "table-detail-wood", "Grill": "bell-peppers-market", "Market": "eggs-carton-grid", "Café": "table-setting-glassware", "Tea Room": "teal-banquette", "Kitchen": "canisters-labeled" };
+  const MIX = { pass: 7, conditional: 2, fail: 1 }; // the roster's own ~70 / 20 / 10 split
   const NAV = [
     { key: "nearby", label: "Nearby", idea: 2, eye: "Nearby · Boston" },
     { key: "insights", label: "Insights", idea: 6, eye: "Insights · Boston-wide" },
@@ -25,10 +28,23 @@
   ];
   let seq = 0;
 
+  /* A fair sample of the canonical roster, in roster order: its own pass / conditional / fail split,
+     one place per kind; places singled out as Conditional or Fail carry neutral names. */
   function kitchens() {
-    const seen = new Set();
-    const all = LAB.mock.places(360).filter((p) => !seen.has(p.id) && seen.add(p.id));
-    return TYPES.map(([t, img]) => { const p = all.find((x) => x.name.endsWith(" " + t) && x.result !== "fail"); return p ? { p, img } : null; }).filter(Boolean);
+    const seen = new Set(), kinds = new Set(), left = Object.assign({}, MIX), out = [];
+    const kindOf = (name) => Object.keys(DISH).concat(Object.keys(NEUTRAL)).find((k) => name.endsWith(" " + k));
+    for (const p of LAB.mock.places(360)) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      const k = kindOf(p.name);
+      if (!k || kinds.has(k) || !left[p.result]) continue;
+      const img = p.result === "pass" ? DISH[k] : NEUTRAL[k];
+      if (!img) continue;
+      kinds.add(k); left[p.result]--;
+      out.push({ p, img });
+      if (out.length === 10) break;
+    }
+    return out;
   }
 
   /* the darker of --bg / --ink (shadows stay dark in light mode too) */
@@ -45,19 +61,21 @@
   }
 
   const CSS = `
-.fx24{position:relative;min-height:calc(var(--stage-h) * 1.6);background:var(--bg);color:var(--ink);--glass:color-mix(in srgb,var(--surface-2) 74%,transparent);--edge:color-mix(in srgb,var(--lime) 16%,transparent);--pad:5px;--shade:var(--bg)}
+.fx24{position:relative;min-height:calc(var(--stage-h) * 1.6);--top:76px;--dock:106px;background:var(--bg);color:var(--ink);--glass:color-mix(in srgb,var(--surface-2) 74%,transparent);--edge:color-mix(in srgb,var(--lime) 16%,transparent);--pad:5px;--shade:var(--bg)}
 .fx24 a,.fx24 button{-webkit-tap-highlight-color:transparent}
-.fx24-scrim{position:fixed;z-index:4;top:0;left:0;right:0;height:96px;background:linear-gradient(var(--bg) 18%,transparent);pointer-events:none}
-.fx24-top{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;height:76px;padding:0 var(--gutter)}
-.fx24-brand{display:inline-flex;align-items:center;min-height:44px;color:var(--lime);text-decoration:none;font-size:23px;line-height:1}
+.fx24-fade{position:fixed;z-index:5;left:0;right:0;bottom:0;height:var(--dock);background:linear-gradient(color-mix(in srgb,var(--bg) 0%,transparent),color-mix(in srgb,var(--bg) 92%,transparent) 62%);pointer-events:none}
+.fx24-top{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;height:var(--top);padding:0 var(--gutter);background:var(--bg);border-bottom:1px solid var(--line)}
+.fx24-brand{display:inline-flex;align-items:center;min-height:44px;color:var(--accent-text);text-decoration:none;font-size:23px;line-height:1}
 .fx24-info{margin:0 auto 0 clamp(16px,6cqw,90px)}
 .fx24-sign{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--lime);color:var(--on-lime);font-weight:600;text-decoration:none;white-space:nowrap}
 .fx24-find{display:none;place-items:center;width:46px;height:46px;border:1px solid var(--edge);border-radius:50%;background:var(--glass);color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);cursor:pointer}
 .fx24-find .lab-icon,.fx24-search .lab-icon{width:20px;height:20px}
 /* the feed */
-.fx24-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:76px 0 120px;list-style:none;border-top:1px solid var(--line)}
+.fx24-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:var(--top) 0 calc(var(--dock) + 24px);list-style:none}
 .fx24-grid>li{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:12px;min-width:0;padding:14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.fx24-lead{grid-column:span 2;align-content:space-between;padding:clamp(18px,2.6cqw,34px)!important}
+.fx24-lead{grid-column:span 2;grid-template-rows:auto 1fr!important;min-height:calc(var(--stage-h) - var(--top) - var(--dock));padding:clamp(18px,2.6cqw,34px)!important}
+/* the first row fills the screen above the dock zone, so at rest no sticker sits under the pill */
+.fx24-grid>li:nth-child(-n+3):not(.fx24-lead) .fx24-ph{width:100%;aspect-ratio:auto;min-height:150px}
 .fx24-tags{display:flex;justify-content:space-between;gap:8px;margin:0}
 .fx24-ph{width:64%;margin:0 auto;aspect-ratio:1;overflow:hidden;border-radius:3px}
 .fx24-ph img{width:100%;height:100%;object-fit:cover}
@@ -65,8 +83,8 @@
 .fx24-meta strong{font-size:15px;font-weight:600;line-height:1.25}
 .fx24-eye{display:flex;align-items:center;gap:8px}
 .fx24-eye .lab-icon{width:16px;height:16px}
-.fx24-mask{overflow:clip;padding-bottom:.08em}
-.fx24-h{margin:0;font-size:clamp(38px,5.2cqw,76px);color:var(--lime);text-wrap:balance}
+.fx24-mask{align-self:end;overflow:clip;padding-bottom:.08em}
+.fx24-h{margin:0;font-size:clamp(38px,5.2cqw,76px);color:var(--accent-text);text-wrap:balance}
 .fx24-line{margin:14px 0 0;max-width:34ch;font-size:clamp(15px,1.4cqw,18px);line-height:1.45}
 /* the dock */
 .fx24-dock{position:fixed;z-index:6;left:0;right:0;bottom:24px;display:flex;justify-content:center;pointer-events:none}
@@ -79,12 +97,14 @@
 .fx24-search{position:fixed;z-index:6;right:var(--gutter);bottom:24px;display:grid;place-items:center;width:58px;height:58px;border:1px solid var(--edge);border-radius:50%;background:var(--glass);color:var(--ink);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer}
 @container (max-width: 999px){ .fx24-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
 @container (max-width: 759px){
-  .fx24-top{height:64px;gap:8px;padding:0 14px 0 var(--gutter)}
+  .fx24{--top:64px;--dock:84px}
+  .fx24-top{gap:8px;padding:0 14px 0 var(--gutter)}
   .fx24-brand{font-size:21px;margin-right:auto}
   .fx24-info,.fx24-search{display:none}
   .fx24-find{display:grid}
   .fx24-sign{min-height:46px;padding:0 16px}
-  .fx24-grid{grid-template-columns:minmax(0,1fr);padding-top:64px}
+  .fx24-grid{grid-template-columns:minmax(0,1fr)}
+  .fx24-grid>li:nth-child(-n+3):not(.fx24-lead) .fx24-ph{aspect-ratio:1;min-height:0}
   .fx24-lead{grid-column:auto}
   .fx24-grid>li{border-right:0}
   .fx24-grid>li:not(.fx24-lead){grid-template-columns:38% minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:14px;border-right:0}
@@ -147,7 +167,7 @@
       const dock = h("div", { class: "fx24-dock" }, pill);
       const search = h("button", { type: "button", class: "fx24-search", "aria-label": "Search" }, LAB.icon("search"));
 
-      const app = h("div", { class: "fx24" }, h("style", null, CSS), grid, h("div", { class: "fx24-scrim", "aria-hidden": "true" }), top, dock, search);
+      const app = h("div", { class: "fx24" }, h("style", null, CSS), top, grid, h("div", { class: "fx24-fade", "aria-hidden": "true" }), dock, search);
       root.append(app);
       app.style.setProperty("--shade", darkToken(app));
 

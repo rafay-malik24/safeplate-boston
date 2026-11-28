@@ -95,11 +95,11 @@
 .fx22-eye{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-bottom:16px;color:var(--ink)}
 .fx22-eye .lab-icon{width:16px;height:16px}
 .fx22 .fx22-eye.lab-label{color:var(--ink)}
-.fx22-h{grid-column:1/9;margin:0;font-size:clamp(44px,7.2cqw,108px);color:var(--lime);text-wrap:balance}
+.fx22-h{grid-column:1/9;margin:0;font-size:clamp(44px,7.2cqw,108px);color:var(--accent-text);text-wrap:balance}
 .fx22-line{grid-column:9/13;align-self:end;margin:0;max-width:30ch;font-size:clamp(15px,1.45cqw,18px);line-height:1.45;color:var(--ink);text-wrap:pretty}
 .fx22-near{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(12px,2cqw,28px);padding:0 clamp(8px,2.4cqw,30px)}
 .fx22-near-h{grid-column:1/5;display:grid;align-content:start;gap:12px}
-.fx22-near-h h4{margin:0;font-size:clamp(26px,2.8cqw,40px);color:var(--lime);text-wrap:balance}
+.fx22-near-h h4{margin:0;font-size:clamp(26px,2.8cqw,40px);color:var(--accent-text);text-wrap:balance}
 .fx22-list{grid-column:6/13;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .fx22-list li{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:16px 0;border-bottom:1px solid var(--line)}
 .fx22-list strong{display:block;font-size:clamp(16px,1.5cqw,19px);font-weight:600}
@@ -153,8 +153,10 @@
         LAB.media.img(img, { alt: "", sizes: "260px" }), h("b", null, title), h("span", { class: "fx22-tl" }, line), arrow());
       const s = LAB.copy.stats;
       const fmt = (n) => n.toLocaleString("en-US");
-      const tileStat = (num, label) => h("a", { class: "fx22-tile", href: "#", onclick: pick },
-        h("span", { class: "fx22-num" }, num), h("b", null, label), h("span", { class: "fx22-asof fx22-tl" }, "As of " + LAB.copy.asOf), arrow());
+      const tileStat = (num, label, when) => h("a", { class: "fx22-tile", href: "#", onclick: pick },
+        h("span", { class: "fx22-num" }, num), h("b", null, label), h("span", { class: "fx22-asof fx22-tl" }, when), arrow());
+      // canonical figures: the 12 months ending Oct 31, 2026 (data as of Nov 1, 2026)
+      const YEAR = "Nov 2025 – Oct 2026";
 
       const drops = {
         nearby: h("div", { class: "fx22-drop", id: uid + "-nearby" },
@@ -162,9 +164,9 @@
           tileNear("bistro-tables-plants", "Closest first", "The latest result for each, with its date."),
           tileNear("boston-mansard-rowhouse", "Neighborhoods", s.neighborhoods + " of them, from Allston to the Seaport.")),
         insights: h("div", { class: "fx22-drop fx22-drop--stats", id: uid + "-insights" },
-          tileStat(Math.round(s.passRate * 100) + "%", "passed their latest inspection"),
-          tileStat(fmt(s.inspectionsLastYear), "inspections in the last 12 months"),
-          tileStat(String(s.neighborhoods), "neighborhoods, read side by side")),
+          tileStat(Math.round(s.passRate * 100) + "%", "of inspections passed", YEAR),
+          tileStat(fmt(s.inspectionsLastYear), "inspections in 12 months", YEAR),
+          tileStat(fmt(s.establishments), "active licensed food establishments", "As of " + LAB.formatDate(s.asOfIso))),
       };
       const triggers = {};
       const trig = (key, label) => {

@@ -36,7 +36,7 @@
 .fx23 a,.fx23 button{-webkit-tap-highlight-color:transparent}
 .fx23.is-open .fx23-head :focus-visible,.fx23-panel :focus-visible{outline-color:var(--on-lime)}
 .fx23-headbg{position:fixed;z-index:1;top:0;left:0;right:0;height:var(--head);background:var(--bg);border-bottom:1px solid var(--line)}
-.fx23-head{position:fixed;z-index:6;top:0;left:0;right:0;height:var(--head);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--gutter) - 6px) 0 var(--gutter);color:var(--lime);pointer-events:none;transition:color .15s linear}
+.fx23-head{position:fixed;z-index:6;top:0;left:0;right:0;height:var(--head);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--gutter) - 6px) 0 var(--gutter);color:var(--accent-text);pointer-events:none;transition:color .15s linear}
 .fx23-head.is-lit{color:var(--on-lime)}
 .fx23--rm .fx23-head,.fx23--rm .fx23-link *{transition:none}
 .fx23-head>*{pointer-events:auto}
@@ -51,7 +51,7 @@
 .fx23-col:first-child{grid-column:1/6}
 .fx23-col:last-child{grid-column:6/12}
 .fx23-mask{display:block;overflow:clip;padding:6px;margin:-6px}
-.fx23-link{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--on-lime);text-decoration:none;font-size:clamp(30px,4.3cqw,60px);line-height:1.1;will-change:transform}
+.fx23-link{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--on-lime);text-decoration:none;font-size:clamp(40px,5.6cqw,84px);line-height:1.08;will-change:transform}
 .fx23-link .lab-icon{position:absolute;left:0;width:.62em;height:.62em;opacity:0;transform:translateX(-.5em);transition:opacity .3s cubic-bezier(.23,1,.32,1),transform .3s cubic-bezier(.23,1,.32,1)}
 .fx23-link span{transition:transform .3s cubic-bezier(.23,1,.32,1)}
 .fx23-link:is(:hover,:focus-visible) span{transform:translateX(.8em)}
@@ -60,7 +60,7 @@
 .fx23-sub{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin-top:clamp(18px,4cqh,40px);padding-top:14px;border-top:1px solid color-mix(in srgb,var(--on-lime) 30%,transparent)}
 .fx23 .fx23-sub .lab-label{color:var(--on-lime)}
 .fx23-foot{grid-column:1/-1;align-self:end;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-height:0}
-.fx23-video{position:relative;flex:none;width:clamp(200px,24cqw,340px);aspect-ratio:16/9;margin:0;border-radius:6px;overflow:hidden;background:var(--on-lime);clip-path:inset(100% 0 0 0)}
+.fx23-video{position:relative;flex:none;width:clamp(220px,29cqw,420px);aspect-ratio:16/9;margin:0;border-radius:6px;overflow:hidden;background:var(--on-lime);clip-path:inset(100% 0 0 0)}
 .fx23-video video{width:100%;height:100%;object-fit:cover}
 .fx23-video figcaption{position:absolute;left:10px;top:9px;white-space:nowrap;padding:3px 7px;border-radius:4px;background:var(--on-lime);color:var(--lime)}
 .fx23 .fx23-video figcaption.lab-label{color:var(--lime);font-size:12px}
@@ -72,7 +72,7 @@
 .fx23-copy{grid-column:1/8;display:grid;align-content:start;gap:18px}
 .fx23-eye{display:flex;align-items:center;gap:8px}
 .fx23-eye .lab-icon{width:16px;height:16px}
-.fx23-h{margin:0;font-size:clamp(44px,7cqw,100px);color:var(--lime);text-wrap:balance}
+.fx23-h{margin:0;font-size:clamp(44px,7cqw,100px);color:var(--accent-text);text-wrap:balance}
 .fx23-line{margin:0;max-width:32ch;font-size:clamp(15px,1.5cqw,19px);line-height:1.45}
 .fx23-photo{grid-column:8/13;grid-row:1/3;margin:0;border-radius:var(--radius);overflow:hidden;min-height:0}
 .fx23-photo img{width:100%;height:100%;min-height:clamp(280px,62cqh,520px);object-fit:cover}
@@ -156,7 +156,7 @@
           LAB.status(p.result, p.inspected, { size: "sm" })))),
         h("p", { class: "fx23-more" }, h("span", { class: "lab-label" }, LAB.copy.credit), h("span", { class: "lab-label" }, "As of " + LAB.copy.asOf)));
 
-      const app = h("div", { class: "fx23" + (reduced ? " fx23--rm" : "") }, h("style", null, CSS), h("div", { class: "fx23-headbg", "aria-hidden": "true" }), page, dim, panel, head);
+      const app = h("div", { class: "fx23" + (reduced ? " fx23--rm" : "") }, h("style", null, CSS), head, h("div", { class: "fx23-headbg", "aria-hidden": "true" }), page, dim, panel);
       root.append(app);
 
       /* ---------- motion ---------- */
