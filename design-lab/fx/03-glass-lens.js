@@ -42,14 +42,18 @@
 .fx03-top .lab-label { color: var(--ink); opacity: 0.72; }
 .fx03-bottom { display: grid; gap: clamp(12px, 2.2cqh, 24px); justify-items: start; }
 .fx03-title { margin: 0; color: var(--ink); font-size: min(clamp(2.4rem, 5.6cqw, 6rem), 12cqh); max-width: 10.5ch; }
-.fx03-line { margin: 0; max-width: 32ch; font-size: clamp(15px, 1.25cqw, 19px); line-height: 1.45; color: var(--ink); }
+.fx03-line { margin: 0; max-width: 32ch; text-wrap: balance; font-size: clamp(15px, 1.25cqw, 19px); line-height: 1.45; color: var(--ink); }
 .fx03-hint { display: inline-flex; align-items: center; gap: 10px; }
 .fx03-hint::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; }
 .fx03-caption { position: absolute; left: 0; top: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 10px 16px; opacity: 0; pointer-events: none; }
 .fx03-place { display: grid; gap: 4px; min-width: 0; }
 .fx03-name { margin: 0; font-weight: 600; font-size: 17px; line-height: 1.2; color: var(--ink); }
+.fx03-result { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 4px; }
 .fx03-radius { position: absolute; width: 1px; height: 1px; border-radius: var(--radius); visibility: hidden; }
+@container (max-aspect-ratio: 9 / 10) {
+  .fx03-marquee { align-content: space-between; padding-block: 7cqh 8cqh; }
+}
 @container (max-width: 560px) {
   .fx03-title { max-width: 9ch; }
   .fx03-top { flex-direction: column; }
@@ -95,7 +99,7 @@ void main() {
   float lv = n * 7.0;
   float d = abs(fract(lv + 0.5) - 0.5);
   float line = 1.0 - smoothstep(0.0, fwidth(lv) * 1.3, d);
-  gl_FragColor = vec4(mix(uBg, uLine, line * uLineAmt), 1.0);
+  gl_FragColor = vec4(mix(uBg, uLine, line * uLineAmt), 0.0);   // alpha 0: rtB's alpha marks the food only
 }`;
 
   const MESH_VERT = /* glsl */ `
@@ -150,20 +154,28 @@ void main() {
   float a = (0.1 + 0.5 * front) + scan * (0.25 + 0.75 * front);
   gl_FragColor = vec4(uColor * a * uOpacity, 1.0);
 }`;
-  // revealed plate: a lime glaze, lit
+  // revealed plate: dark satin stoneware; lime only where the rolled rim and grazing edges catch the light
   const GLAZE_FRAG = /* glsl */ `
-uniform vec3 uGlaze, uHi, uShade;
+uniform vec3 uLo, uMid, uSheen, uLime, uHi;
 varying vec3 vN, vWP, vLP;
 varying float vDepth;
 void main() {
   vec3 n = normalize(vN);
   vec3 v = normalize(cameraPosition - vWP);
   vec3 L = normalize(vec3(-0.45, 1.0, 0.55));
+  vec3 hv = normalize(L + v);
   float dif = max(dot(n, L), 0.0);
-  float spec = pow(max(dot(n, normalize(L + v)), 0.0), 48.0);
+  float nh = max(dot(n, hv), 0.0);
+  float spec = pow(nh, 70.0), sheen = pow(nh, 9.0);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-  vec3 col = mix(uShade, uGlaze, 0.35 + 0.65 * dif) + uHi * (spec * 0.55 + fres * 0.12);
-  gl_FragColor = vec4(col, 1.0);
+  float r = length(vLP.xz);
+  float lip = smoothstep(1.49, 1.575, r) * smoothstep(0.115, 0.152, vLP.y);
+  vec3 col = mix(uLo, uMid, 0.3 + 0.7 * dif);
+  col = mix(col, uSheen, sheen * 0.6);
+  col += uLime * (lip * (0.35 + 0.6 * dif) + fres * 0.12);
+  col += uHi * spec * 0.6;
+  col *= mix(0.72, 1.0, smoothstep(0.96, 1.14, r));        // the well shades toward the food
+  gl_FragColor = vec4(col, 0.0);
 }`;
   const DISH_FRAG = /* glsl */ `
 uniform sampler2D tDish;
@@ -177,8 +189,8 @@ void main() {
   vec2 uv = vec2(uCrop.x + q.x * uCrop.z, uCrop.y - q.y * uCrop.w);
   vec3 c = texture2D(tDish, uv).rgb;
   float rr = length(q);
-  c = mix(c, uShade, smoothstep(0.8, 1.0, rr) * 0.55);
-  gl_FragColor = vec4(c, 1.0);
+  c = mix(c, uShade, smoothstep(0.82, 1.0, rr) * 0.6);   // the rim of the well shades the soup's edge
+  gl_FragColor = vec4(c, 1.0);                           // alpha 1: food (kept out of the colour filter)
 }`;
   const SHADOW_FRAG = /* glsl */ `
 uniform float uR;
@@ -187,7 +199,7 @@ varying vec3 vN, vWP, vLP;
 varying float vDepth;
 void main() {
   float r = length(vLP.xz) / uR;
-  gl_FragColor = vec4(uInk, (1.0 - smoothstep(0.55, 1.0, r)) * 0.7);
+  gl_FragColor = vec4(uInk, (1.0 - smoothstep(0.55, 1.0, r)) * 0.75);
 }`;
 
   // final pass: lens (metaball wake around the eased pointer), loupe, card inset, filter
@@ -216,12 +228,14 @@ void main() {
   float k = clamp(1.0 - dot(dm, dm) / (r0 * r0), 0.0, 1.0);
   vec2 bUv = sUv - (dm / uRes) * 0.16 * k * uLens;
   vec3 ca = texture2D(tA, sUv).rgb;
-  vec3 cb = texture2D(tB, bUv).rgb;
-  vec3 col = mix(ca, cb, max(lens, uReveal));
+  vec4 tb = texture2D(tB, bUv);
+  vec3 cb = tb.rgb;
+  float mB = max(lens, uReveal);
+  vec3 col = mix(ca, cb, mB);
   float rim = smoothstep(0.62, 0.92, f) * (1.0 - smoothstep(0.92, 1.25, f)) * uLens;
   col += uGlint * rim * 0.08;
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(col, mix(uDuoLo, uDuoHi, lum), uFilter * 0.6);
+  col = mix(col, mix(uDuoLo, uDuoHi, lum), uFilter * 0.6 * (1.0 - tb.a * mB));   // the food keeps its natural colour
   // once the frame insets, a hairline edge so the card reads against the backdrop
   float edge = (1.0 - smoothstep(0.0, 1.0, abs(sd + 0.9))) * smoothstep(0.5, 6.0, uRadius);
   col = mix(col, uEdge, edge * 0.85);
@@ -300,7 +314,12 @@ void main() {
       const idea = LAB.copy.ideas[1];
       const preview = ctx.mode === "preview";
       const coarse = matchMedia("(hover: none), (pointer: coarse)").matches;
-      const place = { name: "Wharf Chowder Hall", hood: "North End", result: "pass", date: "2026-11-12" };
+      // the place comes from the shared mock set (LAB.mock.places(), seed 7) so its facts match every other effect;
+      // a pass, and a name that occurs only once in that set
+      const all = LAB.mock.places();
+      const unique = (p) => all.filter((q) => q.name === p.name).length === 1;
+      const place = all.find((p) => p.result === "pass" && /Chowder Hall/.test(p.name) && unique(p)) || all.find((p) => p.result === "pass" && unique(p));
+      const placeBlock = () => h("div", { class: "fx03-place" }, h("p", { class: "fx03-name" }, place.name), h("p", { class: "lab-label" }, place.neighborhood + " · latest inspection"));
 
       /* DOM: sticky screen; marquee behind, canvas, hero text and the card caption above */
       const text = idea.headline + " ";
@@ -313,10 +332,9 @@ void main() {
       const hint = h("p", { class: "lab-label fx03-hint" }, coarse ? "Drag to look under the lid" : "Move to look under the lid");
       const ui = h("div", { class: "fx03-ui" },
         h("div", { class: "fx03-top" }, h("p", { class: "lab-label" }, "Idea 1 · " + idea.name), h("p", { class: "lab-label" }, "City of Boston data · as of " + LAB.copy.asOf)),
-        h("div", { class: "fx03-bottom" }, title, line, hint));
-      const caption = h("div", { class: "fx03-caption" },
-        h("div", { class: "fx03-place" }, h("p", { class: "fx03-name" }, place.name), h("p", { class: "lab-label" }, place.hood + " · latest inspection")),
-        LAB.status(place.result, place.date, { size: "sm" }));
+        // reduced motion holds the hero, so the inspection result sits under the line instead of under the card
+        h("div", { class: "fx03-bottom" }, title, line, ctx.reducedMotion ? h("div", { class: "fx03-result" }, placeBlock(), LAB.status(place.result, place.inspected, { size: "sm" })) : hint));
+      const caption = ctx.reducedMotion ? null : h("div", { class: "fx03-caption" }, placeBlock(), LAB.status(place.result, place.inspected, { size: "sm" }));
       const radiusProbe = h("div", { class: "fx03-radius", "aria-hidden": "true" });
       const screen = h("div", { class: "fx03-screen" }, h("style", null, CSS), radiusProbe, marquee, canvas, ui, caption);
       root.append(screen);
@@ -336,8 +354,9 @@ void main() {
 
       function cardTarget() {
         const portrait = W / H < 0.9;
-        const cw = portrait ? W * 0.8 : Math.min(W * 0.34, 560), ch = portrait ? H * 0.42 : H * 0.58;
-        const cx = W / 2, cy = portrait ? H * 0.42 : H * 0.45;
+        // phones: a smaller card so the marquee rows run clear above and below it
+        const cw = portrait ? W * 0.64 : Math.min(W * 0.34, 560), ch = portrait ? H * 0.34 : H * 0.58;
+        const cx = W / 2, cy = portrait ? H * 0.4 : H * 0.45;
         return [cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2];
       }
       function setFade(on) {
@@ -366,9 +385,11 @@ void main() {
         ui.style.transform = "translateY(" + (-28 * out).toFixed(2) + "px)";
         marquee.style.opacity = String(seg(p, 0.22, 0.55));
         const cin = seg(p, 0.8, 0.94);
-        caption.style.opacity = String(cin);
-        caption.style.width = Math.max(240, cw) + "px";
-        caption.style.transform = "translate(" + ((W - Math.max(240, cw)) / 2).toFixed(1) + "px," + (T[3] + 18 + 14 * (1 - cin)).toFixed(1) + "px)";
+        if (caption) {
+          caption.style.opacity = String(cin);
+          caption.style.width = Math.max(240, cw) + "px";
+          caption.style.transform = "translate(" + ((W - Math.max(240, cw)) / 2).toFixed(1) + "px," + (T[3] + 18 + 14 * (1 - cin)).toFixed(1) + "px)";
+        }
         if (renderOnce) renderOnce();
       }
       let renderOnce = null;
@@ -386,7 +407,7 @@ void main() {
         return { progress: (p) => { tl.progress(p); apply(p); }, destroy() { drift.forEach((d) => d.kill()); } };
       }
       let img = null;
-      try { img = await LAB.media.texture("clam-chowder", phone || preview ? 480 : 960); } catch (e) { img = null; }
+      try { img = await LAB.media.texture("clam-chowder", preview ? 480 : 960); } catch (e) { img = null; }
       if (ctx.signal.aborted) return { destroy() {} };
 
       const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false });
@@ -450,7 +471,8 @@ void main() {
       const plateWireMat = own(new THREE.ShaderMaterial({ vertexShader: LINE_VERT, fragmentShader: WIRE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         uniforms: { ...common, uColor: { value: col.lime }, uOpacity: { value: 0.42 }, uScanY: { value: -9 } } }));
       const glazeMat = own(new THREE.ShaderMaterial({ vertexShader: MESH_VERT, fragmentShader: GLAZE_FRAG,
-        uniforms: { ...common, uGlaze: { value: col.lime }, uHi: { value: col.lime.clone().multiplyScalar(1.16).addScalar(0.07).min(new THREE.Vector3(1, 1, 1)) }, uShade: { value: col.lineStrong } } }));
+        uniforms: { ...common, uLo: { value: col.surface }, uMid: { value: col.surface2 }, uSheen: { value: col.lineStrong }, uLime: { value: col.lime },
+          uHi: { value: col.lime.clone().multiplyScalar(1.16).addScalar(0.07).min(new THREE.Vector3(1, 1, 1)) } } }));
       let dishTex = null;
       if (img) {
         dishTex = own(new THREE.Texture(img));
@@ -461,10 +483,13 @@ void main() {
         dishTex.needsUpdate = true;
       }
       const dishMat = own(new THREE.ShaderMaterial({ vertexShader: MESH_VERT, fragmentShader: DISH_FRAG, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-        uniforms: { ...common, tDish: { value: dishTex }, uCrop: { value: new THREE.Vector4(0.5, 0.52, 0.34, 0.31) }, uR: { value: R_WELL }, uShade: { value: col.lineStrong } } }));
-      const clearMat = own(new THREE.ShaderMaterial({ vertexShader: MESH_VERT, fragmentShader: GLASS_FRAG, transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending,
+        uniforms: { ...common, tDish: { value: dishTex }, uCrop: { value: new THREE.Vector4(0.5, 0.52, 0.3, 0.273) }, uR: { value: R_WELL }, uShade: { value: col.surface } } }));
+      const keepAlpha = { blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // these passes leave rtB's food mask alone
+      const clearMat = own(new THREE.ShaderMaterial({ vertexShader: MESH_VERT, fragmentShader: GLASS_FRAG, transparent: true, depthWrite: false, side: THREE.FrontSide,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, ...keepAlpha,
         uniforms: { ...common, uColor: { value: col.lime }, uOpacity: { value: 1 }, uStrength: { value: 0.3 } } }));
       const shadowMat = own(new THREE.ShaderMaterial({ vertexShader: MESH_VERT, fragmentShader: SHADOW_FRAG, transparent: true, depthWrite: false,
+        blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...keepAlpha,
         uniforms: { ...common, uR: { value: 2.0 }, uInk: { value: col.bg } } }));
 
       A.add(new THREE.Mesh(plateGeo, plateGlassMat), new THREE.LineSegments(plateWire, plateWireMat));
@@ -590,10 +615,10 @@ void main() {
         // pass A: glass + wire over the plain ground
         A.visible = true; lidA.visible = true; B.visible = false; lidB.visible = false;
         topo.uniforms.uBg.value.copy(col.bg); topo.uniforms.uLine.value.copy(col.line); topo.uniforms.uLineAmt.value = 0.9;
-        renderer.setRenderTarget(rtA); renderer.clear(); renderer.render(scene, camera);
-        // pass B: the full version (lit plate, the dish, a clear lid) over a lifted ground
+        if (G.opacity > 0.001 || G.lens > 0.001) { renderer.setRenderTarget(rtA); renderer.clear(); renderer.render(scene, camera); } // hidden once faded
+        // pass B: the full version (stoneware plate, the dish, a clear lid) over brighter contours
         A.visible = false; lidA.visible = false; B.visible = true; lidB.visible = true;
-        topo.uniforms.uBg.value.copy(col.surface); topo.uniforms.uLine.value.copy(col.lineStrong); topo.uniforms.uLineAmt.value = 0.75;
+        topo.uniforms.uBg.value.copy(col.bg); topo.uniforms.uLine.value.copy(col.lineStrong); topo.uniforms.uLineAmt.value = 0.8;
         renderer.setRenderTarget(rtB); renderer.clear(); renderer.render(scene, camera);
         renderer.setRenderTarget(null); renderer.clear(); renderer.render(compScene, orthoCam);
       }

@@ -41,7 +41,7 @@
 .fx02-meta .lab-label { color: var(--ink); opacity: 0.72; }
 .fx02-dome { position: absolute; left: 50%; bottom: clamp(20px, 7cqh, 64px); transform: translateX(-50%);
   width: min(92%, 34rem); display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--on-lime); }
-.fx02-line { margin: 0; font-size: clamp(15px, 1.35cqw, 20px); line-height: 1.4; font-weight: 600; }
+.fx02-line { margin: 0; font-size: clamp(15px, 1.35cqw, 20px); line-height: 1.4; font-weight: 600; text-wrap: balance; }
 .fx02-hint { color: var(--on-lime); opacity: 0.78; display: inline-flex; gap: 10px; align-items: center; }
 .fx02-hint::before, .fx02-hint::after { content: ""; width: 22px; height: 1px; background: currentColor; }
 @container (max-width: 560px) {
@@ -158,7 +158,7 @@ void main() {
   vec2 d = (p - uSphere.xy) / uSphere.z;
   float r = length(d);
   float out1 = max(r - 1.0, 0.0) * uSphere.z;
-  float halo = exp(-out1 * 7.0) * 0.2 + exp(-out1 * 40.0) * 0.22;
+  float halo = exp(-out1 * 7.0) * 0.06 + exp(-out1 * 40.0) * 0.12;   // a thin warm edge, no glow cloud
   sky = mix(sky, uLime, halo);
   // sphere surface
   float aa = uPx * 1.5 / uSphere.z;
@@ -178,14 +178,15 @@ void main() {
   float lam = max(dot(n, L), 0.0);
   float fres = clamp(pow(1.0 - n.z, uFresThick) * uFresStr, 0.0, 1.0);
   vec3 hi = min(uLime * 1.16 + 0.07, vec3(1.0));       // the lime, lifted toward white
-  vec3 lo = mix(uLime, uMuted, 0.58);
-  vec3 sun = mix(lo, uLime, patchy);
-  sun = mix(sun, hi, pow(lam, 3.0) * 0.3 * (uMatcap / 1.7) + smoothstep(0.55, 1.0, patchy) * 0.4);
-  sun = mix(sun, uMuted, fres * 0.85);
+  vec3 lo = mix(uLime, uMuted, 0.58);                  // only for the limb
+  // sunspots are hotter than the body (lighter, like Casa's), never darker
+  vec3 sun = mix(uLime, hi, patchy * 0.55);
+  sun = mix(sun, hi, pow(lam, 3.0) * 0.3 * (uMatcap / 1.7));
+  sun = mix(sun, lo, fres * 0.8);
   // heat streaks where the pointer stirred: bright core, a darker skin where the flow shears
   float dd = clamp(dye, 0.0, 1.0);
   sun = mix(sun, hi, smoothstep(0.04, 0.5, dd) * 0.75);
-  sun = mix(sun, lo, clamp(length(vel) * 0.35, 0.0, 0.35) * (1.0 - smoothstep(0.04, 0.5, dd)));
+  sun = mix(sun, lo, clamp(length(vel) * 0.35, 0.0, 0.15) * (1.0 - smoothstep(0.04, 0.5, dd)));
   vec3 col = mix(sky, sun, inside);
   float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   col += (g - 0.5) * 0.012;
@@ -235,7 +236,7 @@ void main() {
       const meta = h("div", { class: "fx02-meta" }, label, asof);
       const line = h("p", { class: "fx02-line" }, idea.line);
       const hint = h("p", { class: "lab-label fx02-hint" }, coarse ? "Drag across the light" : "Move across the light");
-      const dome = h("div", { class: "fx02-dome" }, line, hint);
+      const dome = h("div", { class: "fx02-dome" }, line, ctx.reducedMotion ? null : hint); // no hint when nothing reacts
       const poster = h("div", { class: "fx02-poster", "aria-hidden": "true" });
       const canvas = h("canvas", { class: "fx02-canvas", "aria-hidden": "true" });
       const screen = h("div", { class: "fx02-screen" },
@@ -254,7 +255,7 @@ void main() {
         .fromTo(dome, { opacity: 0 }, { opacity: 1, duration: 0.75, ease: "fx02-ui" }, 1.35);
       if (ctx.reducedMotion) intro.progress(1);
 
-      let started = false, sinkTween = null;
+      let started = false, sinkTween = null, cycleCall = null;
       const startIntro = () => { started = true; intro.restart(); };
       const sinkThenRise = () => {
         if (sinkTween) sinkTween.kill();
@@ -453,12 +454,18 @@ void main() {
       else { draw(); update(); }
 
       return {
-        play() { startIntro(); },
+        play() {
+          // preview: the rise is the signature, so it comes round again every ~6 s
+          startIntro();
+          const cycle = () => { sinkThenRise(); cycleCall = ctx.add(() => gsap.delayedCall(6.2, cycle)); };
+          cycleCall = ctx.add(() => gsap.delayedCall(6.2, cycle));
+        },
         replay() { if (!ctx.reducedMotion) sinkThenRise(); },
         destroy() {
           alive = false;
           update();
           if (sinkTween) sinkTween.kill();
+          if (cycleCall) cycleCall.kill();
           intro.kill();
           io.disconnect(); ro.disconnect(); offPause();
           targets.forEach((t) => t.dispose());

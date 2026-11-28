@@ -15,6 +15,9 @@
     smoothLow: -0.283, smoothHigh: 1.478,
     curveA: 0.22, curveB: 0.82, curveScaleX: 1.37, curveMix: 0.37, verticalX: 0.11, verticalY: 2.17,
     colorWeight: 0.33, colorMax: 0.85, mouse: 0.05,
+    // uVerticalY read 2.17, but the source shader wasn't saved and in ours it sets the band width, which
+    // gave one narrow band; the filmstrip shows a wide lit sheet over most of the frame, so 1.5 here.
+    sheet: 1.5,
     falloff: 0.15, dissipation: 0.98, smoothing: 1, maxVel: 1.14,
   };
   // uSplashTransition 0.98 -> 0: held ~290 ms after the click, then 1640 ms (fit rmse 0.005).
@@ -41,7 +44,7 @@
 .fx01-title { margin: 0; color: var(--ink); font-size: min(clamp(2.5rem, 6.4cqw, 6.75rem), 13.5cqh); max-width: 11.5ch; }
 .fx01-mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.04em 0.12em; margin: 0 -0.04em -0.12em; }
 .fx01-word { display: inline-block; }
-.fx01-line { margin: 0; max-width: 34ch; font-size: clamp(15px, 1.3cqw, 19px); line-height: 1.45; color: var(--ink); }
+.fx01-line { margin: 0; max-width: 30ch; text-wrap: balance; font-size: clamp(15px, 1.3cqw, 19px); line-height: 1.45; color: var(--ink); }
 .fx01-hint { display: inline-flex; align-items: center; gap: 10px; }
 .fx01-hint::before { content: ""; width: 26px; height: 1px; background: currentColor; }
 @container (max-width: 560px) {
@@ -89,8 +92,9 @@ void main() {
   c = mix(c, nb * 0.25, 0.12 * uSmoothing) * uDissipation;
   vec2 d = vUv - uMouse;
   d.x *= uAspect;
-  float fall = exp(-dot(d, d) / (uFalloff * uFalloff * 0.2)) * uStrength;
-  vec3 stamp = vec3(uVel, 1.0 - pow(1.0 - min(1.0, length(uVel)), 3.0));
+  float fall = smoothstep(uFalloff, 0.0, length(d));   // falloff = stamp radius
+  fall *= fall * uStrength;                             // squared: a soft edge, no hard disc
+  vec3 stamp = vec3(uVel, 1.0 - pow(1.0 - min(1.0, length(uVel) * 1.6), 3.0));   // a slow finger still leaves light
   c.rgb = mix(c.rgb, stamp, clamp(fall, 0.0, 1.0));
   c.a = 1.0;
   gl_FragColor = c;
@@ -99,9 +103,9 @@ void main() {
   const GRAD_FRAG = /* glsl */ `
 uniform sampler2D tFlow;
 uniform float uTime, uAspect, uSplash, uScale, uLayerAmp, uSmoothLow, uSmoothHigh;
-uniform float uCurveA, uCurveB, uCurveScaleX, uCurveMix, uVerticalX, uVerticalY, uWeight, uMax, uShift, uScrim;
+uniform float uCurveA, uCurveB, uCurveScaleX, uCurveMix, uVerticalX, uSheet, uWeight, uMax, uShift, uScrim;
 uniform vec4 uL1, uL2, uL3, uBox1, uBox2;
-uniform vec3 uNT, uC0, uC1, uC2, uC3;
+uniform vec3 uNT, uC0, uC1, uC2, uCm, uC3;
 uniform vec2 uMouse;
 varying vec2 vUv;
 ${NOISE}
@@ -125,24 +129,30 @@ void main() {
   p -= fv * 0.35;
   p += uMouse * 0.05;
   p *= mix(1.0, 0.62, uSplash);
-  float hgt = (layer(p, uL1, uNT.x, 1.3) * uL1.w + layer(p, uL2, uNT.y, 7.9) * uL2.w + layer(p, uL3, uNT.z, 3.7) * uL3.w) * uLayerAmp;
+  float n1 = layer(p, uL1, uNT.x, 1.3), n2 = layer(p, uL2, uNT.y, 7.9), n3 = layer(p, uL3, uNT.z, 3.7);
+  float hgt = (n1 * uL1.w + n2 * uL2.w + n3 * uL3.w) * uLayerAmp;
   // a curved sheet of light, upper left to lower right (flatter on tall screens)
   float x = uv.x * min(1.0, uAspect);
   float straight = mix(uCurveB, uCurveA, x);
   float curved = mix(uCurveB, uCurveA, smoothstep(0.0, 1.0, x * uCurveScaleX - 0.18));
   float yc = mix(straight, curved, uCurveMix) + uShift;
-  float d = (uv.y - yc) * uVerticalY + (uv.x - 0.5) * uVerticalX + hgt;
+  float d = (uv.y - yc) * uSheet + (uv.x - 0.5) * uVerticalX + hgt;
   float g = 1.0 - smoothstep(uSmoothLow, uSmoothHigh, abs(d));
-  // the trail catches the light like a ripple: lit on its leading side, shaded behind
-  g += fl.b * 0.1 + dot(fv, vec2(0.62, 0.78)) * 0.12;
-  // splash: the light floods the frame, then recedes into the sheet
-  float flood = uSplash * (1.05 - 0.5 * length((vUv - vec2(0.3, 0.8)) * vec2(uAspect, 1.0)));
-  g = max(g, flood);
-  g = clamp(g, 0.0, 1.0) * mix(uMax, 1.0, uSplash * 0.75);
-  vec3 col = mix(uC0, uC1, smoothstep(0.0, uWeight, g));
-  col = mix(col, uC2, smoothstep(uWeight, uWeight * 2.0, g));
-  col = mix(col, uC3, smoothstep(uWeight * 2.0, 1.0, g));
-  col += uC3 * fl.b * 0.09;
+  // the trail lights up as it drags: lit on its leading side, shaded behind
+  float smoke = 0.5 + 0.5 * smoothstep(-0.5, 0.5, n1 + n3);   // the wake breaks up like lit steam, not a solid stroke
+  g += fl.b * 0.28 * smoke + dot(fv, vec2(0.62, 0.78)) * 0.12;
+  // splash: light pours in through the noise (not a flat flash) and tops out at the olive, never lime
+  float flood = uSplash * (1.0 - 0.45 * length((vUv - vec2(0.3, 0.8)) * vec2(uAspect, 1.0)));
+  flood *= 0.65 + 0.35 * smoothstep(-0.4, 0.6, hgt);
+  g = max(g, min(flood, 0.78));
+  g = clamp(g, 0.0, 1.0) * uMax;
+  // three tonal fields: layer 2 slides the colour stops, layer 3 lifts a mottled mid-tone, the lime crest stays narrow
+  float sh = n2 * 0.14;
+  vec3 col = mix(uC0, uC1, smoothstep(0.0, uWeight + sh, g));
+  col = mix(col, uC2, smoothstep(uWeight + sh, uWeight * 2.0 + sh, g));
+  col = mix(col, uCm, smoothstep(0.42, 0.8, g) * smoothstep(-0.25, 0.45, n3) * 0.8);
+  col = mix(col, uC3, smoothstep(uWeight * 2.0 + sh * 0.5, 1.0, g));
+  col += uC3 * fl.b * 0.2 * smoke;
   // soft shade behind the DOM text so the lime type keeps its contrast
   float s = max(boxMask(vUv, uBox1, 0.26), boxMask(vUv, uBox2, 0.14));
   col = mix(col, uC0, s * 0.62 * uScrim);
@@ -196,7 +206,8 @@ void main() {
       const label = h("p", { class: "lab-label" }, "Idea 1 · " + idea.name);
       const asof = h("p", { class: "lab-label" }, "City of Boston data · as of " + LAB.copy.asOf);
       const meta = h("div", { class: "fx01-meta" }, label, asof);
-      const bottom = h("div", { class: "fx01-bottom" }, title, line, hint);
+      // the hint only makes sense while something reacts to it
+      const bottom = h("div", { class: "fx01-bottom" }, title, line, ctx.reducedMotion ? null : hint);
       const poster = h("div", { class: "fx01-poster", "aria-hidden": "true" });
       const canvas = h("canvas", { class: "fx01-canvas", "aria-hidden": "true" });
       const screen = h("div", { class: "fx01-screen" },
@@ -264,7 +275,7 @@ void main() {
           tFlow: { value: rtA.texture }, uTime: { value: 6.3 }, uAspect: { value: 1 }, uSplash: { value: U.splash },
           uScale: { value: M.scale }, uLayerAmp: { value: M.layerAmp }, uSmoothLow: { value: M.smoothLow }, uSmoothHigh: { value: M.smoothHigh },
           uCurveA: { value: M.curveA }, uCurveB: { value: M.curveB }, uCurveScaleX: { value: M.curveScaleX }, uCurveMix: { value: M.curveMix },
-          uVerticalX: { value: M.verticalX }, uVerticalY: { value: M.verticalY }, uWeight: { value: M.colorWeight }, uMax: { value: M.colorMax },
+          uVerticalX: { value: M.verticalX }, uSheet: { value: M.sheet }, uWeight: { value: M.colorWeight }, uMax: { value: M.colorMax },
           uShift: { value: 0 }, uScrim: { value: U.reveal },
           uL1: { value: new THREE.Vector4(L[0][0], L[0][1], L[0][2], L[0][3]) },
           uL2: { value: new THREE.Vector4(L[1][0], L[1][1], L[1][2], L[1][3]) },
@@ -272,7 +283,7 @@ void main() {
           uNT: { value: new THREE.Vector3(L[0][4], L[1][4], L[2][4]) },
           uBox1: { value: new THREE.Vector4(0, 0, 0, 0) }, uBox2: { value: new THREE.Vector4(0, 0, 0, 0) },
           uC0: { value: v3(rgb(root, "--bg")) }, uC1: { value: v3(rgb(root, "--surface-2")) },
-          uC2: { value: v3(rgb(root, "--line-strong")) }, uC3: { value: v3(rgb(root, "--lime")) },
+          uC2: { value: v3(rgb(root, "--line-strong")) }, uCm: { value: v3(rgb(root, "--muted")) }, uC3: { value: v3(rgb(root, "--lime")) },
           uMouse: { value: new THREE.Vector2() },
         },
       });
@@ -320,11 +331,13 @@ void main() {
       screen.addEventListener("touchmove", (e) => { const t = e.touches[0]; if (t) setPointer(t.clientX, t.clientY); }, opts);
 
       let autoT = 0;
+      const pathX = (t) => 0.5 + 0.3 * Math.sin(t * 0.83 + 0.6) + 0.07 * Math.sin(t * 2.1);
+      const pathY = (t) => 0.56 + 0.2 * Math.sin(t * 1.21 + 1.9) + 0.05 * Math.cos(t * 1.7);
+      P.x = P.px = pathX(0); P.y = P.py = pathY(0);   // start on the path: no opening stroke
       function autoPath(dt) {
         autoT += dt;
-        const t = autoT * 0.55;
-        const ax = 0.5 + 0.3 * Math.sin(t * 0.83 + 0.6) + 0.07 * Math.sin(t * 2.1);
-        const ay = 0.56 + 0.2 * Math.sin(t * 1.21 + 1.9) + 0.05 * Math.cos(t * 1.7);
+        const t = autoT * 0.8;
+        const ax = pathX(t), ay = pathY(t);
         const k = 1 - Math.exp(-dt / 0.35); // glide onto the path instead of jumping to it
         P.x += (ax - P.x) * k; P.y += (ay - P.y) * k;
       }
@@ -344,7 +357,7 @@ void main() {
         fu.tPrev.value = src.texture;
         fu.uMouse.value.set(P.x, P.y);
         fu.uVel.value.set(P.vx, P.vy);
-        fu.uStrength.value = Math.min(1, speed * 3.2);
+        fu.uStrength.value = Math.min(1, speed * 6);
         fu.uDissipation.value = Math.pow(M.dissipation, dt * 60);
         quad.material = flowMat;
         renderer.setRenderTarget(dst);
@@ -393,7 +406,7 @@ void main() {
         const steps = 64;
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
-          P.x = 0.12 + 0.76 * t;
+          P.x = 0.08 + 0.97 * t;                 // run off the right edge: no bulb where the stroke stops
           P.y = 0.62 + 0.16 * Math.sin(t * Math.PI * 1.6);
           stepFlow(1 / 60);
         }
