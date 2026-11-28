@@ -100,6 +100,8 @@ Sonnet for research/measurement, Opus for building + critique; commit after each
 - [x] Typography section · [x] Icons section (from R3)
 - [ ] Heroes (6) · [ ] Scroll sections (5) · [ ] Transitions (4) · [ ] Data/app (6)
 - [ ] Navigation (4) · [ ] Cursor/hover (3) · [ ] Footer (1) · [ ] Gap-fill (2–3)
+- [x] Palette (7 app palettes) + light/dark Mode switchers (Rafay asked to test colours)
+- [ ] App screens (Rafay, 2026-11-28: after the effects): Search + filters, Restaurant detail (inspection story + risk score), Following + alerts, Insights, Chain comparison, Sign in, at 1440 + 390, following the palette/type/icon switchers, pick + notes
 - [ ] Full-page QA (desktop + mobile, overlap/overflow, previews, copy-picks); open in Chrome; report and wait
 ### After picks (when Rafay says)
 - [ ] Final site in the React app with the picks + E01/F1a/F1b/E14, chosen type + icons; trace loop on picks; WCAG; commit

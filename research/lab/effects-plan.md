@@ -43,3 +43,10 @@ preloader, F1a/F1b nearby map screens, E14 story wheel.
 | 30 | cursor-dent | WebGL card sheets dented by a fast cursor (trail decay 0.972, radius 0.04, amp by pointer speed); click expands a card to a sheet | REF-G1 Jesper Landberg | page | 3 |
 | 31 | scramble | Text scramble on hover (new glyph every 26 ms, 690 ms total, 3 centred glyphs, lock left→right) + an ASCII field that scatters and reforms into a word on click | REF-G2 Aino | page | 7 |
 | 32 | camera-scroll | three.js camera flies through scroll-mapped stations with linear colour wipes; phones get a light gradient canvas | REF-G3 La boîte à slides (Sparkk) | page (scroll) | 6 |
+
+## App screens (after the effects; Rafay 2026-11-28)
+Full functional screens in an "App screens" band after Icons, each at 1440 and 390 (device frame), using the
+palette/type/icon switchers, LAB.mock.places and LAB.status, with pick + notes (ids S1–S6; Nearby = kept F1a/F1b):
+S1 Search + filters · S2 Restaurant detail (inspection story + risk score) · S3 Following + alerts ·
+S4 Insights · S5 Chain comparison · S6 Sign in / create account. They may reuse lab effects (e.g. 16, 18, 19,
+20, 21) as building blocks, but each screen is a complete, honest UI (empty/loading states noted).
