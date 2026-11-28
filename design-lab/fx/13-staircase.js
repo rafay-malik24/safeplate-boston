@@ -1,10 +1,11 @@
-/* 13 Staircase · after S-2K by zuji (REF-E15). A sticky screen holds the previous screen (a Back Bay
-   street, "What's safe to eat near you") and, over it, four full-height lime columns. Scrolling, the
-   columns rise one after another left to right (yPercent 100 → 0, power-out, stagger { amount 0.5 },
-   scrub 1 over two screens: the reference's start 'bottom bottom', end '+=200%'), covering the street
-   on the way down and uncovering it on the way back up, while the street's title slides up out of its
-   line masks. Each column carries its slice of the next screen, so "near you" arrives as a staircase:
-   four kitchens, nearest on the left, each block a step lower. Reduced motion: both screens, stacked. */
+/* 13 Staircase · after S-2K by zuji (REF-E15). A sticky screen holds the previous screen (Acorn
+   Street on Beacon Hill, "What's safe to eat near you") and, over it, four full-height lime columns.
+   Scrolling, the columns rise one after another left to right (yPercent 100 → 0, power-out, stagger
+   { amount 0.5 }, scrub 1 over two screens: the reference's start 'bottom bottom', end '+=200%'),
+   covering the street on the way down and uncovering it on the way back up, while the street's title
+   slides up out of its line masks. Each column carries its slice of the next screen, so "near you"
+   arrives as a staircase: the four kitchens nearest to Acorn Street (LAB.mock.places, distances from
+   their coordinates), nearest on the left, each block a step lower. Reduced motion: both screens. */
 (function () {
   "use strict";
   const h = LAB.h;
@@ -12,13 +13,28 @@
   const STREET = "beacon-hill-acorn-street";
   const RISE = { duration: 0.5, ease: "power3.out", stagger: { amount: 0.5 } }; // REF-E15 column tween
   const IDEA = LAB.copy.ideas[2];
-  const PLACES = [ // fictional, nearest first
-    { d: "0.1", walk: "2 min walk", name: "Juniper Noodle House", street: "Boylston St", kind: "pass", date: "2026-11-12" },
-    { d: "0.2", walk: "4 min walk", name: "Marigold Bakery", street: "Newbury St", kind: "pass", date: "2026-10-29" },
-    { d: "0.3", walk: "6 min walk", name: "Lantern Dumpling Room", street: "Dartmouth St", kind: "conditional", date: "2026-11-03" },
-    { d: "0.4", walk: "8 min walk", name: "Ember Grill", street: "Exeter St", kind: "pass", date: "2026-09-22" },
-  ];
+  const YOU = [42.3577, -71.07]; // Acorn Street, Beacon Hill (the photo)
   const N = 4;
+  // a non-pass result never goes to a cuisine-coded name; at most one non-pass in the four
+  const CUISINE = /Noodle|Dumpling|Pho|Curry|Taqueria|Sushi|Cannoli|Bagel|Slice|Oyster|Chowder|Tea Room/;
+  function miles(a, b) {
+    const t = Math.PI / 180, dl = (b[0] - a[0]) * t, dg = (b[1] - a[1]) * t;
+    const x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dg / 2) ** 2;
+    return 2 * 3958.8 * Math.asin(Math.sqrt(x));
+  }
+  function nearest() { // from the lab's shared mock list, so a place has the same facts in every effect
+    const out = [];
+    let nonPass = 0;
+    const all = LAB.mock.places(360).map((pl) => Object.assign({ mi: miles(YOU, [pl.lat, pl.lng]) }, pl)).sort((a, b) => a.mi - b.mi);
+    for (const pl of all) {
+      if (pl.result !== "pass" && (CUISINE.test(pl.name) || nonPass)) continue;
+      if (pl.result !== "pass") nonPass++;
+      out.push({ d: pl.mi.toFixed(2), walk: Math.max(1, Math.ceil(pl.mi * 20)) + " min walk", name: pl.name, kind: pl.result, date: pl.inspected });
+      if (out.length === N) break;
+    }
+    return out;
+  }
+  const PLACES = nearest();
 
   const CSS = `
 .fx13{position:relative;height:100%;container-type:inline-size;color:var(--ink)}
@@ -39,12 +55,9 @@
 .fx13-d{display:flex;align-items:baseline;gap:.12em;margin:0 0 2px;font-size:clamp(56px,7.8cqw,146px);line-height:.86}
 .fx13-d small{font-family:var(--font-mono);font-weight:400;font-size:max(13px,.15em);letter-spacing:.04em;text-transform:uppercase}
 .fx13-name{margin:0;font-size:clamp(18px,1.5cqw,22px);font-weight:650;line-height:1.2}
-.fx13-street{margin:-6px 0 4px;font-size:15px;line-height:1.3}
-.fx13-line{position:absolute;left:clamp(16px,1.7cqw,28px);bottom:clamp(26px,3.6cqw,52px);width:calc(50% - 2 * clamp(16px,1.7cqw,28px));margin:0;display:grid;gap:14px;justify-items:start}
-.fx13-line p{margin:0;max-width:26ch;font-size:clamp(17px,1.5cqw,22px);line-height:1.35}
-.fx13-line .lab-label{display:inline-flex;align-items:center;gap:8px}
-.fx13-line .lab-icon{width:18px;height:18px}
-.fx13-sheet .fx13-top{position:absolute;left:clamp(16px,1.7cqw,28px);right:clamp(16px,1.7cqw,28px)}
+.fx13-name{margin-bottom:4px}
+.fx13-line{position:absolute;left:clamp(16px,1.7cqw,28px);bottom:clamp(26px,3.6cqw,52px);width:calc(25% - 2 * clamp(16px,1.7cqw,28px));max-width:22ch;margin:0;font-size:clamp(17px,1.4cqw,21px);line-height:1.35}
+.fx13-sheet .fx13-top{position:absolute;left:var(--gutter);right:var(--gutter)}
 .fx13-flow{display:grid;grid-template-rows:var(--stage-h) var(--stage-h)}
 .fx13-flow>.fx13-hero,.fx13-flow>.fx13-still{position:relative;inset:auto;height:var(--stage-h)}
 .fx13-still{background:var(--lime);overflow:hidden}
@@ -52,18 +65,16 @@
 @container (max-width: 699px){
   .fx13-title{font-size:11.6cqw;bottom:calc(var(--gutter) + 34px)}
   .fx13-coord{left:var(--gutter);right:auto;bottom:var(--gutter);text-align:left}
-  .fx13-sheet .fx13-top{left:var(--gutter);right:var(--gutter)}
+  .fx13-sheet .fx13-top{top:calc(clamp(18px,2.8cqw,40px) + 28px)}
   .fx13-sheet .fx13-top .lab-label:last-child{display:none}
   .fx13-rule{display:none}
   .fx13-place{left:var(--gutter) !important;right:var(--gutter);width:auto;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:16px;row-gap:4px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--on-lime) 18%,transparent)}
   .fx13-d{grid-row:1/4;font-size:15cqw;margin:0;flex-direction:column;align-items:flex-start;gap:4px}
   .fx13-d small{font-size:11px}
-  .fx13-place>.lab-label{display:none}
-  .fx13-name{grid-column:2;font-size:17px}
-  .fx13-street{grid-column:2;margin:0;font-size:14px}
+  .fx13-place>.lab-label{grid-column:2;grid-row:2}
+  .fx13-name{grid-column:2;grid-row:1;font-size:17px;margin:0}
   .fx13-place .lab-status{grid-column:2;justify-self:start;margin-top:4px}
-  .fx13-line{left:var(--gutter);right:var(--gutter);width:auto;bottom:var(--gutter)}
-  .fx13-line p{font-size:16px}
+  .fx13-line{left:var(--gutter);right:var(--gutter);width:auto;max-width:30ch;bottom:var(--gutter);font-size:16px}
 }`;
 
   function hero() {
@@ -71,25 +82,24 @@
     const el = h("div", { class: "fx13-hero" },
       LAB.media.img(STREET, { sizes: "100vw", eager: true }),
       h("div", { class: "fx13-hero__shade", "aria-hidden": "true" }),
-      h("div", { class: "fx13-top" }, h("p", { class: "lab-label" }, IDEA.short), h("p", { class: "lab-label" }, "Back Bay · Boston")),
+      h("div", { class: "fx13-top" }, h("p", { class: "lab-label" }, IDEA.short), h("p", { class: "lab-label" }, "Beacon Hill · Boston")),
       title,
-      h("p", { class: "fx13-coord lab-label", "aria-hidden": "true" }, "42.3505° N · 71.0763° W"));
+      h("p", { class: "fx13-coord lab-label", "aria-hidden": "true" }, "42.3577° N · 71.0700° W"));
     return { el, title };
   }
 
   /* The "near you" screen. `real` = the copy screen readers get; the others are visual slices. */
   function sheet(real) {
     const kids = [
-      h("div", { class: "fx13-top" }, h("p", { class: "lab-label" }, "Near you · Back Bay"), h("p", { class: "lab-label" }, "Latest results · as of " + LAB.copy.asOf)),
+      h("div", { class: "fx13-top" }, h("p", { class: "lab-label" }, "Near you · Beacon Hill"), h("p", { class: "lab-label" }, "Latest results · as of " + LAB.copy.asOf)),
       [1, 2, 3].map((k) => h("div", { class: "fx13-rule", "aria-hidden": "true", style: { left: k * 25 + "%" } })),
       h(real ? "ol" : "div", { class: "fx13-places", style: { margin: "0", padding: "0", listStyle: "none" } },
         PLACES.map((pl, i) => h(real ? "li" : "div", { class: "fx13-place", style: { "--i": String(i) } },
           h("p", { class: "fx13-d lab-display" }, pl.d, h("small", null, "mi")),
           h("p", { class: "lab-label" }, pl.walk),
           h("h4", { class: "fx13-name" }, pl.name),
-          h("p", { class: "fx13-street" }, pl.street),
           LAB.status(pl.kind, pl.date)))),
-      h("div", { class: "fx13-line" }, h("p", null, IDEA.line), h("span", { class: "lab-label" }, LAB.icon("map"), "Map + list")),
+      h("p", { class: "fx13-line" }, IDEA.line),
     ];
     const el = h("div", { class: "fx13-sheet" }, kids);
     if (!real) { el.setAttribute("aria-hidden", "true"); el.inert = true; }
@@ -113,7 +123,7 @@
     category: "scroll",
     idea: 2,
     inspiredBy: {
-      site: "S-2K (Honda S2000 tribute)", designer: "zuji studio", award: "Awwwards SOTD + Developer Award", year: 2025, url: "https://s-2k.webflow.io/",
+      site: "S-2K", designer: "zuji studio", award: "Awwwards SOTD + Developer Award", year: 2025, url: "https://s-2k.webflow.io/",
       effect: "four full-height columns rise one after another, left to right, over the previous screen; scrolling back uncovers it",
       measured: "columns yPercent 100 → 0, power-out, stagger { amount: 0.5 } in DOM order, start 'bottom bottom', end '+=200%', scrub 1 (column starts ≈ 0 / 400 / 650 / 900 px of 1,800); hero title chars slide up out of line masks meanwhile",
     },

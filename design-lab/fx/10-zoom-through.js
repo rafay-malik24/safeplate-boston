@@ -17,7 +17,10 @@
   const CAP_AT = 0.5;  // caption plays halfway through the zoom (reference ~1,180 px)
   const CAP = { duration: 0.3, stagger: 0.07 }; // per word: opacity 0 → 1 in ~300 ms, ~70 ms apart
   const IDEA = LAB.copy.ideas[1];
-  const RESULT = { kind: "pass", date: "2026-11-12" };
+  // the result belongs to one place from the lab's shared mock list (same facts in every effect)
+  // (the most recently inspected pass with a neutral, non-cuisine name; 11 takes the next one)
+  const CUISINE = /Noodle|Dumpling|Pho|Curry|Taqueria|Sushi|Cannoli|Bagel|Slice|Oyster|Chowder|Tea Room/;
+  const PLACE = LAB.mock.places().filter((p) => p.result === "pass" && !CUISINE.test(p.name)).sort((a, b) => (a.inspected < b.inspected ? 1 : -1))[0];
   // scattered photos: centre x/y and width as a share of the stage (desktop, phone)
   const BITS = [
     { id: "dumplings-pan-fried", d: [8, 17, 9.5], m: [17, 19, 27] },
@@ -42,13 +45,14 @@
 .fx10.is-stack .fx10-head{font-size:min(9.4cqw,64px);line-height:1.02}
 .fx10.is-stack .fx10-head>span{display:block}
 .fx10-zoom{position:absolute;z-index:2;inset:0;transform-origin:50% 50%;overflow:hidden;background:var(--surface);will-change:transform;visibility:hidden}
-.fx10-zoom>img{width:100%;height:100%;object-fit:cover}
+.fx10-zoom>img{width:100%;height:100%;object-fit:cover;object-position:50% 70%}
 .fx10-shade{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 72%,transparent) 0%,transparent 24%,transparent 62%,color-mix(in srgb,var(--bg) 80%,transparent) 100%),linear-gradient(90deg,color-mix(in srgb,var(--bg) 78%,transparent) 0%,color-mix(in srgb,var(--bg) 38%,transparent) 46%,transparent 70%)}
 .fx10-cap{position:absolute;left:var(--gutter);top:50%;width:min(13ch,40%);margin:0;translate:0 -50%;font-size:clamp(30px,3.7cqw,66px);color:var(--ink)}
 .fx10-cap .fx10-w{display:inline-block;opacity:0}
 .fx10-foot{position:absolute;left:var(--gutter);right:var(--gutter);bottom:clamp(22px,3.2cqw,48px);display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;opacity:0}
 .fx10-result{display:grid;gap:10px;justify-items:start}
 .fx10-result .lab-label,.fx10-foot>.lab-label{color:var(--ink)}
+.fx10-place{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin:-2px 0 2px;font-size:clamp(17px,1.4cqw,21px);font-weight:650;line-height:1.2}
 .fx10-static{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:clamp(18px,2.6cqw,36px);padding:clamp(18px,2.8cqw,40px) var(--gutter) var(--gutter);background:var(--bg)}
 .fx10-static .fx10-top{position:static}
 .fx10-static .fx10-head{position:static;translate:none;padding:0;white-space:normal;font-size:clamp(38px,6cqw,104px);text-align:left;max-width:15ch}
@@ -56,7 +60,8 @@
 .fx10-static .fx10-shade,.fx10-static .fx10-foot,.fx10-static .fx10-cap .fx10-w{opacity:1}
 .fx10-static .fx10-cap{font-size:clamp(22px,2.6cqw,44px);width:min(18ch,84%)}
 @container (max-width: 699px){
-  .fx10-cap{top:auto;bottom:calc(clamp(22px,3.2cqw,48px) + 138px);translate:none;font-size:8.4cqw;width:calc(100% - 2 * var(--gutter))}
+  .fx10-zoom>img{object-position:57% 50%}
+  .fx10-cap{top:auto;bottom:calc(clamp(22px,3.2cqw,48px) + 168px);translate:none;font-size:8.4cqw;width:calc(100% - 2 * var(--gutter))}
   .fx10-shade{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 60%,transparent) 0%,transparent 24%,transparent 34%,color-mix(in srgb,var(--bg) 88%,transparent) 72%)}
   .fx10-foot{flex-direction:column;align-items:flex-start}
   .fx10-result .lab-status{transform-origin:0 100%;scale:.84}
@@ -78,7 +83,10 @@
   function zoomBox() {
     const cap = h("p", { class: "fx10-cap lab-display" }, IDEA.line);
     const foot = h("div", { class: "fx10-foot" },
-      h("div", { class: "fx10-result" }, h("span", { class: "lab-label" }, "Latest inspection"), LAB.status(RESULT.kind, RESULT.date, { size: "lg" })),
+      h("div", { class: "fx10-result" },
+        h("span", { class: "lab-label" }, "Latest inspection"),
+        h("span", { class: "fx10-place" }, PLACE.name, h("span", { class: "lab-label" }, PLACE.neighborhood)),
+        LAB.status(PLACE.result, PLACE.inspected, { size: "lg" })),
       h("p", { class: "lab-label" }, LAB.copy.credit.replace(/\.$/, "")));
     const box = h("div", { class: "fx10-zoom" },
       LAB.media.img(PHOTO, { sizes: "100vw", eager: true }),
@@ -102,7 +110,7 @@
     idea: 1,
     inspiredBy: {
       site: "Telescope", designer: "Louis Paquet, KOKI-KIKO, Adrien Vanderpotte, Kim Levan, Alaa Mendili", award: "Awwwards SOTD + Developer Award", year: 2025, url: "https://telescope.fyi/",
-      effect: "a photo grows out of the gap between two words of the headline, pushing them apart, until it fills the screen and becomes the next one",
+      effect: "a photo grows out of the gap between two words of the headline, pushing them apart, until it fills the screen and becomes the next one (phones: deliberate change, the two halves stack and the photo opens between the lines, pushing them up and down; the reference keeps one row)",
       measured: "scale 0 → 1 from the word gap, mapped to scroll with the fitted ease-in-out cubic-bezier(0.48, 0.06, 0.52, 0.91) over ~1.3 screens after ~0.55 screens of scattered photos drifting out; the words ride the box edges; caption words opacity 0 → 1 in ~300 ms, ~70 ms apart, left to right, halfway through the zoom",
     },
     scroll: true,

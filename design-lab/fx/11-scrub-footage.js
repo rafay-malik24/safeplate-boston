@@ -1,40 +1,52 @@
 /* 11 Scrub footage · after Terminal Industries (REF-H07). One sticky screen holds a canvas of kitchen
-   footage that plays only as you scroll: the clip is decoded once into a short frame sequence
-   (seek + createImageBitmap, cropped to the screen) and drawn at scroll time, neighbouring frames
-   cross-blended, with a slow scroll-driven push-in. Over it three short sentences type in character
-   by character (each character's opacity on a 100 ms ease transition, a lime block caret ahead of
-   them) and type out again from the start, one after another, across ~2 screens of pin. Then the
-   frames go dark and a rounded lime panel slides up over the canvas, which rises at 0.83 then
-   0.5 px per px, carrying one kitchen's three visits on a dated axis. A Pause footage control
-   freezes the frames. Reduced motion: the poster with all three sentences, then the panel. */
+   footage (a knife dicing onion) that plays only as you scroll: the clip is decoded once into 20
+   frames (seek, then drawn once with the colour grade baked in, cropped to the screen at display
+   size) and drawn at scroll time, with a short cross-blend at each frame change and a slow push-in.
+   Over it three short sentences type in character by character (each character's opacity on a
+   100 ms ease transition, a lime block caret ahead of them) and type out again from the start, one
+   after another, across ~2 screens of pin. Then the frames go dark and a rounded lime panel slides up
+   over the canvas, which rises at 0.83 then 0.5 px per px, carrying one kitchen's three visits on a
+   dated axis (the place and its latest result from LAB.mock.places). The frames move only with the
+   reader's own scroll. Reduced motion: the poster with all three sentences, then the panel. */
 (function () {
   "use strict";
   const h = LAB.h;
 
-  const CLIP = "steam-stew-pot";
+  const CLIP = "knife-dicing-onion"; // the clip that changes most frame to frame (mean |Δ| 26.7 vs 7.9 steam, 3.7 oil)
+  const GRADE = "brightness(0.74) saturate(0.82) contrast(1.06)";
   const PIN = 0.68;               // canvas pinned for ~2.05 screens of 3 (reference: 0 → ~1,850 px at 900)
   const RELEASE = [0.83, 0.5];    // canvas rise per px of panel travel (reference parallax)
   const RELEASE_SPLIT = 0.35;     // share of the panel's travel at the faster rate
   const SAY = [                   // three sentences: type in, hold, type out from the start
-    { text: "Every kitchen has a story.", in: [0.0, 0.13], out: [0.17, 0.21] },
+    { text: "Every kitchen has a story.", in: [-0.08, 0.1], out: [0.17, 0.21] }, // already typing as the pin starts
     { text: "Each visit, each violation, each fix.", in: [0.225, 0.37], out: [0.41, 0.45] },
     { text: "In order, with its date.", in: [0.465, 0.6], out: [0.64, 0.685] },
   ];
   const DIM = [0.6, 0.7, 0.62];   // frames go dark before the release: from, to, max opacity
-  const PLACE = { name: "Saltbox Chowder Hall", hood: "South Boston" };
-  const RANGE = ["2026-03-01", "2026-10-31"];
+  // one place from the lab's shared mock list: its latest result and date are the third visit
+  // (the second most recently inspected pass with a neutral name: its history includes a conditional,
+  // which never goes to a cuisine-coded name; 10 shows the first)
+  const CUISINE = /Noodle|Dumpling|Pho|Curry|Taqueria|Sushi|Cannoli|Bagel|Slice|Oyster|Chowder|Tea Room/;
+  const PLACE = LAB.mock.places().filter((q) => q.result === "pass" && !CUISINE.test(q.name)).sort((a, b) => (a.inspected < b.inspected ? 1 : -1))[1];
+  const DAY = 864e5;
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  const last = Date.parse(PLACE.inspected + "T00:00:00Z");
   const VISITS = [
-    { kind: "Routine inspection", status: "conditional", date: "2026-03-04", note: "Hand sink blocked by stacked boxes.", side: "up" },
-    { kind: "Re-inspection · 14 days later", status: "pass", date: "2026-03-18", note: "Sink cleared, checked and logged.", side: "down" },
-    { kind: "Routine inspection · 202 days later", status: "pass", date: "2026-10-06", note: "No violations recorded.", side: "up" },
+    { kind: "Routine inspection", status: "conditional", date: iso(last - 216 * DAY), note: "Hand sink blocked by stacked boxes.", side: "up" },
+    { kind: "Re-inspection · 14 days later", status: "pass", date: iso(last - 202 * DAY), note: "Sink cleared, checked and logged.", side: "down" },
+    { kind: "Routine inspection · 202 days later", status: PLACE.result, date: PLACE.inspected, note: "No violations recorded.", side: "up" },
   ];
-  const MONTHS = ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"];
+  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const first = new Date(Date.parse(VISITS[0].date + "T00:00:00Z")), lastD = new Date(last);
+  const RANGE = [iso(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1)), iso(Date.UTC(lastD.getUTCFullYear(), lastD.getUTCMonth() + 1, 0))];
+  const MONTHS = [];
+  for (let m = new Date(RANGE[0] + "T00:00:00Z"); iso(m) <= RANGE[1]; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) MONTHS.push({ name: MONTH_NAMES[m.getUTCMonth()], date: iso(m) });
 
   const CSS = `
 .fx11{position:relative;height:100%;container-type:inline-size;color:var(--ink)}
 .fx11-screen{position:sticky;top:0;height:var(--stage-h);overflow:hidden;background:var(--bg)}
 .fx11-stage{position:absolute;inset:0;will-change:transform}
-.fx11-canvas{position:absolute;inset:0;width:100%;height:100%;filter:brightness(.74) saturate(.82) contrast(1.06)}
+.fx11-canvas{position:absolute;inset:0;width:100%;height:100%}
 .fx11-scrim{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 74%,transparent) 0%,color-mix(in srgb,var(--bg) 30%,transparent) 26%,color-mix(in srgb,var(--bg) 46%,transparent) 54%,color-mix(in srgb,var(--bg) 86%,transparent) 100%)}
 .fx11-dim{position:absolute;inset:0;background:var(--bg);opacity:0}
 .fx11-hud{position:absolute;z-index:2;top:clamp(14px,2.4cqw,34px);left:var(--gutter);right:var(--gutter);display:flex;justify-content:space-between;align-items:flex-start;gap:12px 24px}
@@ -43,7 +55,6 @@
 .fx11-bars{display:flex;gap:6px;width:clamp(150px,18cqw,260px)}
 .fx11-bars i{position:relative;flex:1;height:2px;background:color-mix(in srgb,var(--ink) 26%,transparent);overflow:hidden}
 .fx11-bars b{position:absolute;inset:0;background:var(--lime);transform-origin:0 50%;transform:scaleX(0)}
-.fx11-pause{flex:none;background:color-mix(in srgb,var(--bg) 72%,transparent)}
 .fx11-say{position:absolute;z-index:1;left:var(--gutter);right:var(--gutter);top:57%;translate:0 -50%;display:grid;justify-items:center;pointer-events:none}
 .fx11-s{grid-area:1/1;position:relative;margin:0;max-width:14ch;text-align:center;font-size:clamp(38px,5.2cqw,92px);color:var(--ink);font-kerning:none}
 .fx11-ch{opacity:0;transition:opacity .1s ease}
@@ -57,6 +68,8 @@
 .fx11-line{position:absolute;left:0;right:0;top:56%;height:1.5px;background:var(--on-lime);transform-origin:0 50%}
 .fx11-tick{position:absolute;top:calc(56% + 12px);translate:-50% 0}
 .fx11-tick::before{content:"";position:absolute;left:50%;top:-12px;width:1px;height:7px;background:var(--on-lime)}
+.fx11-tick.is-first{translate:0 0}
+.fx11-tick.is-first::before{content:none}
 .fx11-v{position:absolute;top:56%;width:0;height:0}
 .fx11-dot{position:absolute;left:-7px;top:-6px;width:14px;height:14px;border-radius:50%;background:var(--on-lime);box-shadow:0 0 0 5px var(--lime)}
 .fx11-stem{position:absolute;left:0;width:1px;background:var(--on-lime)}
@@ -78,8 +91,6 @@
 @container (max-width: 699px){
   .fx11-hud{flex-wrap:nowrap}
   .fx11-bars{width:clamp(120px,40cqw,180px)}
-  .fx11-pause{padding:0 14px}
-  .fx11-pause .fx11-pause__t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .fx11-s{font-size:11cqw}
   .fx11-ph{font-size:10.6cqw}
   .fx11-ptop .lab-label:last-child{display:none}
@@ -102,7 +113,7 @@
 
   function panel() {
     const line = h("div", { class: "fx11-line", "aria-hidden": "true" });
-    const ticks = MONTHS.map((m, i) => h("span", { class: "fx11-tick lab-label", "aria-hidden": "true", style: { left: (at("2026-" + String(i + 3).padStart(2, "0") + "-01") * 100).toFixed(2) + "%" } }, m));
+    const ticks = MONTHS.map((m, i) => h("span", { class: "fx11-tick lab-label" + (i ? "" : " is-first"), "aria-hidden": "true", style: { left: (at(m.date) * 100).toFixed(2) + "%" } }, m.name));
     const visits = VISITS.map((v, i) => {
       const x = at(v.date);
       return h("li", { class: "fx11-v is-" + v.side + (x > 0.7 ? " is-end" : ""), style: { left: (x * 100).toFixed(2) + "%" } },
@@ -115,8 +126,8 @@
     });
     const el = h("section", { class: "fx11-panel", "aria-label": "Inspection story: " + PLACE.name },
       h("div", { class: "fx11-ptop" },
-        h("p", { class: "lab-label" }, "Inspection story · " + PLACE.name + " · " + PLACE.hood),
-        h("p", { class: "lab-label" }, VISITS.length + " visits · 2026")),
+        h("p", { class: "lab-label" }, "Inspection story · " + PLACE.name + " · " + PLACE.neighborhood),
+        h("p", { class: "lab-label" }, VISITS.length + " visits · " + MONTHS[0].name + "–" + MONTHS[MONTHS.length - 1].name + " " + PLACE.inspected.slice(0, 4))),
       h("h4", { class: "fx11-ph lab-display" }, "Three visits,", h("br"), "in order."),
       h("ol", { class: "fx11-axis" }, line, ticks, visits));
     return { el, line };
@@ -146,7 +157,7 @@
     inspiredBy: {
       site: "Terminal Industries", designer: "REJOUICE + PROPAGANDE", award: "Awwwards SOTD + Developer Award", year: 2025, url: "https://www.terminal-industries.com/",
       effect: "pinned canvas footage scrubbed by scroll, three sentences revealed character by character, then a rounded panel slides up over the released canvas",
-      measured: "canvas pinned ~2.05 screens, frame index linear to scroll; per-character opacity transition 100 ms ease, revealed across the pin and hidden again on the way out; release: canvas rises 0.83 then 0.50 px per px while a panel with ~40 px top corners slides over it",
+      measured: "canvas pinned ~2.05 screens, frame index linear to scroll (20 decoded frames here); per-character opacity transition 100 ms ease, revealed across the pin and hidden again on the way out; release: canvas rises 0.83 then 0.50 px per px while a panel with ~40 px top corners slides over it",
     },
     scroll: true,
     frame: "page",
@@ -161,16 +172,12 @@
       const dim = h("div", { class: "fx11-dim", "aria-hidden": "true" });
       const bars = SAY.map(() => h("b"));
       const count = h("span", null, "01");
-      const pauseIcon = h("span", { style: { display: "contents" } }, LAB.icon("pause"));
-      const pauseText = h("span", { class: "fx11-pause__t" }, "Pause footage");
-      const pauseBtn = h("button", { type: "button", class: "btn fx11-pause", "aria-pressed": "false" }, pauseIcon, pauseText);
       const says = sentences();
       const carets = says.map((p) => { const c = h("span", { class: "fx11-caret", "aria-hidden": "true" }); return c; });
       const hud = h("div", { class: "fx11-hud" },
         h("div", { class: "fx11-story" },
           h("p", { class: "lab-label" }, "Inspection story · ", count, "/03"),
-          h("div", { class: "fx11-bars", "aria-hidden": "true" }, bars.map((b) => h("i", null, b)))),
-        pauseBtn);
+          h("div", { class: "fx11-bars", "aria-hidden": "true" }, bars.map((b) => h("i", null, b)))));
       const stage = h("div", { class: "fx11-stage" }, canvas, h("div", { class: "fx11-scrim", "aria-hidden": "true" }), dim, hud, h("div", { class: "fx11-say" }, says));
       const pn = panel();
       const screen = h("div", { class: "fx11-screen" }, stage, pn.el);
@@ -191,10 +198,9 @@
       poster.decoding = "async";
       poster.src = meta.poster;
       poster.onload = () => { if (!ctx.signal.aborted) draw(); };
-      const N = preview ? 16 : 32;
+      const N = preview ? 12 : 20; // ~20 frames, each held then cross-blended into the next
       let frames = new Array(N).fill(null), crop = null, gen = 0, video = null;
-      let W = 1, H = 1, cw = 1, ch = 1;
-      let frozen = false, userPaused = false, shownQ = 0, liveQ = 0;
+      let W = 1, H = 1, cw = 1, ch = 1, shownQ = 0;
 
       function cropFor(vw, vh) {
         const a = W / H;
@@ -220,12 +226,15 @@
         if (lo < 0 && hi < 0) {
           if (!poster.complete || !poster.naturalWidth) { g2.fillStyle = "#000"; g2.fillRect(0, 0, cw, ch); return; }
           const pc = cropFor(poster.naturalWidth, poster.naturalHeight);
+          g2.filter = GRADE; // decoded frames carry the grade already
           blit(poster, pc.sx, pc.sy, pc.sw, pc.sh, c, 1);
+          g2.filter = "none";
           return;
         }
         const a = frames[lo >= 0 ? lo : hi], b = hi >= 0 ? frames[hi] : null;
         blit(a, 0, 0, a.width, a.height, c, 1);
-        if (b && lo >= 0 && hi !== lo) blit(b, 0, 0, b.width, b.height, c, (f - lo) / (hi - lo));
+        // hold each frame, then blend into the next over the last 45 % of its slot (no long ghosting)
+        if (b && lo >= 0 && hi !== lo) { const t = clamp01(((f - lo) / (hi - lo) - 0.55) / 0.45); if (t > 0) blit(b, 0, 0, b.width, b.height, c, t * t * (3 - 2 * t)); }
         g2.globalAlpha = 1;
       }
 
@@ -249,8 +258,12 @@
           if (!ok || ctx.signal.aborted || my !== gen) return; // the poster stays
         }
         crop = cropFor(v.videoWidth, v.videoHeight);
-        const bw = Math.round(Math.min(crop.sw, preview ? 560 : W < 700 ? 460 : 960));
+        // display-size frames: ~720 px wide on desktop (under the scrim), the screen's own width on phones
+        const bw = Math.round(Math.min(crop.sw, preview ? 480 : W < 700 ? W : 720));
         const bh = Math.round((bw * crop.sh) / crop.sw);
+        let bake = null;
+        try { bake = new OffscreenCanvas(bw, bh).getContext("2d"); bake.filter = GRADE; } catch (e) { bake = null; }
+        if (!bake) canvas.style.filter = GRADE; // older engines: grade the canvas instead
         const coarse = [0, Math.round(N / 4), Math.round(N / 2), Math.round((3 * N) / 4), N - 1];
         const order = coarse.concat([...Array(N).keys()].filter((i) => coarse.indexOf(i) === -1));
         for (const i of order) {
@@ -258,7 +271,10 @@
           await new Promise((res) => { const t = setTimeout(res, 1500); v.addEventListener("seeked", () => { clearTimeout(t); res(); }, { once: true }); });
           if (ctx.signal.aborted || my !== gen) return;
           let bm = null;
-          try { bm = await createImageBitmap(v, crop.sx, crop.sy, crop.sw, crop.sh, { resizeWidth: bw, resizeHeight: bh, resizeQuality: "medium" }); } catch (e) { bm = null; }
+          try {
+            if (bake) { bake.drawImage(v, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, bw, bh); bm = bake.canvas.transferToImageBitmap(); }
+            else bm = await createImageBitmap(v, crop.sx, crop.sy, crop.sw, crop.sh, { resizeWidth: bw, resizeHeight: bh, resizeQuality: "medium" });
+          } catch (e) { bm = null; }
           if (ctx.signal.aborted || my !== gen) { if (bm) bm.close(); return; }
           frames[i] = bm;
           const f = shownQ * (N - 1);
@@ -266,22 +282,6 @@
         }
       }
 
-      /* ---------- pause: the frames hold still; the words keep following the scroll ---------- */
-      function syncPause() {
-        const next = userPaused || ctx.paused;
-        if (next === frozen) return;
-        frozen = next;
-        if (!frozen) { shownQ = liveQ; draw(); }
-      }
-      pauseBtn.addEventListener("click", () => {
-        userPaused = !userPaused;
-        pauseBtn.setAttribute("aria-pressed", String(userPaused));
-        pauseIcon.replaceChildren(LAB.icon(userPaused ? "play" : "pause"));
-        pauseText.textContent = userPaused ? "Play footage" : "Pause footage";
-        syncPause();
-      });
-      const offPause = ctx.onPause(syncPause);
-      syncPause();
 
       /* ---------- measuring ---------- */
       const setStageY = gsap.quickSetter(stage, "y", "px"), setPanelY = gsap.quickSetter(pn.el, "y", "px");
@@ -315,9 +315,8 @@
       function render() {
         const p = state.p;
         // footage
-        liveQ = clamp01(p / PIN);
-        if (!frozen && (liveQ !== shownQ || !render.drawn)) { shownQ = liveQ; draw(); render.drawn = true; }
-        else if (!render.drawn) { draw(); render.drawn = true; }
+        const q = clamp01(p / PIN);
+        if (q !== shownQ || !render.drawn) { shownQ = q; draw(); render.drawn = true; }
         setDim(DIM[2] * clamp01((p - DIM[0]) / (DIM[1] - DIM[0])));
         // sentences: characters on between the in and out counts; caret at the next character
         let current = 0;
@@ -367,7 +366,6 @@
         destroy() {
           gen++;
           ro.disconnect();
-          offPause();
           frames.forEach((bm) => bm && bm.close && bm.close());
           frames = [];
           if (video) { video.pause(); video.removeAttribute("src"); video.load(); video = null; }
