@@ -19,11 +19,11 @@
 
   const fmt = (n) => Number(n).toLocaleString("en-US");
   const S = LAB.copy.stats;
-  const passed = Math.round(S.inspectionsLastYear * S.passRate);
+  // canonical definitions, shared by every effect (data as of Nov 1, 2026)
   const CH = [
-    { big: fmt(S.inspectionsLastYear), label: "Inspections this year", sup: fmt(S.inspectionsLastYear), line: "Routine visits and re-checks, January to November." },
-    { big: Math.round(S.passRate * 100) + "%", label: "Passed inspection", sup: fmt(passed), line: "Inspections with a pass result on the day." },
-    { big: fmt(S.establishments), label: "Licensed kitchens", sup: fmt(S.establishments), line: "Every active food license in the City's data." },
+    { big: fmt(S.inspectionsLastYear), label: "Inspections, last 12 months", sup: fmt(S.inspectionsLastYear), line: "November 2025 to October 2026, visits and re-checks." },
+    { big: Math.round(S.passRate * 100) + "%", label: "Passed inspection", sup: "of " + fmt(S.inspectionsLastYear), line: "Share of those inspections with a Pass result." },
+    { big: fmt(S.establishments), label: "Food establishments", sup: fmt(S.establishments), line: "Active and licensed, as of November 1, 2026." },
     { big: String(S.neighborhoods), label: "Neighborhoods", sup: String(S.neighborhoods), line: "From East Boston to West Roxbury." },
   ];
 
@@ -104,24 +104,26 @@ void main() {
 .fx17-slot{position:absolute;inset:0}
 .fx17-big{position:absolute;left:50%;top:55%;margin:0;translate:-50% -50%;white-space:nowrap;line-height:1;font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);font-stretch:100%;font-variant-numeric:lining-nums;color:transparent}
 .fx17.is-poster .fx17-field{display:block}
-.fx17.is-poster .fx17-big{background:radial-gradient(circle,var(--lime) 0 1.15px,transparent 1.75px) 0 0/5px 5px;-webkit-background-clip:text;background-clip:text;opacity:.62}
+.fx17.is-poster .fx17-big{background:radial-gradient(circle,var(--accent-text) 0 1.15px,transparent 1.75px) 0 0/5px 5px;-webkit-background-clip:text;background-clip:text;opacity:.62}
 .fx17-stat{position:absolute;left:var(--gutter);right:var(--gutter);top:46%;margin:0;translate:0 -50%;text-align:center;font-size:clamp(40px,6.3cqw,104px);line-height:1.08;color:var(--ink)}
 .fx17.is-poster .fx17-stat{text-shadow:0 0 .3em var(--bg),0 0 .8em var(--bg)}
 .fx17-w{display:inline-block;overflow-x:visible;overflow-y:clip;padding-bottom:.14em;margin-bottom:-.14em;vertical-align:top}
 .fx17-c{display:inline-block;will-change:transform,opacity}
+.fx17-tail{white-space:nowrap}
 .fx17-sup{display:inline-block;margin-left:.18em;vertical-align:top;font-family:var(--font-body);font-weight:400;font-size:.3em;letter-spacing:0;line-height:1;color:var(--ink);opacity:.82;translate:0 .1em}
 .fx17-line{position:absolute;left:var(--gutter);right:var(--gutter);top:75%;margin:0;text-align:center;font-size:clamp(12px,1cqw,14px);color:var(--ink)}
 .fx17-line .fx17-w{padding-bottom:.2em;margin-bottom:-.2em}
 .fx17-foot{position:absolute;z-index:3;left:var(--gutter);right:var(--gutter);bottom:clamp(16px,2.4cqw,34px);display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap;cursor:auto}
 .fx17-nav{display:flex;align-items:center;gap:4px}
 .fx17-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);cursor:pointer}
-.fx17-arrow:hover{border-color:var(--lime)}
+.fx17-arrow:hover{border-color:var(--accent-text)}
+.fx17 button{-webkit-tap-highlight-color:transparent}
 .fx17-arrow .lab-icon{width:18px;height:18px}
 .fx17-ticks{display:flex;align-items:flex-end;height:44px;margin:0 2px}
 .fx17-tick{position:relative;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;color:var(--line-strong)}
 .fx17-tick i{position:absolute;left:50%;bottom:9px;width:2px;height:14px;margin-left:-1px;background:currentColor;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.22,1,.36,1),background-color .3s}
 .fx17-tick:hover{color:var(--muted)}
-.fx17-tick[aria-current="true"]{color:var(--lime)}
+.fx17-tick[aria-current="true"]{color:var(--accent-text)}
 .fx17-tick[aria-current="true"] i{transform:scaleY(1.85)}
 .fx17-count{min-width:5.6ch;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
 .fx17-hint{margin-left:14px}
@@ -130,9 +132,12 @@ void main() {
   .fx17-top{flex-direction:column;gap:8px}
   .fx17-asof{text-align:left}
   .fx17-head{font-size:clamp(1.45rem,7cqw,1.9rem)}
-  .fx17-stat{font-size:clamp(34px,10.6cqw,46px);top:39%}
-  .fx17-big{top:52%}
-  .fx17-line{top:67%;font-size:11.5px}
+  /* phones: label, figure and line stack in flow between the header and the controls, so a wrapped
+     label (T3/T4) can never sit on the figure */
+  .fx17-slot{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,2.4cqh,22px);padding:var(--padT,150px) var(--gutter) var(--padB,130px)}
+  .fx17-stat,.fx17-big,.fx17-line{position:relative;left:auto;right:auto;top:auto;translate:none}
+  .fx17-stat{font-size:clamp(30px,9.2cqw,44px);width:100%;order:-1;text-wrap:balance}
+  .fx17-line{font-size:11.5px;width:100%}
   .fx17-hint{display:none}
   .fx17-credit{text-align:left;width:100%;order:2}
 }
@@ -198,7 +203,7 @@ void main() {
         canvas,
         h("div", { class: "fx17-top" },
           h("div", null, h("p", { class: "lab-label" }, "Idea 6 · " + idea.short), h("h3", { class: "fx17-head lab-display" }, idea.headline)),
-          h("p", { class: "fx17-asof lab-label" }, "Mock counts · as of " + LAB.copy.asOf)),
+          h("p", { class: "fx17-asof lab-label" }, "Mock counts · data as of Nov 1, 2026")),
         layers,
         h("div", { class: "fx17-foot" },
           h("div", { class: "fx17-nav" }, prevB, h("div", { class: "fx17-ticks" }, ticks), nextB, count, h("span", { class: "fx17-hint lab-label" }, "Click or use arrow keys")),
@@ -215,7 +220,10 @@ void main() {
         const stat = h("h4", { class: "fx17-stat lab-display" }, h("span", { class: "sr-only" }, c.label + ": " + c.big + (c.sup !== c.big ? " (" + c.sup + ")" : "")));
         const chars = splitWords(stat, c.label, "fx17-w", "fx17-c");
         const sup = h("sup", { class: "fx17-sup", "aria-hidden": "true" }, "(" + c.sup + ")");
-        stat.lastChild.append(sup);
+        const vis = stat.lastChild, last = vis.lastChild;   // keep the superscript with the last word
+        vis.replaceChild(h("span", { class: "fx17-tail" }, last.cloneNode(false)), last);
+        vis.lastChild.firstChild.append(...last.childNodes);
+        vis.lastChild.append(sup);
         const line = h("p", { class: "fx17-line lab-label" }, h("span", { class: "sr-only" }, c.line));
         const lineChars = splitWords(line, c.line, "fx17-w", "fx17-c");
         const el = h("div", { class: "fx17-slot" }, big, stat, line);
@@ -228,7 +236,17 @@ void main() {
         if ("letterSpacing" in sg) sg.letterSpacing = "0px";
         const em = Math.max(0.5, sg.measureText(s.c.big).width / 100);
         const narrow = W < 700;
-        s.big.style.fontSize = Math.round(Math.min(H * (narrow ? 0.3 : 0.47), (W * (narrow ? 0.9 : 0.8)) / em)) + "px";
+        let fs = Math.min(H * (narrow ? 0.3 : 0.47), (W * (narrow ? 0.9 : 0.8)) / em);
+        if (narrow) {
+          // the stack sits between the header and the controls; the figure takes what the words leave
+          const top = stage.querySelector(".fx17-top"), foot = stage.querySelector(".fx17-foot");
+          const padT = top.offsetTop + top.offsetHeight + 16, padB = H - foot.offsetTop + 12;
+          stage.style.setProperty("--padT", padT + "px");
+          stage.style.setProperty("--padB", padB + "px");
+          const words = s.stat.offsetHeight + s.line.offsetHeight + 40;
+          fs = Math.max(56, Math.min(fs, (H - padT - padB - words) / 1.02));
+        }
+        s.big.style.fontSize = Math.round(fs) + "px";
       }
       function marks() {
         ticks.forEach((t, i) => t.setAttribute("aria-current", String(i === cur)));
@@ -344,17 +362,20 @@ void main() {
         geo.setAttribute("aRand", rAttr);
 
         const v3 = (n) => new THREE.Vector3().fromArray(hex(tok(n)));
+        const lum = (c) => { const l = c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+        const darkGround = lum(hex(tok("--bg"))) <= lum(hex(tok("--ink")));
         const tanH = Math.tan((FOV * Math.PI) / 360);
         mat = new THREE.ShaderMaterial({
           vertexShader: VERT, fragmentShader: FRAG,
-          transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+          // light grounds: additive points would vanish into the page, so they blend normally there
+          transparent: true, depthWrite: false, depthTest: false, blending: darkGround ? THREE.AdditiveBlending : THREE.NormalBlending,
           uniforms: {
             uTime: { value: rand() * 20 }, uMix: { value: 0 },
             uSize: { value: phone ? 2.3 : 2.6 }, uNumSize: { value: phone ? 2.1 : 2.5 },
             uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uHole2: { value: new THREE.Vector4(0, 0, 0, 0) },
             uPR: { value: PR * (preview ? 1.7 : 1) }, uTan: { value: tanH }, uAspect: { value: W / H },
             uJit: { value: 0.012 }, uSwirl: { value: 0.9 },
-            uColA: { value: v3("--line-strong") }, uColB: { value: v3("--lime") },
+            uColA: { value: v3("--line-strong") }, uColB: { value: v3("--accent-text") },
           },
         });
         const U = mat.uniforms;

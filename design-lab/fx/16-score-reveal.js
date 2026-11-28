@@ -3,8 +3,10 @@
    the fitted ease-in-out cubic-bezier(0.60, 0.20, 0.35, 0.85)); whenever the counted value crosses a
    band boundary the wavy badge crossfades its label (150 ms, blurred in between) and eases its scallop
    depth to the new band. The badge outline drifts slowly at idle. The reference's factor list becomes
-   three example kitchens: picking one re-runs the reveal from the current value. D1 tokens only: the bar
-   is olive → lime (never red → green) and the City's result appears only as a LAB.status sticker.
+   three example kitchens from the canonical roster (picked by rule: a recent low pass, the conditional
+   nearest the middle, the riskiest fail, all with neutral names); picking one re-runs the reveal from
+   the current value. Tokens only: a flat accent fill (never red → green, never "brighter = worse"), and
+   the City's result appears only as a LAB.status sticker.
    Reduced motion: final values, instant swaps, no drift. Written from scratch. */
 (function () {
   "use strict";
@@ -24,11 +26,18 @@
     { from: 80, to: 100, word: "High", amp: 0.054 },
   ];
   const bandOf = (n) => BANDS.findIndex((b) => n <= b.to);
-  const KITCHENS = [ // fictional kitchens; the result is the City's, the score is ours
-    { name: "Bramble Bakery", hood: "Back Bay", score: 32, result: "pass", date: "2026-11-12", violations: 1, critical: 0 },
-    { name: "Saltbox Taqueria", hood: "East Boston", score: 57, result: "conditional", date: "2026-10-03", violations: 4, critical: 1 },
-    { name: "Wharf Oyster Bar", hood: "Seaport", score: 74, result: "fail", date: "2026-09-18", violations: 7, critical: 2 },
-  ];
+  /* Example kitchens come from the canonical roster (same facts as every other effect), picked by
+     rule, never by hand. Singled-out places carry neutral names only (no cuisine stands for a result). */
+  const NEUTRAL = /\s(Diner|Grill|Market|Café|Tea Room)$/;
+  function pickKitchens() {
+    const all = LAB.mock.places(360).filter((p) => NEUTRAL.test(p.name));
+    const recent = (a, b) => (a.inspected < b.inspected ? 1 : a.inspected > b.inspected ? -1 : 0);
+    const of = (kind) => all.filter((p) => p.result === kind);
+    const pass = of("pass").filter((p) => p.risk >= 20).sort(recent)[0] || of("pass").sort(recent)[0];
+    const cond = of("conditional").sort((a, b) => Math.abs(a.risk - 50) - Math.abs(b.risk - 50))[0];
+    const fail = of("fail").sort((a, b) => b.risk - a.risk)[0];
+    return [pass, cond, fail].filter(Boolean).map((p) => ({ name: p.name, hood: p.neighborhood, score: p.risk, result: p.result, date: p.inspected, violations: p.violations, critical: p.critical }));
+  }
 
   const CSS = `
 .fx16{position:relative;min-height:var(--stage-h);display:grid;grid-template-rows:auto 1fr;gap:clamp(20px,3vw,40px);padding:clamp(18px,2.6vw,40px) var(--gutter) clamp(22px,3vw,44px);background:var(--bg);color:var(--ink);container-type:inline-size}
@@ -36,7 +45,7 @@
 .fx16-top .lab-label:first-child{color:var(--ink)}
 .fx16-main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1.42fr) minmax(0,.8fr);grid-template-areas:"intro num badge" "intro bar badge" "intro facts badge";grid-template-rows:auto auto auto;align-content:center;column-gap:clamp(28px,4.6cqw,80px);row-gap:clamp(18px,2.2cqw,30px)}
 .fx16-intro{grid-area:intro;align-self:center;display:grid;gap:clamp(14px,1.5cqw,22px);justify-items:start}
-.fx16-head{margin:0;font-size:clamp(2.1rem,4.5cqw,4.6rem);max-width:8.5ch}
+.fx16-head{margin:0;font-size:clamp(2.1rem,4.5cqw,4.6rem);max-width:11ch;text-wrap:balance}
 .fx16-line{margin:0;color:var(--muted);font-size:clamp(15px,1.2cqw,18px);line-height:1.45;max-width:30ch}
 .fx16-pick{width:100%;margin-top:clamp(4px,1.2cqw,18px);display:grid;gap:8px}
 .fx16-list{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--line)}
@@ -44,7 +53,7 @@
 .fx16-k small{font-family:var(--font-mono);font-weight:400;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .fx16-k i{justify-self:center;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;transition:transform .2s var(--ease-out)}
 .fx16-k:hover,.fx16-k[aria-pressed="true"]{color:var(--ink)}
-.fx16-k[aria-pressed="true"] i{background:var(--lime);border-color:var(--lime);transform:scale(1.35)}
+.fx16-k[aria-pressed="true"] i{background:var(--accent-text);border-color:var(--accent-text);transform:scale(1.35)}
 .fx16-k:focus-visible{outline-offset:-3px;border-radius:6px}
 .fx16-numwrap{grid-area:num;align-self:end}
 .fx16-num{margin:0;display:flex;align-items:flex-start;gap:.06em;line-height:.8;white-space:nowrap}
@@ -54,10 +63,10 @@
 .fx16-bar{grid-area:bar;position:relative;padding-bottom:42px}
 .fx16-track{position:relative;height:clamp(12px,1.05cqw,16px);border-radius:99px;background:var(--surface-2);overflow:hidden}
 .fx16-fill{position:absolute;inset:0;border-radius:99px;overflow:hidden;will-change:transform}
-.fx16-fill i{position:absolute;inset:0;background:linear-gradient(90deg,var(--line-strong) 0%,var(--lime) 100%);will-change:transform}
+.fx16-fill i{position:absolute;inset:0;background:var(--lime);will-change:transform}
 .fx16-track u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--bg);z-index:1}
 .fx16-ptr{position:absolute;left:0;right:0;top:calc(clamp(12px,1.05cqw,16px) + 7px);height:12px;will-change:transform;pointer-events:none}
-.fx16-ptr svg{position:absolute;left:-7px;top:0;width:14px;height:12px;fill:var(--lime)}
+.fx16-ptr svg{position:absolute;left:-7px;top:0;width:14px;height:12px;fill:var(--accent-text)}
 .fx16-ticks{position:absolute;left:0;right:0;bottom:0;height:14px}
 .fx16-ticks span{position:absolute;top:0;translate:-50% 0;font-size:11px}
 .fx16-ticks span:first-child{translate:0 0}
@@ -68,15 +77,15 @@
 .fx16-badgewrap{grid-area:badge;align-self:center;justify-self:center;display:grid;justify-items:center;gap:14px;width:100%}
 .fx16-badge{position:relative;width:min(100%,clamp(200px,21cqw,312px));aspect-ratio:1;display:grid;place-items:center}
 .fx16-badge svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.fx16-badge path{fill:var(--surface);stroke:var(--lime);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.fx16-badge path{fill:var(--surface);stroke:var(--accent-text);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .fx16-lbl{grid-area:1/1;position:relative;display:grid;justify-items:center;gap:10px;text-align:center;will-change:transform,opacity,filter}
 .fx16-lbl b{font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);font-stretch:var(--display-stretch);font-variation-settings:var(--display-variation);line-height:.95;font-size:clamp(26px,3cqw,44px);white-space:nowrap}
 .fx16-dots{display:flex;gap:6px}
 .fx16-dots i{width:7px;height:7px;border-radius:50%;border:1.2px solid var(--line-strong)}
-.fx16-dots i.on{background:var(--lime);border-color:var(--lime)}
+.fx16-dots i.on{background:var(--accent-text);border-color:var(--accent-text)}
 @container (max-width: 699px){
   .fx16-main{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"intro intro" "num badge" "bar bar" "facts facts";align-content:center;column-gap:16px;row-gap:18px}
-  .fx16-head{font-size:clamp(1.9rem,9.6cqw,2.6rem);max-width:none}
+  .fx16-head{font-size:clamp(1.9rem,9.6cqw,2.6rem);max-width:none;text-wrap:balance}
   .fx16-line{font-size:15px}
   .fx16-pick{margin-top:2px}
   .fx16-pick>.lab-label{display:none}
@@ -84,7 +93,7 @@
   .fx16-k{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;gap:6px;min-height:64px;padding:10px 10px 11px;border:1px solid var(--line-strong);border-radius:12px;font-size:14px}
   .fx16-k small{display:none}
   .fx16-k i{justify-self:start;width:8px;height:8px}
-  .fx16-k[aria-pressed="true"]{border-color:var(--lime);background:var(--surface-2)}
+  .fx16-k[aria-pressed="true"]{border-color:var(--accent-text);background:var(--surface-2)}
   .fx16-numwrap{align-self:center}
   .fx16-num b{font-size:clamp(84px,30cqw,128px)}
   .fx16-badgewrap{gap:8px}
@@ -133,6 +142,7 @@
       const reduced = ctx.reducedMotion;
       const preview = ctx.mode === "preview";
       const idea = LAB.copy.ideas[4];
+      const KITCHENS = pickKitchens();
 
       /* ---------- DOM ---------- */
       const numB = h("b", { class: "lab-display" }, "0");
@@ -149,6 +159,7 @@
       const lbls = [lbl(), lbl()];
       const badge = h("div", { class: "fx16-badge" }, h("svg:svg", { viewBox: "-100 -100 200 200" }, path), lbls);
       const live = h("p", { class: "sr-only", "aria-live": "polite" });
+      const reading = h("p", { class: "sr-only" });
       const buttons = KITCHENS.map((k, i) => h("button", { type: "button", class: "fx16-k", "aria-pressed": "false", onclick: () => pick(i) },
         h("i", { "aria-hidden": "true" }), h("span", null, k.name), h("small", null, k.hood)));
       const wrap = h("div", { class: "fx16" + (preview ? " is-preview" : "") },
@@ -167,7 +178,7 @@
           bar,
           facts,
           h("div", { class: "fx16-badgewrap", "aria-hidden": "true" }, badge, h("span", { class: "lab-label" }, "Risk band"))),
-        live);
+        reading, live);
       root.append(wrap);
 
       const ro = new ResizeObserver(() => wrap.classList.toggle("is-narrow", wrap.clientWidth < 700));
@@ -220,19 +231,18 @@
       function fillFacts(k) {
         facts.replaceChildren(
           h("div", { class: "fx16-fact" }, h("span", { class: "lab-label" }, "Latest City result"), LAB.status(k.result, k.date)),
-          h("div", { class: "fx16-fact" }, h("span", { class: "lab-label" }, "Violations · 24 mo"), h("b", null, String(k.violations))),
+          h("div", { class: "fx16-fact" }, h("span", { class: "lab-label" }, "Violations · latest"), h("b", null, String(k.violations))),
           h("div", { class: "fx16-fact" }, h("span", { class: "lab-label" }, "Critical"), h("b", null, String(k.critical))));
       }
-      function announce(i) {
-        const k = KITCHENS[i];
-        live.textContent = k.name + ", " + k.hood + ": risk score " + k.score + " out of 100, " + BANDS[bandOf(k.score)].word.toLowerCase() + ". Latest City result " + k.result + ", " + LAB.formatDate(k.date) + ".";
-      }
+      const sentence = (k) => k.name + ", " + k.hood + ": risk score " + k.score + " out of 100, " + BANDS[bandOf(k.score)].word.toLowerCase() + ". Latest City result " + k.result + ", " + LAB.formatDate(k.date) + ".";
+      function announce(i) { live.textContent = sentence(KITCHENS[i]); }
 
       /* one tween drives counter + bar + pointer; the badge listens to the counted value */
       function go(i, from) {
         sel = i;
         buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
         const k = KITCHENS[i];
+        reading.textContent = sentence(k);   // the resting reading, for browse mode (not live)
         if (from != null) { state.v = from; render(); }
         if (reduced) {
           fillFacts(k);
@@ -254,6 +264,7 @@
 
       // resting state before the reveal: zero, first band, the first kitchen's facts
       fillFacts(KITCHENS[0]);
+      reading.textContent = sentence(KITCHENS[0]);
       buttons[0].setAttribute("aria-pressed", "true");
       buttons.slice(1).forEach((b) => b.setAttribute("aria-pressed", "false"));
       render();
