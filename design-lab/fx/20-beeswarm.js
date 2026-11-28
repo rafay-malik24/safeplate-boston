@@ -1,14 +1,16 @@
 /* 20 Beeswarm · after ProPublica's Chicken Checker, "How this plant compares" (REF-BF7a). One kitchen
-   against every other Boston kitchen on a shared 0–100 risk axis: a beeswarm of 412 dots, a labelled
-   city median, the kitchen in focus as a large outlined marker with its value hanging under it, and a
-   plain-language verdict chip inside the sentence above ("fewer violations than most").
-   Motion the reference lacks (its own record suggests it): the swarm assembles left → right in
-   40 ms groups, each dot spreading out of the axis line; then the dots of kitchens with more
-   violations than the focus light up from the marker outward. Switching the focus (buttons) glides
-   the marker to the new kitchen on ProPublica's measured tab curve (965 ms, cubic-bezier(0.363,
-   0.044, 0.641, 0.972)); the lit/unlit boundary travels with it, so the comparison redraws itself as
-   it moves, and the value and shares count along. Text summary in a polite live region.
-   Reduced motion: the finished chart; switching is instant. Mock data, as of Nov 2026. */
+   against every other kitchen in the roster on a shared 0–100 risk-score axis (lower is better): a
+   beeswarm of 360 dots, a labelled city median, the kitchen in focus as a large outlined marker with
+   its score hanging under it, and a plain-language verdict chip in the sentence above ("a lower risk
+   score than most"). Motion the reference lacks (its own record suggests it): the swarm assembles
+   left → right in 40 ms groups, each dot spreading out of the axis line; then the dots of kitchens that
+   score higher than the focus light up from the marker outward. Switching the focus (buttons) glides
+   the marker to the new kitchen on ProPublica's measured tab curve (965 ms, cubic-bezier(0.363, 0.044,
+   0.641, 0.972)); the lit/unlit boundary travels with it, so the comparison redraws itself as it
+   moves, and the score and shares count along. Every kitchen and its facts come from the canonical
+   roster (LAB.mock.places); the four in focus are picked by rule, never by hand. Lighting is always
+   recomputed from the data, so remounts, resizes and reduced motion agree with the key.
+   Reduced motion: the finished chart; switching is instant. */
 (function () {
   "use strict";
   const h = LAB.h;
@@ -18,38 +20,36 @@
   const GROUP = 0.04;    // s between entrance groups (adapt note: ~40 ms)
   const BIN = 4;         // score units per entrance group
   const DOT_IN = 0.45;   // s per dot (adapt note: 300–500 ms entrance)
-  const N = 412;
-  const FOCUS = [ // fictional kitchens; latest result dated
-    { name: "Marigold Bakery", hood: "South End", score: 9, visits: 5, kind: "pass", date: "2026-10-29" },
-    { name: "Harbor Pho", hood: "Chinatown", score: null, visits: 7, kind: "pass", date: "2026-11-12" }, // null = city median
-    { name: "Lantern Dumpling Room", hood: "Back Bay", score: 44, visits: 6, kind: "conditional", date: "2026-11-03" },
-    { name: "Copper Oyster Bar", hood: "Seaport", score: 58, visits: 8, kind: "fail", date: "2026-11-18" },
-  ];
+  const CUISINE = /Noodle|Dumpling|Pho|Curry|Taqueria|Sushi|Cannoli|Bagel|Slice|Oyster|Chowder|Tea Room/; // same rule as 10, 11, 13
 
-  /* the city: a right-skewed spread of risk scores (gamma-like), seeded */
-  const rand = LAB.mock.rng(2026);
-  const scores = [];
-  for (let i = 0; i < N - FOCUS.length; i++) {
-    let g = 0;
-    for (let k = 0; k < 3; k++) g -= Math.log(1 - rand());
-    scores.push(Math.max(1, Math.min(97, Math.round(4 + g * 7.4))));
-  }
-  const sortedOthers = scores.slice().sort((a, b) => a - b);
-  const MEDIAN = sortedOthers[Math.floor(sortedOthers.length / 2)];
-  FOCUS.forEach((f) => { if (f.score == null) f.score = MEDIAN; });
-  const DOTS = scores.map((s) => ({ s, jit: (rand() - 0.5) * 0.7 })).concat(FOCUS.map((f, i) => ({ s: f.score, jit: 0, focus: i })));
-  DOTS.sort((a, b) => a.s + a.jit - (b.s + b.jit));
-  DOTS.forEach((d, i) => { d.i = i; if (d.focus != null) FOCUS[d.focus].dot = d; });
+  /* the city = the whole canonical roster (every place once), positioned by its risk score */
+  const ROSTER = LAB.mock.places(360);
+  const N = ROSTER.length;
+  const jitter = LAB.mock.rng(2026);
+  const DOTS = ROSTER.map((p) => ({ p, s: p.risk, x: p.risk + (jitter() - 0.5) * 0.7 })).sort((a, b) => a.x - b.x);
+  const risks = DOTS.map((d) => d.s).sort((a, b) => a - b);
+  const MEDIAN = risks[Math.floor(N / 2)];
 
-  function share(score) {
-    let more = 0, fewer = 0;
-    for (const d of DOTS) { if (d.focus != null && FOCUS[d.focus].score === score && d.s === score) continue; if (d.s > score) more++; else if (d.s < score) fewer++; }
-    const n = DOTS.length - 1;
-    return { more: Math.round((more / n) * 100), fewer: Math.round((fewer / n) * 100) };
-  }
-  FOCUS.forEach((f) => {
-    f.share = share(f.score);
-    f.verdict = f.score < MEDIAN * 0.8 ? "fewer violations than most" : f.score > MEDIAN * 1.2 ? "more violations than most" : "about as many violations as most";
+  /* four kitchens in focus, by rule: the lowest-scoring pass, the place nearest the median, a
+     conditional and a fail near the middle of their bands; neutral names only (no cuisine stands in
+     for a result) */
+  const neutral = DOTS.filter((d) => !CUISINE.test(d.p.name));
+  const order = new Map(ROSTER.map((p, i) => [p.name, i])); // ties go to roster order
+  const picks = [];
+  const fresh = (d) => !picks.some((q) => q.p.name.split(" ")[0] === d.p.name.split(" ")[0]); // four different names
+  const nearest = (result, v) => neutral.filter((d) => d.p.result === result && fresh(d))
+    .sort((a, b) => Math.abs(a.s - v) - Math.abs(b.s - v) || order.get(a.p.name) - order.get(b.p.name))[0];
+  const take = (d) => { if (d) picks.push(d); };
+  take(nearest("pass", 10));       // a low-scoring pass
+  take(nearest("pass", MEDIAN));   // the pass nearest the city median
+  take(nearest("conditional", 48));
+  take(nearest("fail", 78));
+  const FOCUS = picks.map((d) => {
+    let higher = 0, lower = 0;
+    for (const o of DOTS) { if (o === d) continue; if (o.s > d.s) higher++; else if (o.s < d.s) lower++; }
+    const more = Math.round((higher / (N - 1)) * 100), fewer = Math.round((lower / (N - 1)) * 100);
+    const verdict = more >= 60 ? ["a lower risk score", "than"] : fewer >= 60 ? ["a higher risk score", "than"] : ["about the same risk score", "as"];
+    return { d, name: d.p.name, hood: d.p.neighborhood, score: d.s, kind: d.p.result, date: d.p.inspected, more, fewer, chip: verdict[0], joint: verdict[1] };
   });
 
   const CSS = `
@@ -58,14 +58,14 @@
 .fx20-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px 24px;flex-wrap:wrap;margin:0}
 .fx20-top .lab-label:first-child{color:var(--ink)}
 .fx20-say{margin:0;max-width:30ch;font-size:clamp(30px,4.3cqw,66px);text-wrap:balance}
-.fx20-name,.fx20-chip{transition:opacity .2s}
+.fx20-name,.fx20-chip,.fx20-joint{transition:opacity .2s}
 .fx20-chip{padding:0 .14em .02em;margin:0 .02em;border-radius:.14em;background:var(--lime);color:var(--on-lime);-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.fx20.is-swap .fx20-name,.fx20.is-swap .fx20-chip{opacity:0}
+.fx20.is-swap .fx20-name,.fx20.is-swap .fx20-chip,.fx20.is-swap .fx20-joint{opacity:0}
 .fx20-ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
 .fx20-btns{display:flex;flex-wrap:wrap;gap:8px}
 .fx20-btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transition:background-color .3s,color .3s,border-color .3s}
 .fx20-btn:hover{border-color:var(--lime)}
-.fx20-btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-lime)}
+.fx20-btn[aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
 .fx20-latest{display:flex;align-items:center;gap:12px;margin:0}
 .fx20-chart{position:relative;min-height:0}
 .fx20-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -79,11 +79,15 @@
 .fx20-mk-halo{fill:var(--bg);opacity:.88}
 .fx20-mk-ring{fill:none;stroke:var(--ink);stroke-width:2}
 .fx20-mk-dot{fill:var(--lime);stroke:var(--bg);stroke-width:3.5}
+.fx20-hov{fill:none;stroke:var(--ink);stroke-width:1.5;opacity:0;pointer-events:none}
+.fx20-chart.is-hover .fx20-hov{opacity:1}
+.fx20-tip{position:absolute;top:0;left:0;padding:5px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line-strong);font-family:var(--font-mono);font-size:12px;white-space:nowrap;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s}
+.fx20-chart.is-hover .fx20-tip{opacity:1}
 .fx20-medlbl{position:absolute;top:0;left:0;white-space:nowrap;color:var(--ink)}
 .fx20-medlbl b{font-family:var(--font-mono);font-weight:400}
 .fx20-val{position:absolute;top:0;left:0;display:flex;align-items:flex-start;gap:12px;white-space:nowrap;padding-block:4px 6px;background:var(--bg)}
 .fx20-val.is-right{flex-direction:row-reverse;text-align:right}
-.fx20-val b{font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);font-size:clamp(40px,3.6cqw,56px);line-height:.8;color:var(--lime);font-variant-numeric:tabular-nums}
+.fx20-val b{font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);font-size:clamp(40px,3.6cqw,56px);line-height:.8;color:var(--accent-text);font-variant-numeric:tabular-nums}
 .fx20-val .lab-label{display:grid;gap:3px;padding-top:2px}
 .fx20-val .lab-label span:first-child{color:var(--ink)}
 .fx20-key{position:absolute;top:0;right:0;display:grid;gap:6px;margin:0;padding:0;list-style:none;text-align:right}
@@ -100,15 +104,14 @@
   .fx20-say{font-size:8.2cqw;max-width:none}
   .fx20-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   .fx20-btn{padding:6px 12px;font-size:14px;line-height:1.2;text-align:left}
-  .fx20-chart{height:430px}
+  .fx20-chart{height:370px}
   .fx20-key{left:0;right:auto;text-align:left}
   .fx20-key li{justify-content:flex-start}
   .fx20-val b{font-size:40px}
   .fx20.is-pv .fx20-top,.fx20.is-pv .fx20-latest{display:none}
   .fx20.is-pv .fx20-in{gap:12px;padding-top:18px}
-  .fx20.is-pv .fx20-chart{height:300px}
-}
-@container (max-width: 380px){ .fx20-cap span{display:none} }`;
+  .fx20.is-pv .fx20-chart{height:320px}
+}`;
 
   LAB.register({
     id: "20",
@@ -127,29 +130,35 @@
     mount(root, ctx) {
       const reduced = ctx.reducedMotion;
       let cur = 0;
+      // per-mount geometry + lighting (the section and the index preview never share it)
+      const P = DOTS.map(() => ({ cx: 0, cy: 0, on: false }));
+      const idx = new Map(DOTS.map((d, i) => [d, i]));
 
       /* ---- DOM ---- */
-      const nameEl = h("span", { class: "fx20-name" }, FOCUS[0].name);
-      const chipEl = h("mark", { class: "fx20-chip" }, FOCUS[0].verdict);
-      const say = h("p", { class: "fx20-say lab-display" }, nameEl, " had ", chipEl, " Boston kitchens.");
+      const f0 = FOCUS[0];
+      const nameEl = h("span", { class: "fx20-name" }, f0.name);
+      const chipEl = h("mark", { class: "fx20-chip" }, f0.chip);
+      const jointEl = h("span", { class: "fx20-joint" }, f0.joint);
+      const say = h("p", { class: "fx20-say lab-display" }, nameEl, " has ", chipEl, " ", jointEl, " most Boston kitchens.");
       const live = h("p", { class: "sr-only", "aria-live": "polite" });
       const btns = FOCUS.map((f, i) => h("button", { type: "button", class: "fx20-btn", "aria-pressed": i === 0 ? "true" : "false", onclick: () => focus(i, true) }, f.name));
       const latest = h("p", { class: "fx20-latest" }, h("span", { class: "lab-label" }, "Latest inspection"), h("span", { class: "fx20-st" }));
       const svg = h("svg:svg", { "aria-hidden": "true", focusable: "false" });
       const medLbl = h("p", { class: "fx20-medlbl lab-label" }, "City median ", h("b", null, String(MEDIAN)));
-      const valNum = h("b", null, String(FOCUS[0].score));
+      const valNum = h("b", null, String(f0.score));
       const valSub = h("span", null, "");
       const val = h("div", { class: "fx20-val", "aria-hidden": "true" }, valNum, h("span", { class: "lab-label" }, h("span", null, "risk score"), valSub));
       const keyMore = h("b", null, "0%"), keyFewer = h("b", null, "0%");
       const key = h("ul", { class: "fx20-key lab-label", "aria-hidden": "true" },
-        h("li", null, h("i"), h("span", null, keyMore, " had more violations")),
-        h("li", null, h("i"), h("span", null, keyFewer, " had fewer")));
-      const chart = h("div", { class: "fx20-chart" }, svg, medLbl, key, val,
-        h("p", { class: "fx20-cap fx20-cap--l lab-label", "aria-hidden": "true" }, "← fewer", h("span", null, " violations")),
-        h("p", { class: "fx20-cap fx20-cap--r lab-label", "aria-hidden": "true" }, "more", h("span", null, " violations"), " →"));
+        h("li", null, h("i"), h("span", null, keyMore, " score higher")),
+        h("li", null, h("i"), h("span", null, keyFewer, " score lower")));
+      const tip = h("div", { class: "fx20-tip", "aria-hidden": "true" });
+      const chart = h("div", { class: "fx20-chart" }, svg, medLbl, key, val, tip,
+        h("p", { class: "fx20-cap fx20-cap--l lab-label", "aria-hidden": "true" }, "← lower risk"),
+        h("p", { class: "fx20-cap fx20-cap--r lab-label", "aria-hidden": "true" }, "higher risk →"));
       const wrap = h("div", { class: "fx20" + (ctx.mode === "preview" ? " is-pv" : "") }, h("style", null, CSS),
         h("div", { class: "fx20-in" },
-          h("p", { class: "fx20-top" }, h("span", { class: "lab-label" }, "How this kitchen compares"), h("span", { class: "lab-label" }, N + " Boston kitchens · risk score 0–100, lower is better · as of " + LAB.copy.asOf)),
+          h("p", { class: "fx20-top" }, h("span", { class: "lab-label" }, "How this kitchen compares"), h("span", { class: "lab-label" }, N + " Boston kitchens · risk score 0–100, lower is better · as of " + LAB.formatDate(LAB.copy.stats.asOfIso))),
           h("div", null, say, live),
           h("div", { class: "fx20-ctrl" }, h("div", { class: "fx20-btns", role: "group", "aria-label": "Kitchen in focus" }, btns), latest),
           chart));
@@ -157,8 +166,8 @@
 
       /* ---- geometry (rebuilt on resize) ---- */
       let G = null;
-      const dotEls = [];
-      let mkG = null, lead = null;
+      let dotEls = [];
+      let mkG = null, lead = null, hov = null;
       function layout() {
         const W = chart.clientWidth, H = chart.clientHeight;
         if (W < 120 || H < 160 || (G && G.W === W && G.H === H)) return;
@@ -170,26 +179,24 @@
         const pad = narrow ? 14 : 20;
         const x = (s) => pad + ((W - 2 * pad) * s) / 100;
         const hMax = H - topPad - valZone - axisZone;
-        let r = Math.max(2.2, Math.min(7, W / 190)), placed = null, ext = 0;
+        let r = Math.max(2.2, Math.min(7, narrow ? W / 118 : W / 190)), placed = null, ext = 0;
         for (let k = 0; k < 14; k++) {
           ({ placed, ext } = swarm(x, r));
           if (2 * (ext + r) <= hMax || r <= 1.6) break;
           r *= 0.92;
         }
         const swarmH = Math.min(hMax, 2 * (ext + r));
-        const y0 = topPad + swarmH / 2 + (hMax - swarmH) / 2;
+        const y0 = topPad + hMax / 2;
         const base = topPad + hMax + valZone;
-        G = { W, H, x, r, y0, base, topPad, hMax, narrow, placed, valTop: topPad + hMax / 2 + swarmH / 2 + 14 };
+        G = { W, H, x, r, y0, base, topPad, hMax, narrow, valTop: y0 + swarmH / 2 + 14 };
 
-        // build SVG
-        const kids = [];
-        kids.push(h("svg:line", { class: "fx20-med", x1: x(MEDIAN).toFixed(1), x2: x(MEDIAN).toFixed(1), y1: String(topPad - 22), y2: base.toFixed(1) }));
-        dotEls.length = 0;
+        const kids = [h("svg:line", { class: "fx20-med", x1: x(MEDIAN).toFixed(1), x2: x(MEDIAN).toFixed(1), y1: String(topPad - 22), y2: base.toFixed(1) })];
         const dg = h("svg:g", null);
-        DOTS.forEach((d, i) => {
-          const c = h("svg:circle", { class: "fx20-dot", cx: placed[i].x.toFixed(2), cy: (y0 + placed[i].y).toFixed(2), r: r.toFixed(2) });
-          d.cx = placed[i].x; d.cy = y0 + placed[i].y;
-          dotEls.push(c); dg.append(c);
+        dotEls = DOTS.map((d, i) => {
+          P[i].cx = placed[i].x; P[i].cy = y0 + placed[i].y; P[i].on = false; // fresh circles start unlit; setSplit relights from data
+          const c = h("svg:circle", { class: "fx20-dot", cx: P[i].cx.toFixed(2), cy: P[i].cy.toFixed(2), r: r.toFixed(2) });
+          dg.append(c);
+          return c;
         });
         kids.push(dg);
         kids.push(h("svg:line", { class: "fx20-axis", x1: String(pad), x2: String(W - pad), y1: base.toFixed(1), y2: base.toFixed(1) }));
@@ -197,13 +204,14 @@
           kids.push(h("svg:line", { class: "fx20-tick", x1: x(t).toFixed(1), x2: x(t).toFixed(1), y1: base.toFixed(1), y2: (base + 6).toFixed(1) }));
           kids.push(h("svg:text", { class: "fx20-t", x: x(t).toFixed(1), y: (base + 20).toFixed(1) }, String(t)));
         });
+        hov = h("svg:circle", { class: "fx20-hov", r: (r + 3).toFixed(1) });
         lead = h("svg:line", { class: "fx20-lead" });
         const R = narrow ? 10 : 13;
         mkG = h("svg:g", { class: "fx20-mk" },
           h("svg:circle", { class: "fx20-mk-halo", r: String(R + 9) }),
           h("svg:circle", { class: "fx20-mk-ring", r: String(R + 5) }),
           h("svg:circle", { class: "fx20-mk-dot", r: String(R) }));
-        kids.push(lead, mkG);
+        kids.push(hov, lead, mkG);
         svg.setAttribute("viewBox", "0 0 " + W + " " + H);
         svg.replaceChildren(...kids);
         medLbl.style.transform = "translate(" + Math.round(x(MEDIAN) + 8) + "px," + (topPad - 26) + "px)";
@@ -217,7 +225,7 @@
         const placed = [];
         let lo = 0, ext = 0;
         for (const dot of DOTS) {
-          const px = x(dot.s + dot.jit);
+          const px = x(dot.x);
           while (lo < placed.length && px - placed[lo].x > d) lo++;
           const c = [0];
           for (let j = lo; j < placed.length; j++) {
@@ -238,25 +246,25 @@
       }
 
       /* ---- state: marker position, split boundary, label ---- */
-      const S = { x: 0, y: 0, v: FOCUS[0].score, more: FOCUS[0].share.more, fewer: FOCUS[0].share.fewer, lit: 1, mk: 1 };
-      let litUpTo = -1; // dots with index > boundary are "more"
+      const S = { x: 0, y: 0, v: f0.score, more: f0.more, fewer: f0.fewer, lit: 1, mk: 1, moving: false };
+      const focusPos = (f) => P[idx.get(f.d)];
       function setSplit(markerX, litAmount) {
-        // dots to the right of the marker light up; litAmount (0–1) reveals them outward from the marker
+        // kitchens to the right of the marker score higher; litAmount (0–1) reveals them outward from the marker
         const reach = litAmount >= 1 ? Infinity : (G ? G.W * litAmount : 0);
-        for (let i = 0; i < DOTS.length; i++) {
-          const d = DOTS[i];
-          const on = d.cx > markerX + 0.5 && d.cx - markerX <= reach;
-          if (d.on !== on) { d.on = on; dotEls[i].classList.toggle("is-more", on); }
+        for (let i = 0; i < P.length; i++) {
+          const q = P[i];
+          const on = q.cx > markerX + 0.5 && q.cx - markerX <= reach;
+          if (q.on !== on) { q.on = on; dotEls[i].classList.toggle("is-more", on); }
         }
       }
       function paintState() {
         if (!G) return;
-        const f = FOCUS[cur];
-        if (!S.moving) { S.x = f.dot.cx; S.y = f.dot.cy; }
+        if (!S.moving) { const q = focusPos(FOCUS[cur]); S.x = q.cx; S.y = q.cy; }
         mkG.setAttribute("transform", "translate(" + S.x.toFixed(2) + "," + S.y.toFixed(2) + ") scale(" + S.mk.toFixed(3) + ")");
         lead.setAttribute("x1", S.x.toFixed(1)); lead.setAttribute("x2", S.x.toFixed(1));
         lead.setAttribute("y1", (S.y + 18).toFixed(1)); lead.setAttribute("y2", (G.valTop + 4).toFixed(1));
         lead.style.opacity = String(S.mk);
+        if (valNum.textContent !== String(Math.round(S.v))) { valNum.textContent = String(Math.round(S.v)); G.valW = val.offsetWidth; }
         // hangs right of the leader line, or left of it near the right edge; never leaves the chart
         const vw = G.valW || 0;
         const right = S.x + vw > G.W;
@@ -269,7 +277,6 @@
         const left = Math.max(0, Math.min(G.W - vw, right ? S.x - vw + 0.5 : S.x - 0.5));
         val.style.transform = "translate(" + left.toFixed(1) + "px," + G.valTop.toFixed(0) + "px)";
         val.style.opacity = String(S.mk);
-        if (valNum.textContent !== String(Math.round(S.v))) { valNum.textContent = String(Math.round(S.v)); G.valW = val.offsetWidth; }
         keyMore.textContent = Math.round(S.more) + "%";
         keyFewer.textContent = Math.round(S.fewer) + "%";
         setSplit(S.x, S.lit);
@@ -277,13 +284,14 @@
       function setCopy(i) {
         const f = FOCUS[i];
         nameEl.textContent = f.name;
-        chipEl.textContent = f.verdict;
-        valSub.textContent = f.hood + " · " + f.visits + " inspections";
+        chipEl.textContent = f.chip;
+        jointEl.textContent = f.joint;
+        valSub.textContent = f.hood;
         latest.querySelector(".fx20-st").replaceChildren(LAB.status(f.kind, f.date));
-        if (G) G.valW = val.offsetWidth;
         btns.forEach((b, k) => b.setAttribute("aria-pressed", k === i ? "true" : "false"));
-        live.textContent = f.name + ": risk score " + f.score + " from " + f.visits + " inspections. City median " + MEDIAN + ". " +
-          f.name + " had " + f.verdict + " Boston kitchens: " + f.share.more + "% had more violations, " + f.share.fewer + "% had fewer.";
+        live.textContent = f.name + ", " + f.hood + ": risk score " + f.score + " out of 100, lower is better. City median " + MEDIAN + ". " +
+          f.name + " has " + f.chip + " " + f.joint + " most Boston kitchens: " + f.more + "% score higher, " + f.fewer + "% score lower.";
+        if (G) G.valW = val.offsetWidth;
       }
 
       let glide = null;
@@ -294,15 +302,15 @@
         if (glide) glide.kill();
         if (reduced || !G) {
           setCopy(i);
-          Object.assign(S, { v: to.score, more: to.share.more, fewer: to.share.fewer, moving: false });
+          Object.assign(S, { v: to.score, more: to.more, fewer: to.fewer, moving: false });
           paintState();
           return;
         }
         S.moving = true;
-        // sentence: a quick swap while the marker leaves
-        wrap.classList.add("is-swap");
+        wrap.classList.add("is-swap"); // the sentence swaps while the marker leaves
+        const q = focusPos(to);
         glide = ctx.add(() => gsap.timeline({ onUpdate: paintState, onComplete: () => { S.moving = false; paintState(); } })
-          .to(S, { x: to.dot.cx, y: to.dot.cy, v: to.score, more: to.share.more, fewer: to.share.fewer, duration: GLIDE, ease: E_REF }, 0)
+          .to(S, { x: q.cx, y: q.cy, v: to.score, more: to.more, fewer: to.fewer, duration: GLIDE, ease: E_REF }, 0)
           .call(() => { setCopy(i); wrap.classList.remove("is-swap"); }, null, 0.22));
       }
 
@@ -325,12 +333,29 @@
         const g0 = Math.min(...groups);
         const span = (Math.max(...groups) - g0) * GROUP + DOT_IN;
         intro = gsap.timeline({ onUpdate: paintState })
-          .fromTo(dotEls, { opacity: 0, y: (i) => G.y0 - DOTS[i].cy, scale: 0.2, transformOrigin: "50% 50%" },
+          .fromTo(dotEls, { opacity: 0, y: (i) => G.y0 - P[i].cy, scale: 0.2, transformOrigin: "50% 50%" },
             { opacity: 1, y: 0, scale: 1, duration: DOT_IN, ease: E_REF, stagger: (i) => (groups[i] - g0) * GROUP }, 0)
           .fromTo(S, { mk: 0 }, { mk: 1, duration: 0.45, ease: E_REF }, Math.max(0.35, span - 0.5))
           .fromTo(S, { lit: 0 }, { lit: 1, duration: GLIDE, ease: E_REF }, span - 0.1);
         return intro;
       }
+
+      /* ---- hover layer (fine pointers): nearest dot's score; values are also in the text summary ---- */
+      chart.addEventListener("pointermove", (e) => {
+        if (!G || e.pointerType !== "mouse") return;
+        const b = chart.getBoundingClientRect(), k = b.width / G.W;
+        const mx = (e.clientX - b.left) / k, my = (e.clientY - b.top) / k;
+        let best = -1, bd = (G.r + 8) ** 2;
+        for (let i = 0; i < P.length; i++) { const dx = P[i].cx - mx, dy = P[i].cy - my, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = i; } }
+        if (best < 0) { chart.classList.remove("is-hover"); return; }
+        const q = P[best];
+        hov.setAttribute("cx", q.cx.toFixed(1)); hov.setAttribute("cy", q.cy.toFixed(1));
+        tip.textContent = "Risk score " + DOTS[best].s;
+        const tw = tip.offsetWidth;
+        tip.style.transform = "translate(" + Math.min(Math.max(0, q.cx - tw / 2), G.W - tw).toFixed(0) + "px," + Math.max(0, q.cy - G.r - 36).toFixed(0) + "px)";
+        chart.classList.add("is-hover");
+      });
+      chart.addEventListener("pointerleave", () => chart.classList.remove("is-hover"));
 
       setCopy(0);
       const ro = new ResizeObserver(() => { layout(); });
@@ -367,7 +392,12 @@
       io.observe(chart);
 
       return {
-        replay() { played = false; if (cur !== 0) { cur = 0; setCopy(0); S.v = FOCUS[0].score; S.more = FOCUS[0].share.more; S.fewer = FOCUS[0].share.fewer; } resetIntro(); io.observe(chart); },
+        replay() {
+          played = false;
+          if (cur !== 0) { cur = 0; setCopy(0); Object.assign(S, { v: f0.score, more: f0.more, fewer: f0.fewer }); }
+          resetIntro();
+          io.observe(chart);
+        },
         destroy() { io.disconnect(); ro.disconnect(); },
       };
     },

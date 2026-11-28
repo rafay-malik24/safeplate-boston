@@ -1,6 +1,6 @@
 /* 21 Re-rank · after Vitra's Office Chair Finder by Build in Amsterdam (REF-BF8a). One floating lime
    question card over the whole field of nearby kitchens, each a round plate. Every answer (walk time
-   on a range slider, neighborhood, "only places that passed all year", what you're craving) re-ranks
+   on a range slider, neighborhood, "only kitchens that passed their latest inspection", what you're craving) re-ranks
    the field live: ~290 ms after the answer every plate glides to its new slot at once (GSAP Flip,
    1000 ms, cubic-bezier(0.42, 0, 0.21, 1), no stagger), full matches grow large toward the centre
    with their name and dated result, near misses shrink, the rest shrink further toward the edges
@@ -15,41 +15,54 @@
   const E_SCALE = CustomEase.create("fx21-scale", "M0,0 C0.19,1 0.22,1 1,1");   // REF-BF8a scale / colour
   const MOVE = 1.0, SCALE = 0.6, DELAY = 0.29;                                   // s, REF-BF8a
   const IDEA = LAB.copy.ideas[2];
-  const PHOTO = { noodles: ["pho-overhead", "dumplings-pan-fried"], bakery: ["croissants-baking-sheet", "bagels-stacked", "cannoli-orange"], seafood: ["oysters-on-ice", "clam-chowder", "sushi-salmon-pink"], other: ["tacos-beef-cilantro", "pizza-slice-paper", "curry-steel-bowls", "salad-blue-bowl"] };
-  // fictional kitchens: name, food, photo #, neighborhood, walk (min), passed every inspection in the last year, latest result
-  const PLACES = [
-    ["Juniper Noodle House", "noodles", 0, "Back Bay", 4, 1, "pass", "2026-11-12"],
-    ["Harbor Pho", "noodles", 0, "Back Bay", 8, 1, "pass", "2026-10-21"],
-    ["Lantern Dumpling Room", "noodles", 1, "Back Bay", 6, 0, "conditional", "2026-11-03"],
-    ["Ember Pho", "noodles", 0, "Chinatown", 14, 1, "pass", "2026-09-30"],
-    ["Kettle Noodle Bar", "noodles", 1, "South End", 9, 1, "pass", "2026-10-08"],
-    ["Sparrow Dumplings", "noodles", 1, "Chinatown", 18, 0, "conditional", "2026-09-14"],
-    ["Marigold Bakery", "bakery", 0, "South End", 7, 1, "pass", "2026-10-29"],
-    ["Copper Bagel Co.", "bakery", 1, "Back Bay", 3, 1, "pass", "2026-11-05"],
-    ["Saltbox Bakery", "bakery", 0, "Fenway", 16, 1, "pass", "2026-07-19"],
-    ["Clover Cannoli Shop", "bakery", 2, "Back Bay", 11, 0, "conditional", "2026-10-02"],
-    ["Orchard Bakehouse", "bakery", 1, "Fenway", 22, 1, "pass", "2026-06-11"],
-    ["Larkspur Café", "bakery", 0, "South End", 13, 0, "pass", "2026-11-17"],
-    ["Copper Oyster Bar", "seafood", 0, "Back Bay", 9, 0, "fail", "2026-11-18"],
-    ["Wharf Chowder Hall", "seafood", 1, "South End", 19, 1, "pass", "2026-09-09"],
-    ["Tidewater Sushi Counter", "seafood", 2, "Back Bay", 5, 1, "pass", "2026-10-15"],
-    ["Ferry Oyster Bar", "seafood", 0, "Fenway", 24, 0, "conditional", "2026-08-04"],
-    ["Beacon Fish Market", "seafood", 2, "Chinatown", 12, 1, "pass", "2026-10-26"],
-    ["Cobble Chowder Hall", "seafood", 1, "Back Bay", 15, 1, "pass", "2026-09-23"],
-    ["Bramble Taqueria", "other", 0, "South End", 6, 1, "pass", "2026-11-09"],
-    ["Granite Slice", "other", 1, "Back Bay", 2, 0, "conditional", "2026-10-11"],
-    ["Fig & Fennel Curry House", "other", 2, "Chinatown", 10, 1, "pass", "2026-08-30"],
-    ["Orchard Greens", "other", 3, "Back Bay", 7, 1, "pass", "2026-11-01"],
-    ["Beacon Slice", "other", 1, "Fenway", 9, 1, "pass", "2026-10-19"],
-    ["Granite Taqueria", "other", 0, "Fenway", 17, 0, "fail", "2026-07-28"],
-    ["Kettle Curry House", "other", 2, "South End", 21, 1, "pass", "2026-06-24"],
-    ["Sparrow Salad Co.", "other", 3, "Fenway", 4, 1, "pass", "2026-11-14"],
-    ["Ember Grill", "other", 2, "Chinatown", 8, 0, "conditional", "2026-09-02"],
-    ["Saltbox Taqueria", "other", 0, "Chinatown", 20, 1, "pass", "2026-05-30"],
-  ].map((p, i) => ({ i, name: p[0], food: p[1], photo: PHOTO[p[1]][p[2]], hood: p[3], walk: p[4], allPass: !!p[5], kind: p[6], date: p[7] }));
+  /* The field = 28 kitchens from the canonical roster (LAB.mock.places): the seven nearest to "you"
+     (Copley Square) in each of four neighboring neighborhoods. Every fact (neighborhood, result,
+     date) is the roster's; walk time comes from the distance; the food group from the name. */
+  const YOU = [42.3499, -71.0775];
+  const AREAS = ["Back Bay", "South End", "Beacon Hill", "Chinatown"];
+  const PER_AREA = 7;
+  const FOOD_OF = (name) => /Noodle|Pho|Dumpling/.test(name) ? "noodles" : /Bagel|Bakery|Café|Cannoli|Tea Room/.test(name) ? "bakery" : /Oyster|Sushi|Chowder/.test(name) ? "seafood" : "other";
+  // a photo for the kind of kitchen (a few choices where the name allows); the cannoli shot is cropped to
+  // the pastry so it never reads as a flat orange disc
+  const ZOOM = { "cannoli-orange": 2.3 };
+  const PHOTO_OF = { "Noodle House": ["pho-overhead"], Pho: ["pho-overhead"], "Dumpling Room": ["dumplings-pan-fried"], "Bagel Co.": ["bagels-stacked"],
+    Bakery: ["croissants-baking-sheet", "bagels-stacked", "cannoli-orange"], "Café": ["bagels-stacked", "croissants-baking-sheet"], "Cannoli Shop": ["cannoli-orange"],
+    "Tea Room": ["croissants-baking-sheet", "cannoli-orange", "bagels-stacked"], "Oyster Bar": ["oysters-on-ice"], "Sushi Counter": ["sushi-salmon-pink"], "Chowder Hall": ["clam-chowder"],
+    Taqueria: ["tacos-beef-cilantro"], Slice: ["pizza-slice-paper"], "Curry House": ["curry-steel-bowls"], Kitchen: ["salad-blue-bowl", "curry-steel-bowls"],
+    Diner: ["bagels-stacked", "pizza-slice-paper", "salad-blue-bowl"], Grill: ["tacos-beef-cilantro", "curry-steel-bowls"], Market: ["bell-peppers-market", "salad-blue-bowl"] };
+  const walkMin = (p) => {
+    const dy = (p.lat - YOU[0]) * 111320, dx = (p.lng - YOU[1]) * 111320 * Math.cos((YOU[0] * Math.PI) / 180);
+    return Math.max(1, Math.round((Math.hypot(dx, dy) * 1.25) / 80)); // street factor 1.25, 80 m a minute
+  };
+  const PICKED = [];
+  for (const area of AREAS) {
+    LAB.mock.places(360).filter((p) => p.neighborhood === area).map((p) => Object.assign(p, { walk: walkMin(p) }))
+      .sort((a, b) => a.walk - b.walk || a.name.localeCompare(b.name)).slice(0, PER_AREA).forEach((p) => PICKED.push(p));
+  }
+  /* reading order + photo per plate so no dish repeats within 9 places (neither a row of 4 / 8 nor the
+     row above shows it twice): seeded restarts of a greedy pass, keeping the order with fewest repeats */
+  const SRC = PICKED.map((p) => ({ p, choices: PHOTO_OF[Object.keys(PHOTO_OF).find((k) => p.name.endsWith(" " + k))] || ["salad-blue-bowl"] })); // first names can have spaces
+  let ORDERED = null, worst = Infinity;
+  for (let attempt = 0; attempt < 400 && worst > 0; attempt++) {
+    const r = LAB.mock.rng(500 + attempt);
+    const pool = SRC.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    const out = [];
+    let bad = 0;
+    while (pool.length) {
+      const recent = out.slice(-9).map((o) => o.photo);
+      let k = pool.findIndex((c) => c.choices.some((ph) => !recent.includes(ph)));
+      if (k < 0) { k = 0; bad++; }
+      const ch = pool[k].choices.filter((ph) => !recent.includes(ph));
+      out.push({ p: pool[k].p, photo: ch.length ? ch[Math.floor(r() * ch.length)] : pool[k].choices[0] });
+      pool.splice(k, 1);
+    }
+    if (bad < worst) { worst = bad; ORDERED = out; }
+  }
+  const PLACES = ORDERED.map(({ p, photo }, i) => ({ i, name: p.name, food: FOOD_OF(p.name), photo, hood: p.neighborhood, walk: p.walk, pass: p.result === "pass", kind: p.result, date: p.inspected }));
   const N = PLACES.length;
-  const HOODS = ["Back Bay", "South End", "Fenway", "Chinatown", "Anywhere"];
-  const FOODS = [["noodles", "Noodles"], ["bakery", "Bakery"], ["seafood", "Seafood"], ["any", "Anything"]];
+  const HOODS = AREAS.concat("Anywhere");
+  const FOODS = [["noodles", "Noodles"], ["bakery", "Bakery & café"], ["seafood", "Seafood"], ["any", "Anything"]];
   const WALK = { min: 5, max: 25, step: 5, start: 15 };
   const LEVEL_SCALE = { match: 1, near: 0.54, far: 0.34 };
   const STATUS_WORD = { pass: "Pass", conditional: "Conditional", fail: "Fail" };
@@ -129,8 +142,9 @@
       const rand = LAB.mock.rng(821);
       const tiles = PLACES.map((p) => {
         const img = LAB.media.img(p.photo, { alt: "", sizes: "200px" });
-        img.style.transform = "rotate(" + Math.round(rand() * 360) + "deg) scale(1.02)";
-        img.style.objectPosition = Math.round(30 + rand() * 40) + "% " + Math.round(30 + rand() * 40) + "%";
+        const zoom = ZOOM[p.photo] || 1.02, rot = Math.round(rand() * 360), ox = Math.round(30 + rand() * 40), oy = Math.round(30 + rand() * 40);
+        img.style.transform = "rotate(" + rot + "deg) scale(" + zoom + ")";
+        img.style.objectPosition = ZOOM[p.photo] ? "50% 50%" : ox + "% " + oy + "%";
         const sr = h("span", { class: "sr-only" });
         const cap = h("div", { class: "fx21-cap", "aria-hidden": "true" }, // visual label; the sr-only line carries the same facts for every plate
           h("p", { class: "fx21-name" }, p.name),
@@ -155,7 +169,7 @@
       range.setAttribute("aria-labelledby", p0.querySelector("h4").id);
       const panels = [p0,
         panel("Which neighborhood?", h("div", { class: "fx21-chips" }, hoodChips)),
-        panel("Only places that passed all year?", h("div", { class: "fx21-chips" }, passChips)),
+        panel("Only kitchens that passed their latest inspection?", h("div", { class: "fx21-chips" }, passChips)),
         panel("What are you craving?", h("div", { class: "fx21-chips" }, foodChips))];
       const stepNum = h("span", null, "1");
       const prev = h("button", { type: "button", class: "fx21-nav fx21-prev", "aria-label": "Previous question", onclick: () => go(-1) }, LAB.icon("arrow-right"));
@@ -179,7 +193,7 @@
           const a = answers[key], p = t.p;
           if (key === "walk") return p.walk <= a;
           if (key === "hood") return a === "Anywhere" || p.hood === a;
-          if (key === "pass") return a === false || p.allPass;
+          if (key === "pass") return a === false || p.pass;
           if (key === "food") return a === "any" || p.food === a;
           return true;
         };
@@ -321,8 +335,11 @@
           const capY = (G.D * s) / 2 + 10;
           if (anim) {
             gsap.to(t.inner, { scale: s, opacity: fade, duration: SCALE, ease: E_SCALE, delay: DELAY, overwrite: true });
-            // names land with their plate (≈ t95 of the move); captions that leave go at once
-            gsap.to(t.cap, { xPercent: -50, y: capY, autoAlpha: cap ? 1 : 0, duration: cap ? SCALE : 0.2, ease: E_SCALE, delay: cap ? DELAY + MOVE * 0.62 : 0, overwrite: true });
+            // every name leaves at once (no label rides across other plates mid-glide); the new set
+            // fades in as the plates land (≈ t95 of the move)
+            gsap.killTweensOf(t.cap);
+            const ct = gsap.timeline().to(t.cap, { autoAlpha: 0, duration: 0.15, ease: "power1.out" }).set(t.cap, { xPercent: -50, y: capY });
+            if (cap) ct.to(t.cap, { autoAlpha: 1, duration: SCALE, ease: E_SCALE }, DELAY + MOVE * 0.62);
           } else {
             gsap.set(t.inner, { scale: s, opacity: fade, overwrite: true });
             gsap.set(t.cap, { xPercent: -50, y: capY, autoAlpha: cap ? 1 : 0, overwrite: true });
@@ -384,6 +401,12 @@
       apply(false);
 
       const demoWalk = () => { range.value = "10"; walkVal.textContent = "Up to 10 min"; answer("walk", 10); };
+      // preview answers, by rule: 10 min, then the neighborhood with most kitchens that close, Yes, then
+      // the most common food group left (or Anything)
+      const most = (arr) => { const c = {}; arr.forEach((v) => { c[v] = (c[v] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b))[0]; };
+      const near = PLACES.filter((p) => p.walk <= 10);
+      const demoHood = most(near.map((p) => p.hood)) || "Anywhere";
+      const demoFood = most(near.filter((p) => p.hood === demoHood && p.pass && p.food !== "other").map((p) => p.food)) || "any";
 
       if (reduced) return { destroy() { ro.disconnect(); } };
 
@@ -394,9 +417,9 @@
             ctx.add(() => gsap.timeline({ repeat: -1 })
               .call(() => ctx.add(() => { reset(); apply(true); }), null, 0)
               .call(demoWalk, null, 0.7)
-              .call(() => setStep(1, true), null, 2.5).call(() => answer("hood", "Back Bay"), null, 3.0)
+              .call(() => setStep(1, true), null, 2.5).call(() => answer("hood", demoHood), null, 3.0)
               .call(() => setStep(2, true), null, 4.8).call(() => answer("pass", true), null, 5.3)
-              .call(() => setStep(3, true), null, 7.1).call(() => answer("food", "noodles"), null, 7.6)
+              .call(() => setStep(3, true), null, 7.1).call(() => answer("food", demoFood), null, 7.6)
               .to({}, { duration: 2.6 }, 7.6));
           },
           destroy() { ro.disconnect(); if (flip) flip.kill(); },
