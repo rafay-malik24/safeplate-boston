@@ -92,12 +92,12 @@ Sonnet for research/measurement, Opus for building + critique; commit after each
 ### Step 0
 - [x] WIP parked on branch parked-scope-cut; docs/LAB_BRIEF.md (verbatim prompt + project brief + copy deck)
 ### Research
-- [ ] R1 site studies: ~15 measured sites in depth (effects, transitions, how built) in DESIGN_RESEARCH.md; unwritten records (REF-E08, N05, R-E sites)
+- [x] R1 site studies: 15 measured sites in depth (effects, transitions, how built) in DESIGN_RESEARCH.md; new records REF-E08, REF-E16, REF-N05
 - [ ] R2 gap fill: 2–5 new sites for missing techniques (15–20 sites total)
-- [ ] R3 type (5 options) + icons (5 sets), licenses checked
+- [x] R3 type (5 options) + icons (5 sets), licenses checked (research/lab/type-icons.json; Remix rejected, MDI flagged)
 ### Lab (design-lab/)
-- [ ] Shell: index.html, lab.css, lab.js (registry, index previews, picks bar, toggles), qa/shoot.mjs
-- [ ] Typography section · [ ] Icons section
+- [x] Shell: index.html, lab.css, lab.js (registry, index previews, picks bar, toggles), qa/shoot.mjs
+- [x] Typography section · [x] Icons section (from R3)
 - [ ] Heroes (6) · [ ] Scroll sections (5) · [ ] Transitions (4) · [ ] Data/app (6)
 - [ ] Navigation (4) · [ ] Cursor/hover (3) · [ ] Footer (1) · [ ] Gap-fill (2–3)
 - [ ] Full-page QA (desktop + mobile, overlap/overflow, previews, copy-picks); open in Chrome; report and wait
