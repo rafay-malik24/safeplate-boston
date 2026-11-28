@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SafePlate Boston · effects lab</title>
-<meta name="description" content="SafePlate Boston effects lab: numbered effects to pick from, plus type and icon options.">
+<meta name="description" content="SafePlate Boston effects lab: numbered effects to pick from, type and icon options, and the app screens.">
 <meta name="color-scheme" content="dark">
 
 <!-- three.js resolves through this map (static and dynamic imports, also LAB.import("three/addons/…")). -->
@@ -23,6 +23,7 @@
   LAB.three.catch(function () {});
   // Effect files to load (fx/<name>.js). One line per effect; keep sorted. Missing files show as "not built yet".
   window.LAB_FX = [
+    "S1-search", "S2-detail", "S3-following", // app screens (category "screen"): own band after Icons
     "01-noise-fluid", "02-sun-sphere", "03-glass-lens", "04-letter-roll", "05-video-type", "06-lens-grid",
     "07-letter-drop", "08-panel-track", "09-card-stack", "10-zoom-through", "11-scrub-footage",
     "12-curtain", "13-staircase", "14-scribble", "15-slit-reveal",
@@ -120,6 +121,15 @@
     </div>
     <ol class="options__grid options__grid--icons" id="icons-grid"></ol>
   </section>
+
+  <section class="lab-band screens" id="screens" aria-labelledby="screens-title">
+    <div class="band-head">
+      <h2 class="band-title" id="screens-title">App screens</h2>
+      <p class="band-note" id="screens-note"></p>
+    </div>
+  </section>
+  <div class="fx-list screens__list" id="screens-list"></div>
+  <ul class="screens-planned" id="screens-planned" aria-label="Screens not built yet" hidden></ul>
 
   <footer class="lab-foot">
     <p>Data: City of Boston, Analyze Boston. Numbers are mock until Phase 3 (as of Nov 2026). Restaurant names are fictional.</p>

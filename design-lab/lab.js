@@ -388,14 +388,18 @@
   /* ------------------------------------------------------------------ registry */
 
   const defs = new Map();
-  /** LAB.register({ id: "07", slug, name, category, idea, inspiredBy, scroll, frame, height, mount }) */
+  const isScreen = (d) => d.category === "screen";
+  /** LAB.register({ id: "07", slug, name, category, idea, inspiredBy, scroll, frame, height, mount }).
+      App screens: { id: "S1", category: "screen", summary, url, states: [{ id, label }], mount } (README). */
   LAB.register = function (def) {
     try {
       if (!def || typeof def.mount !== "function") throw new Error("register() needs { id, name, mount(root, ctx) }");
-      const id = String(def.id == null ? "" : def.id).padStart(2, "0");
-      if (!/^\d\d$/.test(id)) throw new Error("id must be two digits, got " + def.id);
+      const screen = def.category === "screen";
+      const raw = String(def.id == null ? "" : def.id);
+      const id = screen ? raw.toUpperCase() : raw.padStart(2, "0");
+      if (screen ? !/^S\d$/.test(id) : !/^\d\d$/.test(id)) throw new Error(screen ? "screen id must be S1–S9, got " + def.id : "id must be two digits, got " + def.id);
       if (defs.has(id)) console.warn("[lab] effect " + id + " registered twice; keeping the last one");
-      const d = Object.assign({ slug: "", name: "Effect " + id, category: "", idea: null, inspiredBy: {}, scroll: false, frame: "page", height: null, reducedHeight: 1, webgl: false, previewDuration: 3.2 }, def, { id });
+      const d = Object.assign({ slug: "", name: "Effect " + id, category: "", idea: null, inspiredBy: {}, scroll: false, frame: "page", height: null, reducedHeight: 1, webgl: false, previewDuration: 3.2, states: null, url: "/", summary: "" }, def, { id }, screen ? { frame: "device", scroll: false } : null);
       if (d.frame !== "page" && d.frame !== "device") throw new Error("frame must be 'page' or 'device' (effect " + id + ")");
       defs.set(id, d);
     } catch (e) {
@@ -451,6 +455,9 @@
     const m = { def, root: rootEl, mode, scroller, inst: null, dead: false, ab: new AbortController(), subs: new Set(), scrubAnim: null, gctx: gsap.context(() => {}, rootEl) };
     const ctx = {
       mode, frame: def.frame, reducedMotion: reduced, scroller, scale: (opts && opts.scale) || 1, signal: m.ab.signal,
+      state: (opts && opts.state) || null,                       // screens: the state picked in the section head
+      setUrl: (opts && opts.setUrl) || function () {},          // screens: path shown in the browser bar
+
       get paused() { return paused; },
       onPause(fn) { m.subs.add(fn); return () => m.subs.delete(fn); },
       add(fn) { let out; m.gctx.add(() => { out = fn(); }); return out; },
@@ -567,7 +574,7 @@
   function mountSection(st) {
     if (st.m) return;
     if (st.def.webgl) ensureGLBudget(st);
-    st.m = mountEffect(st.def, st.root, "full", st.scroller, {});
+    st.m = mountEffect(st.def, st.root, "full", st.scroller, st.screen ? { state: st.state, setUrl: st.setUrl } : {});
     const m = st.m;
     m.ready.then(() => { if (!m.dead && glIn(st.root).length) st.usesGL = true; });
   }
@@ -579,6 +586,7 @@
   }
   function replay(st) {
     const m = st.m;
+    if (st.screen) setScreenState(st, st.def.states ? st.def.states[0].id : null, false);
     if (st.def.scroll || st.def.frame === "device") {
       if (st.def.frame === "device") st.scroller.scrollTop = 0;
       else scrollToY(scrollY + st.root.getBoundingClientRect().top);
@@ -675,6 +683,60 @@
     sectionByEl.set(sec, st);
     return sec;
   }
+
+  /* App screens (category "screen", ids S1–S9): a large browser frame at desktop widths and a
+     full-width phone screen below 700 px; same lifecycle, pick + notes as effects, plus an optional
+     state switcher (def.states) for empty / loading states. Never in the effects index. */
+  function setScreenState(st, sid, apply) {
+    st.state = sid;
+    st.sec.querySelectorAll("[data-screen-state]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.screenState === sid)));
+    if (apply === false) return;
+    const inst = st.m && !st.m.dead && st.m.inst;
+    if (inst && typeof inst.state === "function") {
+      try { inst.state(sid); } catch (e) { console.error("[lab] screen " + st.def.id + " state() threw:", e); }
+    } else { unmountSection(st); st.blocked = false; mountSection(st); }
+  }
+  function buildScreen(def) {
+    const id = def.id;
+    const titleId = "e" + id + "-title";
+    const key = "screen:" + id;
+    const root = h("div", { class: "fx-root" });
+    const scroller = h("div", { class: "device__scroll", "data-lenis-prevent": "", tabindex: "0", role: "region", "aria-label": "Screen " + id + ", " + def.name }, root);
+    const path = h("span", { class: "device__path" }, def.url || "/");
+    const back = LAB.icon("arrow-right");
+    back.classList.add("is-back");
+    const stage = h("div", { class: "fx-stage fx-stage--device fx-stage--screen" },
+      h("div", { class: "device device--browser" },
+        h("div", { class: "device__bar", "aria-hidden": "true" },
+          h("span", { class: "device__dots" }, h("span", { class: "device__dot" }), h("span", { class: "device__dot" }), h("span", { class: "device__dot" })),
+          h("span", { class: "device__nav" }, back, LAB.icon("arrow-right"), LAB.icon("replay")),
+          h("span", { class: "device__url" }, h("span", { class: "device__host" }, "safeplate.boston"), path),
+          h("span", { class: "device__end" })),
+        h("div", { class: "device__screen" }, scroller)));
+    const states = def.states && def.states.length ? def.states : null;
+    const st = { def, root, stage, scroller, m: null, near: false, far: false, blocked: false, locked: 0, usesGL: false, screen: true, state: states ? states[0].id : null };
+    st.setUrl = (p) => { path.textContent = p || "/"; };
+    const stateGroup = states ? h("div", { class: "seg", role: "group", "aria-label": "Screen state, " + id },
+      h("span", { class: "lab-label seg__label", "aria-hidden": "true" }, "State"),
+      states.map((s, i) => h("button", { type: "button", class: "seg__btn", "data-screen-state": s.id, "aria-pressed": String(i === 0), onclick: () => setScreenState(st, s.id) }, s.label))) : null;
+    const sec = h("section", { class: "fx fx--screen", id: "e" + id, "aria-labelledby": titleId, "data-frame": "device", "data-fx-id": id, "data-screen": "" },
+      h("header", { class: "fx-head" },
+        h("div", { class: "fx-num", "aria-hidden": "true" }, id),
+        h("div", { class: "fx-text" },
+          h("h2", { class: "fx-title", id: titleId, tabindex: "-1" }, h("span", { class: "sr-only" }, "Screen " + id + " "), def.name),
+          def.summary ? h("p", { class: "fx-meta" }, def.summary) : null,
+          h("div", { class: "fx-tags" }, ideaTag(def), h("span", { class: "tag" }, "app screen"), h("span", { class: "tag" }, "1440 + 390"))),
+        h("div", { class: "fx-actions" }, stateGroup,
+          h("button", { type: "button", class: "btn", onclick: () => replay(st) }, LAB.icon("replay"), "Reset", h("span", { class: "sr-only" }, " screen " + id)))),
+      stage,
+      h("div", { class: "fx-foot" }, pickControl(key, "Pick", "screen " + id + " " + def.name), notesControl(key, "screen " + id + " " + def.name, "What works, what's missing, what to change")));
+    st.sec = sec;
+    sizeRoot(st);
+    sections.push(st);
+    sectionByEl.set(sec, st);
+    return sec;
+  }
+  const SCREENS_PLANNED = [["S4", "Insights"], ["S5", "Chain comparison"], ["S6", "Sign in / create account"]];
 
   /* ------------------------------------------------------------------ index + previews */
 
@@ -974,7 +1036,7 @@
 
   /* ------------------------------------------------------------------ picks */
 
-  let ordered = [];
+  let ordered = [], effectsOrdered = [], screensOrdered = [];
   function setPick(key, on) {
     if (on) store.picks[key] = true; else delete store.picks[key];
     save();
@@ -986,10 +1048,11 @@
     save();
   }
   function updatePicks() {
-    const n = ordered.filter((d) => store.picks["fx:" + d.id]).length;
+    const n = effectsOrdered.filter((d) => store.picks["fx:" + d.id]).length;
+    const sc = screensOrdered.filter((d) => store.picks["screen:" + d.id]).map((d) => d.id).join(", ") || "none";
     const t = TYPES.filter((x) => store.picks["type:" + x.id]).map((x) => x.id).join(", ") || "none";
     const i = ICONSETS.filter((x) => store.picks["icons:" + x.id]).map((x) => x.id).join(", ") || "none";
-    $("#bar-count").replaceChildren(h("strong", null, String(n)), n === 1 ? " effect picked" : " effects picked", h("span", { class: "bar__count-extra" }, " · type " + t + " · icons " + i));
+    $("#bar-count").replaceChildren(h("strong", null, String(n)), n === 1 ? " effect picked" : " effects picked", h("span", { class: "bar__count-extra" }, " · screens " + sc + " · type " + t + " · icons " + i));
     doc.querySelectorAll(".card[data-id]").forEach((c) => c.classList.toggle("is-picked", !!store.picks["fx:" + c.dataset.id]));
   }
   const noteOf = (key) => { const s = (store.notes[key] || "").replace(/\s*\n+\s*/g, " / ").replace(/\s+/g, " ").trim(); return s ? " — " + s : ""; };
@@ -998,15 +1061,19 @@
     const out = ["SafePlate lab picks (" + today + ")"];
     if (activePalette) out.push("Palette viewed: " + activePalette.id + " " + activePalette.name + " · " + activeTheme);
     out.push("");
-    const fx = ordered.filter((d) => store.picks["fx:" + d.id]);
-    out.push("Effects picked (" + fx.length + "):");
-    if (!fx.length) out.push("none");
-    fx.forEach((d) => out.push(d.id + " " + d.name + noteOf("fx:" + d.id)));
-    const notesOnly = ordered.filter((d) => !store.picks["fx:" + d.id] && noteOf("fx:" + d.id));
-    if (notesOnly.length) {
-      out.push("", "Notes on effects not picked:");
-      notesOnly.forEach((d) => out.push(d.id + " " + d.name + noteOf("fx:" + d.id)));
-    }
+    const listed = (title, list, prefix, what) => {
+      const picked = list.filter((d) => store.picks[prefix + d.id]);
+      out.push(title + " (" + picked.length + "):");
+      if (!picked.length) out.push("none");
+      picked.forEach((d) => out.push(d.id + " " + d.name + noteOf(prefix + d.id)));
+      const notesOnly = list.filter((d) => !store.picks[prefix + d.id] && noteOf(prefix + d.id));
+      if (notesOnly.length) {
+        out.push("", "Notes on " + what + " not picked:");
+        notesOnly.forEach((d) => out.push(d.id + " " + d.name + noteOf(prefix + d.id)));
+      }
+    };
+    listed("Effects picked", effectsOrdered, "fx:", "effects");
+    if (screensOrdered.length) { out.push(""); listed("App screens picked", screensOrdered, "screen:", "screens"); }
     const section = (label, list, prefix) => {
       out.push("");
       const picked = list.filter((x) => store.picks[prefix + x.id]);
@@ -1051,7 +1118,9 @@
     lastCopied: "",
     ids: () => ordered.map((d) => d.id),
     missing: () => missing.slice(),
-    defs: () => ordered.map((d) => ({ id: d.id, slug: d.slug, name: d.name, frame: d.frame, scroll: !!d.scroll, webgl: !!d.webgl, category: d.category })),
+    defs: () => ordered.map((d) => ({ id: d.id, slug: d.slug, name: d.name, frame: d.frame, scroll: !!d.scroll, webgl: !!d.webgl, category: d.category, states: d.states ? d.states.map((x) => x.id) : null })),
+    /** App screens: switch the state picked in the section head (e.g. "empty", "loading"). */
+    state(id, sid) { const st = sectionById(id); if (st && st.screen) setScreenState(st, sid); },
     mounted: () => sections.filter((s) => s.m && !s.m.dead).map((s) => s.def.id),
     previewing: () => (pv ? pv.def.id : null),
     liveGL,
@@ -1121,7 +1190,9 @@
   }
 
   function build() {
-    ordered = Array.from(defs.values()).filter((d) => !ONLY.length || ONLY.indexOf(d.id) !== -1).sort((a, b) => a.id.localeCompare(b.id));
+    ordered = Array.from(defs.values()).filter((d) => !ONLY.length || ONLY.indexOf(d.id) !== -1).sort((a, b) => (isScreen(a) - isScreen(b)) || a.id.localeCompare(b.id));
+    effectsOrdered = ordered.filter((d) => !isScreen(d));
+    screensOrdered = ordered.filter(isScreen);
     html.toggleAttribute("data-reduced-motion", reduced);
     setVars(html, typeVars(activeType));
     loadCss(activeType.css);
@@ -1130,21 +1201,34 @@
     if (activePalette) applyPalette(activePalette.id, activeTheme, false);
     buildKept();
 
-    // index: built effects + planned-but-missing files, by number
-    const items = ordered.map((d) => ({ id: d.id, def: d }));
+    // index: built effects + planned-but-missing files, by number (app screens have their own band)
+    const items = effectsOrdered.map((d) => ({ id: d.id, def: d }));
     for (const name of missing) {
       const id = name.slice(0, 2);
+      if (!/^\d\d$/.test(id)) continue;
       if (!defs.has(id)) items.push({ id, name: name.slice(3).replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) });
     }
     items.sort((a, b) => a.id.localeCompare(b.id));
     const grid = $("#index-grid");
     items.forEach((it) => grid.append(buildCard(it)));
-    const notBuilt = items.length - ordered.length;
-    $("#index-note").textContent = ordered.length + (ordered.length === 1 ? " effect" : " effects") + (notBuilt ? " · " + notBuilt + " not built yet" : "") +
+    const notBuilt = items.length - effectsOrdered.length;
+    $("#index-note").textContent = effectsOrdered.length + (effectsOrdered.length === 1 ? " effect" : " effects") + (notBuilt ? " · " + notBuilt + " not built yet" : "") +
       ". Hover a card (tap Preview on touch) to play it; click to jump to its section.";
 
     const list = $("#fx-list");
-    ordered.forEach((d) => list.append(buildSection(d)));
+    effectsOrdered.forEach((d) => list.append(buildSection(d)));
+    const slist = $("#screens-list");
+    if (slist) {
+      screensOrdered.forEach((d) => slist.append(buildScreen(d)));
+      const planned = ONLY.length ? [] : SCREENS_PLANNED.filter((p) => !defs.has(p[0]));
+      $("#screens-note").textContent = (screensOrdered.length ? screensOrdered.length + (screensOrdered.length === 1 ? " screen" : " screens") : "No screens built yet") +
+        ", each the working product at 1440 (browser) and 390 (phone). Links inside a screen jump between screens; State switches empty and loading states.";
+      const pl = $("#screens-planned");
+      if (pl) {
+        planned.forEach((p) => pl.append(h("li", null, h("span", { class: "card__num" }, p[0]), " ", h("span", null, p[1]), h("span", { class: "card__site" }, "Not built yet"))));
+        pl.hidden = !planned.length;
+      }
+    }
     buildType();
     buildIcons();
     applyType(activeType.id, false);
@@ -1178,7 +1262,7 @@
     });
 
     built = true;
-    const hash = /^#e(\d\d)$/.exec(location.hash);
+    const hash = /^#e(\d\d|S\d)$/.exec(location.hash);
     requestAnimationFrame(() => {
       if (hash) jumpTo(hash[1]);
       else if (location.hash && doc.getElementById(location.hash.slice(1))) scrollToY(scrollY + doc.getElementById(location.hash.slice(1)).getBoundingClientRect().top);
@@ -1189,7 +1273,9 @@
 
   const names = (window.LAB_FX || []).filter((n) => !ONLY.length || ONLY.indexOf(n.slice(0, 2)) !== -1);
   if (WITH_FIXTURE) names.push("_fixture");
-  Promise.all(names.map((n) => loadScript("fx/" + n + ".js", true).then((ok) => ({ n, ok })))).then((res) => {
+  // app.js (LAB.app: the app screens' shared chrome + mock state) runs before any fx file (ordered scripts)
+  Promise.all([loadScript("app.js", true)].concat(names.map((n) => loadScript("fx/" + n + ".js", true).then((ok) => ({ n, ok }))))).then((res) => {
+    res = res.slice(1);
     missing = res.filter((r) => !r.ok && r.n !== "_fixture").map((r) => r.n);
     build();
   });

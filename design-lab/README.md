@@ -73,6 +73,16 @@ Globals: `gsap` + ScrollTrigger, SplitText, Flip, Draggable, InertiaPlugin, Cust
 MorphSVGPlugin (registered), `Lenis`, `LAB.h(tag, props, ...kids)`. three 0.187: `const THREE = await
 LAB.three`; addons: `await import("three/addons/…")`. DPR ≤ 1 phone / 1.5 desktop; canvases `aria-hidden`.
 
+## App screens: `fx/S1-search.js` … `S6` (band "App screens" after Icons; never in the index)
+`LAB.register({ id: "S1", category: "screen", name, idea, url: "/search", summary, states: [{ id, label }], mount })`:
+always a device frame (a browser at desktop, the full-width phone screen below 700 px), own scroller, pick +
+notes (`screen:S1` in Copy my picks). `ctx.state` = the state picked in the section head (first = default;
+implement `state(id)` to switch in place, else the lab remounts); `ctx.setUrl("/r/L-1")` writes the browser bar.
+Build on `LAB.app` (app.js): `shell(root, ctx, { active })` = top bar / phone tab bar (nav jumps to `#eS1`…),
+`detail(place)` = the API fields for a roster place (inspections, violations by severity, address, license),
+`followButton`, `open(place)` (+ `href="#eS2"`), shared follows/alerts, `band(score)`. Real labels, LAB.status for
+every result, empty + loading states, 44 px targets, reduced motion instant. QA: `shoot.mjs --ids=S1,S2` (adds a shot per state).
+
 ## QA: `node design-lab/qa/shoot.mjs --ids=07` (`--fixture`, `--posters`, `--widths=1440`)
 Per effect at 1440×900 and 390×844: card idle + preview, section head/start/mid/end, reduced motion
 (`qa/out/<ids|all>/<width>/*.jpg` + `report.json`, or `--out=<dir>`; parallel runs never clash) + a 320 overflow pass. Fails on console errors,

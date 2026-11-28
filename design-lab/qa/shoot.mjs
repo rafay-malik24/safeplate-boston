@@ -1,4 +1,4 @@
-// Lab QA: screenshots + isolation checks for every registered effect (or --ids=07,08).
+// Lab QA: screenshots + isolation checks for every registered effect (or --ids=07,08; app screens: --ids=S1,S2).
 //   node design-lab/qa/shoot.mjs [--ids=07,08] [--fixture] [--posters] [--widths=1440,390] [--no-320] [--headed]
 // Output: design-lab/qa/out/<ids|all>/<width>/… (jpg) + report.json (or --out=<dir>), a compact console summary.
 // Uses playwright + sharp from research/node_modules.
@@ -43,13 +43,15 @@ function pageCheck(id) {
   const out = { overflowX: 0, intersects: [], escapes: [], clipped: [], gl: LAB.qa.liveGL(), error: null, bodyExtras: [] };
   const de = document.documentElement;
   out.overflowX = Math.max(0, de.scrollWidth - de.clientWidth);
-  const secs = [...document.querySelectorAll("#fx-list > .fx")];
-  const i = secs.findIndex((s) => s.dataset.fxId === id);
-  if (i < 0) { out.error = "section missing"; return out; }
+  const own = document.querySelector(`.fx[data-fx-id="${id}"]`);
+  if (!own) { out.error = "section missing"; return out; }
+  const screens = own.parentElement.id === "screens-list"; // app screens live in their own band after Icons
+  const secs = [...own.parentElement.children].filter((c) => c.matches(".fx"));
+  const i = secs.indexOf(own);
   const sec = secs[i];
   const me = sec.getBoundingClientRect();
-  const prevEl = secs[i - 1] || document.querySelector("#index");
-  const nextEl = secs[i + 1] || document.querySelector("#type");
+  const prevEl = secs[i - 1] || document.querySelector(screens ? "#screens" : "#index");
+  const nextEl = secs[i + 1] || (screens ? [...document.querySelectorAll("#screens-planned:not([hidden]), .lab-foot")][0] : document.querySelector("#type"));
   const prev = prevEl.getBoundingClientRect(), next = nextEl.getBoundingClientRect();
   if (prev.bottom > me.top + 1) out.intersects.push(`overlaps previous (${prevEl.id}) by ${Math.round(prev.bottom - me.top)}px`);
   if (me.bottom > next.top + 1) out.intersects.push(`overlaps next (${nextEl.id}) by ${Math.round(me.bottom - next.top)}px`);
@@ -169,8 +171,8 @@ async function runWidth(browser, w, defs) {
   if (pageOverflow > 0) pageProblems.push(`${w}: page overflows horizontally by ${pageOverflow}px at load`);
   await shot(page, w, "_top");
 
-  // index cards: idle + live preview
-  for (const d of defs) {
+  // index cards: idle + live preview (app screens have no card)
+  for (const d of defs.filter((x) => x.category !== "screen")) {
     state.current = d.id;
     const card = page.locator(`.card[data-id="${d.id}"]`);
     await page.evaluate((id) => { const el = document.querySelector(`.card[data-id="${id}"]`); LAB.qa.scrollTo(scrollY + el.getBoundingClientRect().top - innerHeight / 2 + el.offsetHeight / 2); }, d.id);
@@ -219,6 +221,16 @@ async function runWidth(browser, w, defs) {
     absorb(d.id, "reduced", await page.evaluate(pageCheck, d.id), w);
     await page.evaluate(() => LAB.qa.setReduced(false));
     await wait(200);
+    // app screens: every extra state (empty, loading, …) at the top of the screen, then back to the first
+    for (const s of (d.states || []).slice(1)) {
+      await page.evaluate((id) => LAB.qa.jump(id, "start"), d.id);
+      await waitReady(page, d.id);
+      await page.evaluate(([id, sid]) => LAB.qa.state(id, sid), [d.id, s]);
+      await wait(900);
+      await shot(page, w, `${d.id}-state-${s}`, d.id);
+      absorb(d.id, "state " + s, await page.evaluate(pageCheck, d.id), w);
+    }
+    if (d.states) await page.evaluate(([id, sid]) => LAB.qa.state(id, sid), [d.id, d.states[0]]);
   }
   state.current = "page";
 
@@ -234,7 +246,8 @@ async function runWidth(browser, w, defs) {
   // copy my picks (desktop only)
   if (w === 1440 && defs.length) {
     const d = defs[0];
-    await page.evaluate(([id]) => { LAB.qa.setPick("fx:" + id, true); LAB.qa.setNote("fx:" + id, "slower, keep the bar"); LAB.qa.setPick("type:T2", true); }, [d.id]);
+    const key = (d.category === "screen" ? "screen:" : "fx:") + d.id;
+    await page.evaluate(([k]) => { LAB.qa.setPick(k, true); LAB.qa.setNote(k, "slower, keep the bar"); LAB.qa.setPick("type:T2", true); }, [key]);
     await page.evaluate(() => LAB.qa.scrollTo(0));
     await page.click("#bar-copy");
     await wait(400);
@@ -311,7 +324,7 @@ async function posters(browser, defs) {
   const dir = join(lab, "posters");
   mkdirSync(dir, { recursive: true });
   const { context, page, state } = await openPage(browser, 1440);
-  for (const d of defs) {
+  for (const d of defs.filter((x) => x.category !== "screen")) {
     state.current = d.id;
     await page.evaluate(([id, s]) => LAB.qa.jump(id, s ? 0.55 : "start"), [d.id, d.scroll]);
     await waitReady(page, d.id);
