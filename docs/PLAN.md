@@ -4,8 +4,8 @@ Read this first in every session. Each phase ends with a ≤10-line summary, upd
 its decision records (docs/decisions/), and a git commit. Rafay runs /clear between phases.
 
 ## Resume notes (update as you go)
-- Current phase: **1B (effects library + composer) in progress**. Do NOT start Phase 2 until Rafay
-  pastes a build line from /fx/composer.
+- Current phase: **1C (one-page HTML effects lab) in progress**; brief docs/LAB_BRIEF.md, plan in Phase 1C
+  below. Stop when the lab is ready and wait for Rafay's picks. Do NOT start Phase 2.
 - FX lab: `npm run dev` then http://localhost:5173/fx (library) and http://localhost:5173/fx/composer.
   Tests: `npm run test:a11y` (axe + reduced motion + overflow per component; `FX_IDS=H01` filters),
   `npm run test:contrast -w @safeplate/frontend`.
@@ -41,7 +41,7 @@ its decision records (docs/decisions/), and a git commit. Rafay runs /clear betw
 - [x] docs/THIRD_PARTY_LICENSES.md generated; npm audit --omit=dev clean
 - [x] Commit; dev server running; reply with URL, palettes, top-3 techniques, "Waiting for your picks."
 
-## Phase 1B: effects library + landing composer  ← current
+## Phase 1B: effects library + landing composer (superseded 2026-11-27 by Phase 1C, except E01, F1a, F1b, E14)
 Rule changes logged in DECISIONS.md (GSAP/Three/Lenis/photography/Fontshare/perf 80). Each component:
 built from its Effects catalog entry, traced and compared with the reference (≤ ~10 %), ≥ 2 revision
 passes incl. the anti-generic critique, axe + reduced-motion checks, committed.
@@ -60,6 +60,8 @@ passes incl. the anti-generic critique, axe + reduced-motion checks, committed.
 - [x] Status sticker system (scripts/status-colors.ts; contrast gate 28/28)
 ### Type (6 pairings)
 - [x] 1 Public Record · [x] 2 City Signal · [x] 3 Kinetic Gothic · [x] 4 Swiss Grail · [x] 5 Sharp Plate · [x] 6 Long Read (fonts load; specimens at /fx/type/:id)
+**Lab redirect 2026-11-27:** Rafay keeps E01, F1a, F1b, E14 (D1 palette); every other unchecked item below is
+superseded by the Phase 1C lab (WIP parked on branch `parked-scope-cut`; earlier work on `parked-phase1b`).
 **Scope cut 2026-11-27** (docs/PHASE_1B_BRIEF.md "Scope cut"): 23 components, full quality loop each.
 Parked items keep their partial work + research on branch `parked-phase1b`; they are not done.
 ### Heroes
@@ -82,6 +84,25 @@ Parked items keep their partial work + research on branch `parked-phase1b`; they
 - [ ] DDR-001..005 Superseded (DDR-003 except T05); DDR-009..012, ADR-012, ADR-013
 - [ ] THIRD_PARTY_LICENSES (GSAP exception, fonts table), licenses script; typecheck, build, tests; commit
 - [ ] Reply (scope-cut format): composer URL, one line per component (signature move, reference, match), 3 build lines; then STOP
+
+## Phase 1C: one-page effects lab → picks → final site  ← current
+Brief: docs/LAB_BRIEF.md. Plan: research → design-lab/index.html (~30 numbered effects, preview index, type +
+icon options, pick + notes + "Copy my picks") → Rafay picks → React build. Run rules: ≤ 3 agents at once;
+Sonnet for research/measurement, Opus for building + critique; commit after each batch.
+### Step 0
+- [x] WIP parked on branch parked-scope-cut; docs/LAB_BRIEF.md (verbatim prompt + project brief + copy deck)
+### Research
+- [ ] R1 site studies: ~15 measured sites in depth (effects, transitions, how built) in DESIGN_RESEARCH.md; unwritten records (REF-E08, N05, R-E sites)
+- [ ] R2 gap fill: 2–5 new sites for missing techniques (15–20 sites total)
+- [ ] R3 type (5 options) + icons (5 sets), licenses checked
+### Lab (design-lab/)
+- [ ] Shell: index.html, lab.css, lab.js (registry, index previews, picks bar, toggles), qa/shoot.mjs
+- [ ] Typography section · [ ] Icons section
+- [ ] Heroes (6) · [ ] Scroll sections (5) · [ ] Transitions (4) · [ ] Data/app (6)
+- [ ] Navigation (4) · [ ] Cursor/hover (3) · [ ] Footer (1) · [ ] Gap-fill (2–3)
+- [ ] Full-page QA (desktop + mobile, overlap/overflow, previews, copy-picks); open in Chrome; report and wait
+### After picks (when Rafay says)
+- [ ] Final site in the React app with the picks + E01/F1a/F1b/E14, chosen type + icons; trace loop on picks; WCAG; commit
 
 ## Phase 2: apply picks
 - [ ] Record the build line in DECISIONS.md; DDR-006..012 → Accepted (reasons, tweaks)

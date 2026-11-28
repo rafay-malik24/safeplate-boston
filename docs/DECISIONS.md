@@ -107,3 +107,12 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   target-size, WCAG 2.5.8) once they were named; the card list is the map's keyboard/screen-reader
   equivalent with the same onPick. Also fixed: pins were never labeled because Leaflet defers onAdd until
   the map has a view. Lab tabs got an sr-only h2 (heading-order); F3a's table scroller has its own name.
+- 2026-11-27 · **Lab redirect (Phase 1C)** (Rafay): keep E01 gauge preloader, F1a + F1b nearby map screens
+  and the E14 wheel in D1 Night Market; type and icons to be redone; all other /fx components rejected.
+  New flow: deeper research (15–20 sites, how each is built) → one HTML page `design-lab/index.html`
+  (~30 numbered effects, preview index, 5 type + 5 icon options, pick + notes + "Copy my picks") → picks →
+  final site in the React app. Lab effects use measured timings + visual QA; the trace/compare loop runs
+  on picks only. Scope-cut WIP parked on branch `parked-scope-cut` (c1273cc). Brief: docs/LAB_BRIEF.md.
+- 2026-11-27 · The lab is plain HTML + classic scripts (one file per effect registering into `window.LAB`)
+  so it opens from file:// in Chrome (Chrome blocks ES-module imports from file://); three.js loads as a
+  module from a pinned CDN URL via an importmap. Libraries pinned from CDN; never shipped by Vite.
