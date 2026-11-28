@@ -143,12 +143,20 @@
   const FIRST = ["Bramble", "Harbor", "Copper", "Juniper", "Lantern", "Saltbox", "Tidewater", "Fig & Fennel", "Granite", "Cobble", "Marigold", "Wharf", "Sparrow", "Kettle", "Ember", "Clover", "Beacon", "Orchard", "Ferry", "Larkspur"];
   const SECOND = ["Kitchen", "Noodle House", "Bagel Co.", "Taqueria", "Oyster Bar", "Dumpling Room", "Bakery", "Pho", "Slice", "Curry House", "Diner", "Café", "Sushi Counter", "Cannoli Shop", "Chowder Hall", "Grill", "Market", "Tea Room"];
   const CENTERS = [[42.3505, -71.0763], [42.3601, -71.0589], [42.3647, -71.0542], [42.3398, -71.0892], [42.3519, -71.0552], [42.3736, -71.0395], [42.3076, -71.1144], [42.3188, -71.0846], [42.3324, -71.0465], [42.3496, -71.1324], [42.3584, -71.0598], [42.3601, -71.0705]];
-  /** Same seeded generator as frontend/src/fx/kit/mock.ts: fictional places, ≈ 70 % pass / 20 % conditional / 10 % fail. */
-  function places(n, seed) {
-    n = n == null ? 120 : n;
-    const r = rng(seed == null ? 7 : seed);
-    const out = [];
-    for (let i = 0; i < n; i++) {
+  /**
+   * One canonical roster of fictional places (every FIRST × SECOND name once, ≈ 70 % pass / 20 %
+   * conditional / 10 % fail): a name always has the same neighborhood, result, date and position in
+   * every effect. places(n, seed) picks n distinct places from it (seed 7 = roster order); n above the
+   * roster size repeats places (same facts) for dot clouds only.
+   */
+  let roster = null;
+  function canon() {
+    if (roster) return roster;
+    const r = rng(7);
+    const names = [];
+    for (const a of FIRST) for (const b of SECOND) names.push(a + " " + b);
+    for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = names[i]; names[i] = names[j]; names[j] = t; }
+    roster = names.map((name) => {
       const c = CENTERS[Math.floor(r() * CENTERS.length)];
       const u = r(), v = r();
       const rad = Math.sqrt(-2 * Math.log(u + 1e-9)) * 0.006;
@@ -160,14 +168,26 @@
       const day = 1 + Math.floor(r() * 300);
       const inspected = new Date(Date.UTC(2026, 0, 1) + day * 86400000).toISOString().slice(0, 10);
       const violations = result === "pass" ? Math.floor(r() * 3) : result === "conditional" ? 2 + Math.floor(r() * 4) : 4 + Math.floor(r() * 6);
-      out.push({
+      return {
         id: "L-" + (100000 + Math.floor(r() * 899999)),
-        name: FIRST[Math.floor(r() * FIRST.length)] + " " + SECOND[Math.floor(r() * SECOND.length)],
+        name,
         neighborhood: LAB.copy.neighborhoods[Math.floor(r() * LAB.copy.neighborhoods.length)],
         lat: +lat.toFixed(5), lng: +lng.toFixed(5), result, risk, inspected, violations,
         critical: result === "fail" ? 1 + Math.floor(r() * 3) : result === "conditional" ? Math.floor(r() * 2) : 0,
-      });
+      };
+    });
+    return roster;
+  }
+  function places(n, seed) {
+    n = n == null ? 120 : n;
+    const all = canon();
+    const order = all.map((_, i) => i);
+    if (seed != null && seed !== 7) {
+      const r = rng(seed);
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
     }
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ ...all[order[i % all.length]] });
     return out;
   }
   LAB.mock = { rng, places };

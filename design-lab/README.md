@@ -61,7 +61,7 @@ CSS variables only: `--bg --surface --surface-2 --ink --lime --on-lime --muted -
 (applies the switcher's weight/tracking/leading/case/stretch), `lab-label`, `lab-mono`.
 Icons: only `LAB.icon("bell", { size, label })` (concepts: `LAB.iconConcepts`). Status: only `LAB.status("pass"
 | "conditional" | "fail", "2026-11-12", { size: "sm" | "lg" })`: icon + label + date; status colours nowhere else.
-Copy: `LAB.copy` (ideas, stats, asOf, neighborhoods, steps, credit), `LAB.mock.places(n, seed)`, `LAB.formatDate`.
+Copy: `LAB.copy` (ideas, stats, asOf, neighborhoods, steps, credit), `LAB.mock.places(n, seed)` (one canonical roster: a name always has the same facts in every effect; use it for every restaurant name), `LAB.formatDate`.
 
 ## Media and libraries
 `LAB.media[id]` = `{ kind, src, srcset, alt, w, h, group, tags, dominant, lqip }` (video: mp4 `src`,
