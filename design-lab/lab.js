@@ -142,7 +142,8 @@
   }
   const FIRST = ["Bramble", "Harbor", "Copper", "Juniper", "Lantern", "Saltbox", "Tidewater", "Fig & Fennel", "Granite", "Cobble", "Marigold", "Wharf", "Sparrow", "Kettle", "Ember", "Clover", "Beacon", "Orchard", "Ferry", "Larkspur"];
   const SECOND = ["Kitchen", "Noodle House", "Bagel Co.", "Taqueria", "Oyster Bar", "Dumpling Room", "Bakery", "Pho", "Slice", "Curry House", "Diner", "Café", "Sushi Counter", "Cannoli Shop", "Chowder Hall", "Grill", "Market", "Tea Room"];
-  const CENTERS = [[42.3505, -71.0763], [42.3601, -71.0589], [42.3647, -71.0542], [42.3398, -71.0892], [42.3519, -71.0552], [42.3736, -71.0395], [42.3076, -71.1144], [42.3188, -71.0846], [42.3324, -71.0465], [42.3496, -71.1324], [42.3584, -71.0598], [42.3601, -71.0705]];
+  /** Cluster centres with the neighborhood they sit in (a place's label always matches its position). */
+  const CENTERS = [[42.3505, -71.0763, "Back Bay"], [42.3601, -71.0589, "Downtown"], [42.3647, -71.0542, "North End"], [42.3398, -71.0892, "Fenway"], [42.3519, -71.0552, "Seaport"], [42.3736, -71.0395, "East Boston"], [42.3076, -71.1144, "Jamaica Plain"], [42.3188, -71.0846, "Roxbury"], [42.3324, -71.0465, "South Boston"], [42.3496, -71.1324, "Allston"], [42.3584, -71.0598, "Downtown"], [42.3601, -71.0705, "Beacon Hill"], [42.3410, -71.0770, "South End"], [42.3506, -71.0621, "Chinatown"], [42.3782, -71.0602, "Charlestown"], [42.3016, -71.0676, "Dorchester"], [42.3464, -71.1627, "Brighton"], [42.3296, -71.1062, "Mission Hill"]];
   /**
    * One canonical roster of fictional places (every FIRST × SECOND name once, ≈ 70 % pass / 20 %
    * conditional / 10 % fail): a name always has the same neighborhood, result, date and position in
@@ -159,7 +160,7 @@
     roster = names.map((name) => {
       const c = CENTERS[Math.floor(r() * CENTERS.length)];
       const u = r(), v = r();
-      const rad = Math.sqrt(-2 * Math.log(u + 1e-9)) * 0.006;
+      const rad = Math.min(Math.sqrt(-2 * Math.log(u + 1e-9)), 2) * 0.004; // stays within its neighborhood
       const lat = c[0] + rad * Math.cos(2 * Math.PI * v);
       const lng = c[1] + rad * 1.35 * Math.sin(2 * Math.PI * v);
       const roll = r();
@@ -171,7 +172,7 @@
       return {
         id: "L-" + (100000 + Math.floor(r() * 899999)),
         name,
-        neighborhood: LAB.copy.neighborhoods[Math.floor(r() * LAB.copy.neighborhoods.length)],
+        neighborhood: c[2],
         lat: +lat.toFixed(5), lng: +lng.toFixed(5), result, risk, inspected, violations,
         critical: result === "fail" ? 1 + Math.floor(r() * 3) : result === "conditional" ? Math.floor(r() * 2) : 0,
       };
