@@ -15,13 +15,15 @@ export const meta: FxMeta = {
     effect: "Display headline with photos set inline between the words: in-view pop (rise + scale + untwist to a resting tilt) and per-photo 3D pointer lean",
     measured:
       "Trace REF-K2 reveal-lean-desktop (59 fps) + WAAPI log: reveal 800 ms cubic-bezier(0.22, 1, 0.36, 1) (t50 ≈ 116 ms, t95 ≈ 383–400 ms), opacity 0→1, translateY 40→0 px, scale 0.8→1, rotate ∓3° → resting tilt (+6.42°, +2.11°), " +
-      "delays 0/100 ms by slot; exit 250 ms same curve when the slot leaves (t95 ≈ 133 ms); trigger at ≈15 % of the slot's transformed box visible (both directions). " +
-      "Lean: rotateX(−ny·12°) rotateY(nx·12°) inside perspective 847 px, exponential follow ≈ 0.1/frame (τ ≈ 160 ms). Photos 0.85 em tall (square, and 1.5:1 wide), 8 px gap; headline fitted to ≈ 87 % of the width.",
+      "delay +100 ms per slot index; exit 250 ms same curve, no delay (t95 ≈ 133 ms); shown once ≈ 15 % of the hidden (transformed) photo box is on screen, hidden below ≈ 15 % of the resting box, both directions. " +
+      "Lean: rotateX(−ny·12°) rotateY(nx·12°) inside perspective 847 px (25 px from the top-left corner → +9.3° / −9.3°), exponential follow τ ≈ 160 ms. " +
+      "Photos 0.85 em = the line box (≈ 1.2× cap height), 1.5:1 wide slot, 8 px gap; headline fitted to ≈ 87 % of the width. Phones (REF-K1 scroll-mobile, same component): same timing; photo ≈ 1.1 line boxes (64 px on 68 px type).",
   },
   libs: ["GSAP", "CustomEase"],
-  perf: "DOM + transforms only. Two photos (480–960 w AVIF/WebP); one IntersectionObserver; the lean runs on gsap.ticker only while a photo is settling and sleeps otherwise.",
-  mobile: "Same four rows fitted to 90 % of the phone width (as the reference at 390 px), same in-view reveal timing; no lean (touch). No sideways scroll at 320 px: the headline is fitted to the container.",
-  reducedMotion: "Photos sit in their final place and tilt from the first frame: no rise, scale, untwist, exit or lean.",
+  perf: "DOM + transforms only. Two photos (AVIF/WebP, sized by `sizes`); one passive scroll listener reading two rects; the lean runs on gsap.ticker only while a photo is settling and sleeps otherwise.",
+  mobile:
+    "Same four rows fitted to 90 % of the phone width, photos a touch larger than on desktop (≈ 1.33× cap height, up to 1.1 line boxes, as the reference at 390 px), same reveal and exit timing; no lean (touch). The headline centres in the screen and the search strip sits at the bottom in thumb reach. No sideways scroll at 320 px.",
+  reducedMotion: "Photos sit in their final place and tilt from the first frame: no rise, scale, untwist, exit or lean. Layout identical.",
   slots: ["hero", "section"],
-  hint: "Scroll it into view, then move the cursor over a photo",
+  hint: "Scroll it out and back, then move the cursor over a photo",
 };

@@ -27,10 +27,12 @@ export const settleSeconds = (slots: number) => Math.max(0.33, 0.41 * Math.pow(M
 
 /**
  * Flick law (ours, matched to the measured outcomes because the reference's law could not be isolated):
- * nothing extra below 0.7 px/ms (every reference drag below that advanced exactly one item); above it,
- * 2.4 slots per px/ms, so a 1.2–2 px/ms flick lands +2…+3 items like the reference's flicks. Cap 6.
+ * nothing extra below 0.8 px/ms (every reference drag released slower than that advanced exactly one
+ * item); above it, 2.4 slots per px/ms, so a 1.2–2 px/ms flick lands +2…+3 items like the reference's
+ * flicks. Capped at 2.9 extra slots: the hardest reference throw (a 400 px drag + flick, ≈1 slot of
+ * drag) landed 4 items away, never more.
  */
-export const flickSlots = (pxPerMs: number) => Math.min(6, Math.max(0, Math.abs(pxPerMs) - 0.7) * 2.4);
+export const flickSlots = (pxPerMs: number) => Math.min(2.9, Math.max(0, Math.abs(pxPerMs) - 0.8) * 2.4);
 
 /** Curtain (story open), measured on the showcase frames and both traces. */
 export const CURTAIN = {

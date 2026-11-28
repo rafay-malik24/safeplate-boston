@@ -7,14 +7,17 @@
  *   (bottom cards upside down). Desktop R = clamp(290px, 190.6px + 12.94vw, 408px) (377 px @1440);
  *   phone R = 0.5 vw (195 px @390). Card clamps in the reference are proportional to R (0.414 R).
  * - Idle spin 2.0 deg/s (0.035 rad/s) clockwise, starting ~1.1 s after navigation and easing in
- *   (exponential, tau ~1.5 s fits the load trace). A hovered card slows the ring to 0.35x (tau 0.6 s);
- *   speed recovers in ~1.5 s (tau 0.5 s). Scroll adds ~92 deg per vh (0.102 deg/px @900, 0.110 @844).
- * - Cursor lean: the ring plane turns toward the pointer, rotateY = nx*3 deg, rotateX = -ny*2 deg
- *   (n = pointer offset from the viewport centre / half viewport), exponential follow tau ~175 ms,
- *   perspective 1121 px (700 px on phones, where there is no lean).
+ *   (exponential, tau ~1.5 s fits the load trace). A hovered card slows the ring to 0.35x (tau 0.7 s);
+ *   speed recovers with tau 0.3 s (two-state ODE fit to the load trace's hover section, Measure 2). Scroll adds ~92 deg per vh (0.102 deg/px @900, 0.110 @844).
+ * - Cursor lean: the ring reads a smoothed pointer that chases the real one at no more than 340 px/s;
+ *   the ring plane turns toward it, rotateY = nx*3 deg, rotateX = -ny*2 deg (n = offset from the
+ *   viewport centre / half viewport), exponential follow tau 160 ms, perspective 1121 px (700 px on
+ *   phones, where there is no lean). Fit to the load trace: RMSE 0.076 deg (a plain exponential on the
+ *   raw pointer: 0.89 deg). Hover is hit-tested on the same smoothed pointer (lift windows match the
+ *   trace within ~0.1 s; on the raw pointer they are 0.5-1.5 s early).
  * - Hover lift: card moves 24 px outward (0.0637 R) and scales 1.1, exponential tau ~90 ms (t95 270 ms).
  * - Scroll: the ring follows the page (centre = c0 - scroll); one progress m = smoothstep over
- *   150 -> 715 px @900 (40 -> 610 px @844) blends the centre to a dock 89 px below the viewport bottom
+ *   150 -> 715 px @900 (35 -> 605 px @844, least-squares fit to the phone trace) blends the centre to a dock 89 px below the viewport bottom
  *   and the radius to the dock radius (178 px desktop, 150 px phone). The fade band opacity is linear
  *   in scroll over the same stretch.
  */
@@ -34,11 +37,18 @@ export const SPIN_PER_VH = 92;
 export const SPIN_START = 1100;
 export const HOVER_SPEED = 0.35;
 export const RAMP_TAU = 1.5;
-export const SLOW_TAU = 0.6;
-export const RECOVER_TAU = 0.5;
+export const SLOW_TAU = 0.7;
+export const RECOVER_TAU = 0.3;
 export const LEAN_Y = 3;
 export const LEAN_X = 2;
-export const LEAN_TAU = 0.175;
+export const LEAN_TAU = 0.16;
+/** Speed cap (px/s) of the smoothed pointer that drives lean and hover. */
+export const LEAN_VMAX = 340;
+/**
+ * Card shadows fade out near the 12/6 o'clock axis (angular distance in deg, smoothstep), where a card
+ * changes ring copy: no shadow crosses between the copies there, so the hand-off is invisible.
+ */
+export const SHADOW_FADE: readonly [number, number] = [16, 42];
 export const DOCK_BELOW = 89;
 
 export interface Layout {
@@ -59,7 +69,7 @@ export interface Layout {
 export function layoutFor(vw: number, vh: number): Layout {
   const mobile = vw < 768;
   return mobile
-    ? { mobile, r0: 0.5 * vw, cy: 339.18 / 844, rd: Math.min(0.198 * vh, 0.385 * vw), dock: [40 / 844, 610 / 844], band: [33 / 844, 615 / 844], perspective: 700 }
+    ? { mobile, r0: 0.5 * vw, cy: 339.18 / 844, rd: Math.min(0.198 * vh, 0.385 * vw), dock: [35 / 844, 605 / 844], band: [33 / 844, 615 / 844], perspective: 700 }
     : { mobile, r0: clamp(190.6 + 0.1294 * vw, 290, 408), cy: 471.42 / 900, rd: Math.min(0.198 * vh, 0.385 * vw), dock: [150 / 900, 715 / 900], band: [173 / 900, 716 / 900], perspective: 1121 };
 }
 
@@ -111,10 +121,14 @@ function keystone(): string {
 
 export const KEYSTONE = keystone();
 
-/** Cards clockwise from 12 o'clock. Tiles sit where the reference's illustrated tiles sit (3, 6, 9 o'clock). */
+/**
+ * Cards clockwise from 12 o'clock. Tiles sit where the reference's illustrated tiles sit (3, 6, 9 o'clock).
+ * No tile is ever filled with the wordmark's ink: the ring passes in front of and behind the letters, and
+ * an ink tile would melt into them (tones are resolved in index.tsx; duotone accents equal the ink).
+ */
 export type Card =
   | { kind: "photo"; id: string }
-  | { kind: "tile"; tone: "accent" | "primary" | "ground"; icon: "clipboard" | "soup" | "thermometer" };
+  | { kind: "tile"; tone: "accent" | "mid" | "ground"; icon: "clipboard" | "soup" | "thermometer" };
 
 export const CARDS: Card[] = [
   { kind: "photo", id: "pho-overhead" },
@@ -125,11 +139,11 @@ export const CARDS: Card[] = [
   { kind: "photo", id: "sushi-salmon-pink" },
   { kind: "photo", id: "thermometer-in-pot" },
   { kind: "photo", id: "croissants-baking-sheet" },
-  { kind: "tile", tone: "primary", icon: "soup" },
+  { kind: "tile", tone: "accent", icon: "soup" },
   { kind: "photo", id: "tacos-beef-cilantro" },
   { kind: "photo", id: "lemons-on-linen" },
   { kind: "photo", id: "bell-peppers-market" },
-  { kind: "tile", tone: "accent", icon: "clipboard" },
+  { kind: "tile", tone: "mid", icon: "clipboard" },
   { kind: "photo", id: "oysters-on-ice" },
   { kind: "photo", id: "cannoli-orange" },
   { kind: "photo", id: "clam-chowder" },
