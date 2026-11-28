@@ -286,6 +286,10 @@
   const iconsById = (id) => ICONSETS.find((s) => s.id === id);
   let activeType = typeById(store.type) || TYPES[0];
   let activeIcons = iconsById(store.icons) || ICONSETS[0];
+  /** Palettes (palettes.js, generated from the app's palettes.ts): 7 palettes × light/dark. Default D1 dark. */
+  const PALETTES = window.LAB_PALETTES && window.LAB_PALETTES.length ? window.LAB_PALETTES : [];
+  let activePalette = PALETTES.find((p) => p.id === store.palette) || PALETTES.find((p) => p.id === "D1") || PALETTES[0] || null;
+  let activeTheme = store.theme === "light" ? "light" : "dark";
   LAB.iconConcepts = Object.keys(BASE_ICONS);
   LAB.iconSafePlate = LAB.iconConcepts.slice(0, 22); // the SafePlate set; the rest are UI glyphs
 
@@ -791,7 +795,7 @@
     const list = $("#kept-list");
     for (const k of KEPT) {
       list.append(h("li", { class: "kept__item" },
-        h("a", { href: "http://localhost:5173/fx/view/" + k.id + "?palette=D1&type=1&theme=dark", target: "_blank", rel: "noopener" },
+        h("a", { href: keptHref(k.id), "data-kept-id": k.id, target: "_blank", rel: "noopener" },
           h("span", { class: "kept__id" }, k.id, LAB.icon("external")),
           h("span", { class: "kept__name" }, k.name),
           h("span", { class: "kept__what" }, k.what),
@@ -888,6 +892,28 @@
     if (user) emit("lab:icons", { id: s.id });
   }
 
+  function keptHref(id) {
+    const p = activePalette ? activePalette.id : "D1";
+    return "http://localhost:5173/fx/view/" + id + "?palette=" + p + "&type=1&theme=" + activeTheme;
+  }
+  function applyPalette(id, theme, user) {
+    if (!PALETTES.length) return;
+    const p = PALETTES.find((x) => x.id === id) || activePalette;
+    activePalette = p;
+    activeTheme = theme === "light" ? "light" : "dark";
+    store.palette = p.id;
+    store.theme = activeTheme;
+    if (user) save();
+    setVars(html, p[activeTheme]);
+    html.dataset.palette = p.id;
+    html.dataset.theme = activeTheme;
+    html.style.colorScheme = activeTheme;
+    $("#ctl-palette").value = p.id;
+    $("#ctl-theme").value = activeTheme;
+    doc.querySelectorAll("a[data-kept-id]").forEach((a) => a.setAttribute("href", keptHref(a.dataset.keptId)));
+    if (user && built) { remountAll(); emit("lab:palette", { id: p.id, theme: activeTheme }); }
+  }
+
   /* ------------------------------------------------------------------ motion + pause controls */
 
   function captureAnchor() {
@@ -969,7 +995,9 @@
   const noteOf = (key) => { const s = (store.notes[key] || "").replace(/\s*\n+\s*/g, " / ").replace(/\s+/g, " ").trim(); return s ? " — " + s : ""; };
   function picksText() {
     const today = isoDate(new Date());
-    const out = ["SafePlate lab picks (" + today + ")", ""];
+    const out = ["SafePlate lab picks (" + today + ")"];
+    if (activePalette) out.push("Palette viewed: " + activePalette.id + " " + activePalette.name + " · " + activeTheme);
+    out.push("");
     const fx = ordered.filter((d) => store.picks["fx:" + d.id]);
     out.push("Effects picked (" + fx.length + "):");
     if (!fx.length) out.push("none");
@@ -1063,6 +1091,10 @@
   /* ------------------------------------------------------------------ build */
 
   function buildControls() {
+    const selPal = $("#ctl-palette");
+    PALETTES.forEach((p) => selPal.append(h("option", { value: p.id }, p.id + " · " + p.name)));
+    selPal.addEventListener("change", () => applyPalette(selPal.value, activeTheme, true));
+    $("#ctl-theme").addEventListener("change", (e) => applyPalette(activePalette.id, e.target.value, true));
     const selType = $("#ctl-type");
     TYPES.forEach((t) => selType.append(h("option", { value: t.id }, t.id + " · " + t.name)));
     selType.addEventListener("change", () => applyType(selType.value, true));
@@ -1095,6 +1127,7 @@
     loadCss(activeType.css);
 
     buildControls();
+    if (activePalette) applyPalette(activePalette.id, activeTheme, false);
     buildKept();
 
     // index: built effects + planned-but-missing files, by number
