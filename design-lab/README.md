@@ -90,3 +90,25 @@ Per effect at 1440×900 and 390×844: card idle + preview, section head/start/mi
 overflow, section overlap, text/buttons outside the stage or device screen, > 3 live WebGL contexts.
 Look at your own screenshots at both widths before handing off. `--posters` writes the index posters;
 `qa/type-icons.mjs` rebuilds `type-icons.js` (Type + Icons options) from R3's research/lab/type-icons.json.
+
+## App UI options: `app-ui.html` (Phase 1D; brief docs/APP_UI_BRIEF.md)
+A second tab (link in the lab header). Screen + Option tabs, deep links (`#home-a`, `#nearby`), View Both /
+Desktop / Mobile. Each frame mounts its own instance at real size (desktop 1440 × 900 scaled to fit, phone
+390 × 844 at 1:1 when it fits) inside its own scroller; fixed chrome is contained by the frame. lab.js runs
+there in core mode (`window.LAB_CORE_ONLY`: h, copy, roster, media, icons, status, `LAB.core`); app.js as is.
+- One file per screen/option: `ui/<id>.js`, listed in `UI_FILES` (app-ui.html); tabs come from `UI_SCREENS`.
+  `UI.register({ id: "home-a", screen: "home", option: "a", name, note, mount(root, ctx) → { destroy() } })`.
+- `ctx`: `viewport` ("desktop" | "mobile"), `isMobile`, `width/height`, `reducedMotion`, `scroller`, `frame`,
+  `signal` (aborted on unmount), `add(fn)` (gsap context), `uid(name)`, `label` ("desktop" | "phone"),
+  `href(screen)` / `go(screen, { place })`, `setUrl(path)`, `statusBar("solid" | "overlay" | "overlay-light")`.
+- Kit `UI.kit` (ui/kit.js + ui/kit.css, tokens `--ui-*` on `.ui-screen`): `app(root, ctx, { active })`, `topBar`,
+  `rail`, `tabBar`, `mobileHeader`, `location`, `searchField`, `storeCard(ctx, place, { layout, sticker })`,
+  `carousel`, `grid`, `chips`/`chip`/`pill`/`chipRow`, `categories`, `sectionHead`, `textLink`, `risk`, `status`,
+  `followButton`, `button`/`iconButton`, `empty`, `skeleton.{card,lines,carousel}`, `credit`, `photo`, `css(id, text)`,
+  `data.{nearby, recent, following, improved, neighborhoods, distanceLabel, detail, alerts, unread}`.
+- Both frames live in one document: ids via `ctx.uid`, landmark names via `K.label(ctx, name)`, never name a
+  `<section>` (it becomes a duplicate region), screen title is an `<h2>` (the page owns the h1, sections h3, cards h4).
+  Nothing on `<body>`; popovers stay inside `root`. Extra app glyphs: `node design-lab/qa/ui-icons.mjs` → ui/icons.js.
+- QA: `node design-lab/qa/ui-shoot.mjs [--ids=home-a] [--palette=A1 --theme=dark]` → qa/out/ui-…/ (page, desktop
+  1:1 and phone 1:1 top/mid/end, phone 320) + report.json; fails on console errors, overflow at 390/320 in the
+  phone frame, anything cut by a frame edge, `<body>` additions, axe violations.

@@ -14,17 +14,22 @@
   const WITH_FIXTURE = params.has("fixture");
   const MAX_GL = 3;
   LAB.version = "1C-shell-1";
+  // app-ui.html sets window.LAB_CORE_ONLY: it gets the shared pieces (h, copy, mock roster, media, icons,
+  // status, palettes/type data via LAB.core) and none of the effects-lab shell below them.
+  const CORE_ONLY = !!window.LAB_CORE_ONLY;
 
-  if (!window.gsap || !window.ScrollTrigger || !window.Lenis) {
-    const p = doc.createElement("p");
-    p.className = "fx-error";
-    p.textContent = "The lab's libraries (GSAP, Lenis) didn't load. It needs an internet connection for cdn.jsdelivr.net.";
-    doc.body.prepend(p);
-    return;
+  if (!CORE_ONLY) {
+    if (!window.gsap || !window.ScrollTrigger || !window.Lenis) {
+      const p = doc.createElement("p");
+      p.className = "fx-error";
+      p.textContent = "The lab's libraries (GSAP, Lenis) didn't load. It needs an internet connection for cdn.jsdelivr.net.";
+      doc.body.prepend(p);
+      return;
+    }
+    gsap.registerPlugin(ScrollTrigger, SplitText, Flip, Draggable, InertiaPlugin, CustomEase, DrawSVGPlugin, MorphSVGPlugin);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   }
-  gsap.registerPlugin(ScrollTrigger, SplitText, Flip, Draggable, InertiaPlugin, CustomEase, DrawSVGPlugin, MorphSVGPlugin);
-  ScrollTrigger.config({ ignoreMobileResize: true });
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
   /* ------------------------------------------------------------------ utilities */
 
@@ -95,11 +100,11 @@
 
   const STORE_KEY = "safeplate-lab-v1";
   const store = { picks: {}, notes: {}, type: null, icons: null };
-  if (!QA) {
+  if (!QA && !CORE_ONLY) {
     try { Object.assign(store, JSON.parse(localStorage.getItem(STORE_KEY) || "{}")); } catch (e) { /* storage blocked */ }
   }
   let saveTimer = 0;
-  function flush() { if (QA) return; try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* storage blocked */ } }
+  function flush() { if (QA || CORE_ONLY) return; try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* storage blocked */ } }
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 200); }
   window.addEventListener("pagehide", flush);
   function sessionGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
@@ -363,6 +368,22 @@
     };
   }
   function setVars(el, vars) { for (const k in vars) if (vars[k] != null) el.style.setProperty(k, vars[k]); }
+
+  /* Shared pieces for other pages (app-ui.html). The effects lab itself doesn't use LAB.core. */
+  LAB.core = {
+    TYPES, ICONSETS, PALETTES, typeVars, setVars, loadCss, loadScript, isoDate,
+    typeById, iconsById,
+    /** extra fallback glyphs (24 × 24 stroke markup by concept); never replaces an existing one */
+    addGlyphs(map) { for (const k in map) if (!BASE_ICONS[k]) BASE_ICONS[k] = map[k]; },
+    get iconSet() { return activeIcons; },
+    /** switch the active icon set and repaint every unpinned LAB.icon in the document */
+    setIconSet(id) {
+      activeIcons = iconsById(id) || ICONSETS[0];
+      doc.querySelectorAll("svg[data-lab-icon]:not([data-lab-icon-set])").forEach((svg) => paintIcon(svg, svg.getAttribute("data-lab-icon"), activeIcons));
+      return activeIcons;
+    },
+  };
+  if (CORE_ONLY) return;
 
   /* ------------------------------------------------------------------ WebGL accounting */
 
