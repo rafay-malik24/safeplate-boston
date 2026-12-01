@@ -787,3 +787,14 @@ Notes: only Lucide, Material Symbols and MDI have a true octagon-X for fail; in 
 - **Remix Icon (license):** the repo's current LICENSE is the custom "Remix Icon License v1.0" (Jan 2026) and the 4.9.1 CSS header says "Released under the Remix Icon License 1.0", although npm metadata still reads Apache-2.0. Not MIT/ISC/Apache, so excluded (it also has no chef hat). Releases 4.8.0 and older were not individually verified.
 - **MDI (flag, kept):** the license file is titled "Pictogrammers Free License" and says some icons may be "redistributed under their respective licenses"; the file and npm declare Apache-2.0 for icons and fonts. Worth Rafay's OK before it ships.
 - **Fonts:** no license problem in the five picks. Skipped by policy: Pangram Pangram and any personal-use or trial cuts (ADR-013). Rejected on fit: Satoshi, General Sans, Clash, Cabinet (SaaS defaults); Chivo Mono, Tabular, Azeret Mono (zero identical to O); Libre Franklin, Ranade, Synonym, Wix Madefor Display (no tabular figures); Atkinson Hyperlegible Next as body (slashed zeros in prose); Stack Sans (reads as Stack Overflow); Fraunces, Source Serif 4, Roboto Serif, Boska, Besley, Young Serif as display (too close to the existing serif pairings, or retro).
+
+## App UI references (Phase 1D)
+
+DoorDash-style app UI patterns for `design-lab/app-ui.html`: see `research/app-ui/doordash-patterns.md`.
+Live measurement of doordash.com was blocked (Cloudflare challenge on `/`, 403 error page on a public city
+page; no retries, no evasion, store page and mobile not attempted), so that file holds only what was
+observed on the error page (header 63 px + 1 px rule, wordmark red `#ff2f06`, alert red `#eb1700`, text
+`#191919`, family name TT Norms), clearly tagged secondary-source facts, and SafePlate-owned proposal
+values (grid, card, chip, tab bar, radii, type scale, motion) mapped per screen. Treat those proposals as
+our spec, not a DoorDash measurement. Contrast note for A1: white on `#FF5F1F` is 3.04:1, so buttons use
+graphite text (5.78:1) and orange is never text or the only state cue.

@@ -57,3 +57,5 @@ design-lab/qa/out/
 design-lab/qa/out/
 design-lab/textures/
 design-lab/qa/fx*/
+# Phase 1D app-UI research screenshots (local only, never ships)
+research/app-ui/shots/
