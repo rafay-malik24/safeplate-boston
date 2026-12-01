@@ -1,6 +1,8 @@
-/* 12 Curtain · after Dennis Snellenberg's portfolio (REF-E10). Device frame: a small SafePlate app in
-   D1's light mode (lime ground, near-black ink) with three screens: Nearby, Insights, Data. Following a
-   link runs the reference's page transition: a near-black curtain rises from the bottom (top 100 % → 0,
+/* 12 Curtain · after Dennis Snellenberg's portfolio (REF-E10). Device frame: a small SafePlate app on
+   the accent ground (--lime-ground: deep olive with lime type in D1 dark) with three screens: Nearby,
+   Insights, Data. Following a link runs the reference's page transition: a near-black curtain (its
+   domed and curved edges traced by a 3 px accent line, so it reads against the dark accent ground in
+   every palette) rises from the bottom (top 100 % → 0,
    0.5 s power4.in) with a domed leading edge (lip 0 → 10 % of the screen, 0.4 s power4.in); the
    destination's name fades in while rising 50 px (0.8 s power4.out, 0.05 s after the cover); at 1.188 s
    the curtain lifts off the top (0 → −100 %, 0.8 s power3.inOut) with a curved trailing edge (lip 5 % →
@@ -52,23 +54,23 @@
   let seq = 0;
 
   const CSS = `
-.fx12{position:relative;min-height:var(--stage-h);overflow:clip;container-type:inline-size;background:var(--lime);color:var(--on-lime);--hair:color-mix(in srgb,var(--on-lime) 24%,transparent)}
-.fx12 :focus-visible{outline-color:var(--on-lime)}
-.fx12-bar{position:fixed;z-index:3;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--gutter);background:var(--lime);border-bottom:1px solid var(--hair)}
-.fx12-brand{font-size:22px;line-height:1;color:var(--on-lime)}
+.fx12{position:relative;min-height:var(--stage-h);overflow:clip;container-type:inline-size;background:var(--lime-ground);color:var(--on-lime-ground);--hair:color-mix(in srgb,var(--on-lime-ground) 24%,transparent)}
+.fx12 :focus-visible{outline-color:var(--on-lime-ground)}
+.fx12-bar{position:fixed;z-index:3;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--gutter);background:var(--lime-ground);border-bottom:1px solid var(--hair)}
+.fx12-brand{font-size:22px;line-height:1;color:var(--on-lime-ground)}
 .fx12-nav{display:flex;gap:4px}
-.fx12-nav button{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--on-lime);font-size:15px;font-weight:600;cursor:pointer}
+.fx12-nav button{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--on-lime-ground);font-size:15px;font-weight:600;cursor:pointer}
 .fx12-nav button .lab-icon{display:none;width:20px;height:20px}
 .fx12-nav button::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor;transform:scale(0);transition:transform .3s cubic-bezier(.7,0,.3,1)}
 .fx12-nav button[aria-current="page"]::after{transform:scale(1)}
-.fx12-nav button:hover{background:color-mix(in srgb,var(--on-lime) 8%,transparent)}
+.fx12-nav button:hover{background:color-mix(in srgb,var(--on-lime-ground) 8%,transparent)}
 .fx12-page{min-height:var(--stage-h);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto 1fr auto;column-gap:clamp(12px,2cqw,28px);padding:calc(64px + clamp(22px,3.4cqw,44px)) var(--gutter) clamp(22px,3.4cqw,40px)}
 .fx12-page[hidden]{display:none}
 .fx12-in{will-change:transform}
-.fx12-eye{grid-column:1/-1;margin:0 0 14px;display:flex;align-items:center;gap:8px;color:var(--on-lime)}
+.fx12-eye{grid-column:1/-1;margin:0 0 14px;display:flex;align-items:center;gap:8px;color:var(--on-lime-ground)}
 .fx12-eye .lab-icon{width:16px;height:16px}
-.fx12 .lab-label{color:var(--on-lime)}
-.fx12-h{margin:0;font-size:clamp(40px,6.6cqw,92px);color:var(--on-lime);text-wrap:balance}
+.fx12 .lab-label{color:var(--on-lime-ground)}
+.fx12-h{margin:0;font-size:clamp(40px,6.6cqw,92px);color:var(--on-lime-ground);text-wrap:balance}
 .fx12-h:focus{outline:none}
 .fx12-copy{margin:0;font-size:clamp(16px,1.5cqw,19px);line-height:1.45;max-width:30ch}
 .fx12-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
@@ -92,7 +94,8 @@
 .fx12-stats li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair)}
 .fx12-stats b{font-family:var(--font-mono);font-weight:400;font-size:clamp(18px,1.9cqw,24px)}
 /* the curtain */
-.fx12-cur{position:fixed;z-index:10;left:0;right:0;top:0;height:var(--sh,100%);background:var(--bg);color:var(--ink);pointer-events:none;visibility:hidden;will-change:transform}
+/* the accent line rides the curtain's silhouette (dome above, lip below), whatever their scale */
+.fx12-cur{position:fixed;z-index:10;left:0;right:0;top:0;height:var(--sh,100%);background:var(--bg);color:var(--ink);pointer-events:none;visibility:hidden;will-change:transform;filter:drop-shadow(0 -3px 0 var(--on-lime-ground)) drop-shadow(0 3px 0 var(--on-lime-ground))}
 .fx12-dome,.fx12-lip{position:absolute;left:0;right:0;height:calc(var(--sh,600px) * var(--lip));overflow:hidden;will-change:transform}
 .fx12-dome{--lip:.1;bottom:calc(100% - 1px);transform-origin:50% 100%}
 .fx12-lip{--lip:.05;top:calc(100% - 1px);transform-origin:50% 0}
@@ -104,7 +107,7 @@
 .fx12-label span::before{content:"";width:.2em;height:.2em;border-radius:50%;background:var(--lime)}
 @container (max-width: 599px){
   .fx12-bar{height:56px}
-  .fx12-nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));background:var(--lime);border-top:1px solid var(--hair)}
+  .fx12-nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));background:var(--lime-ground);border-top:1px solid var(--hair)}
   .fx12-nav button{flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:4px;font-size:12px;border-radius:14px}
   .fx12-nav button .lab-icon{display:block}
   .fx12-nav button::after{bottom:auto;top:6px;left:auto;right:calc(50% - 20px)}

@@ -1,4 +1,5 @@
-/* 15 Slit reveal · after Terminal Industries (REF-H06b, REJOUICE + PROPAGANDE). A lime ground with the
+/* 15 Slit reveal · after Terminal Industries (REF-H06b, REJOUICE + PROPAGANDE). An accent ground
+   (--lime-ground: deep olive with lime type in D1 dark, never a wall of bright lime) with the
    SafePlate mark (chars rise ~1 s, like the reference's loader logo) and a hairline through the middle.
    At 1.43 s a kitchen photo opens from a thin centred line: phase 1 (0.25 s) stretches it from 50 % to
    the full width as a rounded slit whose ends flare into a hairline band (the reference's notch tabs);
@@ -6,8 +7,8 @@
    Both phases use the fitted ease-in-out cubic-bezier(0.76, 0, 0.24, 1). The silhouette is a
    clip-path path() redrawn per frame. Then the headline arrives the way the reference sets its type:
    every character switches on with a 100 ms CSS-`ease` opacity step, left to right. The corner labels
-   sit at the same place on the ground and on the photo, so the slit passing over them flips them from
-   on-lime to lime. Trigger: entering view, Replay; previews loop. Reduced motion: the open photo with
+   sit at the same place on the ground and on the photo, so the slit passing over them swaps their
+   ground (on-lime-ground to ink). Trigger: entering view, Replay; previews loop. Reduced motion: the open photo with
    its headline. Written from scratch; no code, copy or media from the reference. */
 (function () {
   "use strict";
@@ -22,7 +23,7 @@
   const T = { mark: 0.05, markOut: 0.98, line: 1.31, p1: 1.43, d1: 0.25, d2: 0.87, type: 2.32 };
 
   const CSS = `
-.fx15{position:relative;height:var(--stage-h);overflow:hidden;container-type:inline-size;background:var(--lime);color:var(--on-lime)}
+.fx15{position:relative;height:var(--stage-h);overflow:hidden;container-type:inline-size;background:var(--lime-ground);color:var(--on-lime-ground)}
 .fx15-layer{position:absolute;inset:0}
 .fx15-top{position:absolute;z-index:2;top:clamp(18px,2.8cqw,40px);left:var(--gutter);right:var(--gutter);display:flex;justify-content:space-between;align-items:center;gap:6px 24px;flex-wrap:wrap}
 .fx15-top .lab-label{display:flex;align-items:center;gap:8px;color:inherit}
@@ -33,7 +34,7 @@
 .fx15-aside .lab-label{color:inherit}
 .fx15-ground .fx15-head,.fx15-ground .fx15-line{visibility:hidden}
 .fx15-mid{position:absolute;left:var(--gutter);right:var(--gutter);top:50%;display:flex;align-items:center;gap:clamp(14px,1.6cqw,24px);translate:0 -50%}
-.fx15-rule{flex:1;height:1px;background:color-mix(in srgb,var(--on-lime) 26%,transparent)}
+.fx15-rule{flex:1;height:1px;background:color-mix(in srgb,var(--on-lime-ground) 40%,transparent)}
 .fx15-rule--l{transform-origin:100% 50%}
 .fx15-rule--r{transform-origin:0 50%}
 .fx15-mark{display:block;overflow:clip;padding:.08em .02em .12em;font-size:clamp(26px,2.7cqw,42px);line-height:1;white-space:nowrap}
@@ -54,7 +55,7 @@
   const clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
   const lerp = (a, b, t) => a + (b - a) * t;
 
-  /* Labels + headline block: built twice (ground in on-lime, photo in lime) at identical positions. */
+  /* Labels + headline block: built twice (ground in on-lime-ground, photo in ink) at identical positions. */
   function topRow() {
     return h("div", { class: "fx15-top" },
       h("p", { class: "lab-label" }, LAB.icon("kitchen"), IDEA.short),
@@ -110,7 +111,7 @@
       const reduced = ctx.reducedMotion;
       const preview = ctx.mode === "preview";
 
-      /* ground: mark + hairline + the same labels in on-lime */
+      /* ground: mark + hairline + the same labels in on-lime-ground */
       const mark = h("span", { class: "fx15-mark lab-display" }, "SafePlate");
       const ruleL = h("span", { class: "fx15-rule fx15-rule--l" }), ruleR = h("span", { class: "fx15-rule fx15-rule--r" });
       const ground = h("div", { class: "fx15-layer fx15-ground", "aria-hidden": "true" },

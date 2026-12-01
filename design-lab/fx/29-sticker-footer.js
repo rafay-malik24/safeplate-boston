@@ -1,6 +1,7 @@
-/* 29 Sticker footer · after Truus (REF-E16b, Dennis Snellenberg + Jordan Gilroy). A footer panel in
-   the accent colour carries short link columns and the data credit; a giant "SafePlate" wordmark in the
-   page colour fills its bottom edge, cropped by the panel (the reference crops its script wordmark the
+/* 29 Sticker footer · after Truus (REF-E16b, Dennis Snellenberg + Jordan Gilroy). A footer panel on
+   the accent ground (--lime-ground: deep olive with lime type in D1 dark; the stickers are the bright
+   lime) carries short link columns and the data credit; a giant "SafePlate" wordmark, tone on tone
+   (on-lime-ground mixed into the ground, ≥ 3:1), fills its bottom edge, cropped by the panel (the reference crops its script wordmark the
    same way). Seven SafePlate stickers sit on the letters: the three dated status stickers
    (LAB.status), the data credit, a map pin, a bell and an "as of" date stamp. Each time the wordmark
    enters view they pop on in a new random order: scale 0 → 1 (clearProps), 1.8 s elastic.out(1, 0.75),
@@ -42,7 +43,7 @@
 
   const CSS = `
 .fx29{position:relative;min-height:var(--stage-h);display:flex;padding:clamp(8px,1cqw,14px) clamp(8px,1cqw,14px) 0;background:var(--bg);container-type:inline-size}
-.fx29-panel{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;overflow:clip;border-radius:calc(var(--radius) * 1.25) calc(var(--radius) * 1.25) 0 0;background:var(--lime);color:var(--on-lime)}
+.fx29-panel{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;overflow:clip;border-radius:calc(var(--radius) * 1.25) calc(var(--radius) * 1.25) 0 0;background:var(--lime-ground);color:var(--on-lime-ground)}
 .fx29-top{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px clamp(16px,2cqw,32px);padding:clamp(22px,2.9cqw,44px) clamp(20px,2.9cqw,44px) 0}
 .fx29-col{display:grid;align-content:start;justify-items:start;gap:clamp(10px,1.1cqw,16px);min-width:0}
 .fx29-col--lead{grid-column:1/span 4}
@@ -50,17 +51,17 @@
 .fx29-col--data{grid-column:8/span 2}
 .fx29-col--source{grid-column:10/span 3}
 .fx29-pill{margin:0;padding:5px 11px 4px;border-radius:999px;background:var(--on-lime);color:var(--lime);font:500 12px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.fx29-head{margin:0;font-size:clamp(34px,5.2cqw,88px);max-width:10ch;text-wrap:balance;color:var(--on-lime);font-weight:max(600,var(--display-weight))}
+.fx29-head{margin:0;font-size:clamp(34px,5.2cqw,88px);max-width:10ch;text-wrap:balance;color:var(--on-lime-ground);font-weight:max(600,var(--display-weight))}
 .fx29-head--band{position:absolute;left:0;top:0;max-width:11.5ch}
 .fx29-links{list-style:none;margin:-8px 0 0;padding:0;display:grid}
 .fx29-links a{display:inline-flex;align-items:center;min-height:clamp(44px,3.4cqw,50px);color:inherit;text-decoration:none;font-size:clamp(17px,1.55cqw,23px);font-weight:650;line-height:1.15;border-radius:6px}
 .fx29-links a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
-.fx29-panel a:focus-visible{outline:3px solid var(--on-lime);outline-offset:2px}
+.fx29-panel a:focus-visible{outline:3px solid var(--on-lime-ground);outline-offset:2px}
 .fx29-credit{margin:0;font-size:clamp(17px,1.55cqw,23px);font-weight:650;line-height:1.25;max-width:17ch}
 .fx29-note{margin:0;font-size:clamp(15px,1.2cqw,17px);line-height:1.4;max-width:24ch}
 .fx29-asof{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 .fx29-mark{position:relative;flex:1 1 auto;min-height:0}
-.fx29-wm{position:absolute;inset:0;margin:0;color:var(--bg);pointer-events:none;font-weight:max(700,var(--display-weight));font-kerning:normal}
+.fx29-wm{position:absolute;inset:0;margin:0;color:color-mix(in srgb,var(--on-lime-ground) 45%,var(--lime-ground));pointer-events:none;font-weight:max(700,var(--display-weight));font-kerning:normal}
 .fx29-line{position:absolute;left:0;top:0;line-height:1;white-space:nowrap;font-size:100px}
 .fx29-probe{display:inline-block;width:0;height:0;vertical-align:baseline}
 .fx29-stks{position:absolute;inset:0;--s:20px}

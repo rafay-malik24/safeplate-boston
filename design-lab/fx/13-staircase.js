@@ -1,5 +1,6 @@
 /* 13 Staircase · after S-2K by zuji (REF-E15). A sticky screen holds the previous screen (Acorn
-   Street on Beacon Hill, "What's safe to eat near you") and, over it, four full-height lime columns.
+   Street on Beacon Hill, "What's safe to eat near you") and, over it, four full-height columns on the
+   accent ground (--lime-ground: deep olive with lime type in D1 dark; each leading edge a 3 px accent line).
    Scrolling, the columns rise one after another left to right (yPercent 100 → 0, power-out, stagger
    { amount 0.5 }, scrub 1 over two screens: the reference's start 'bottom bottom', end '+=200%'),
    covering the street on the way down and uncovering it on the way back up, while the street's title
@@ -47,10 +48,10 @@
 .fx13-title{position:absolute;z-index:2;left:var(--gutter);bottom:clamp(26px,3.6cqw,52px);margin:0;font-size:clamp(52px,8.6cqw,164px);color:var(--ink);white-space:nowrap}
 .fx13-coord{position:absolute;z-index:2;right:var(--gutter);bottom:clamp(30px,3.9cqw,58px);margin:0;text-align:right}
 .fx13-cols{position:absolute;inset:0;z-index:3;pointer-events:none}
-.fx13-col{position:absolute;top:0;height:100%;overflow:hidden;background:var(--lime);will-change:transform}
-.fx13-sheet{position:absolute;top:0;height:100%;color:var(--on-lime);will-change:transform}
-.fx13-sheet .lab-label{color:var(--on-lime)}
-.fx13-rule{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--on-lime) 16%,transparent)}
+.fx13-col{position:absolute;top:0;height:100%;overflow:hidden;background:var(--lime-ground);box-shadow:inset 0 3px 0 var(--on-lime-ground);will-change:transform}
+.fx13-sheet{position:absolute;top:0;height:100%;color:var(--on-lime-ground);will-change:transform}
+.fx13-sheet .lab-label{color:var(--on-lime-ground)}
+.fx13-rule{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--on-lime-ground) 16%,transparent)}
 .fx13-place{position:absolute;display:grid;justify-items:start;align-content:start;gap:10px;width:calc(25% - 2 * clamp(16px,1.7cqw,28px))}
 .fx13-d{display:flex;align-items:baseline;gap:.12em;margin:0 0 2px;font-size:clamp(56px,7.8cqw,146px);line-height:.86}
 .fx13-d small{font-family:var(--font-mono);font-weight:400;font-size:max(13px,.15em);letter-spacing:.04em;text-transform:uppercase}
@@ -60,7 +61,7 @@
 .fx13-sheet .fx13-top{position:absolute;left:var(--gutter);right:var(--gutter)}
 .fx13-flow{display:grid;grid-template-rows:var(--stage-h) var(--stage-h)}
 .fx13-flow>.fx13-hero,.fx13-flow>.fx13-still{position:relative;inset:auto;height:var(--stage-h)}
-.fx13-still{background:var(--lime);overflow:hidden}
+.fx13-still{background:var(--lime-ground);overflow:hidden}
 .fx13-still>.fx13-sheet{width:100%}
 @container (max-width: 699px){
   .fx13-title{font-size:11.6cqw;bottom:calc(var(--gutter) + 34px)}
@@ -68,7 +69,7 @@
   .fx13-sheet .fx13-top{top:calc(clamp(18px,2.8cqw,40px) + 28px)}
   .fx13-sheet .fx13-top .lab-label:last-child{display:none}
   .fx13-rule{display:none}
-  .fx13-place{left:var(--gutter) !important;right:var(--gutter);width:auto;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:16px;row-gap:4px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--on-lime) 18%,transparent)}
+  .fx13-place{left:var(--gutter) !important;right:var(--gutter);width:auto;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:16px;row-gap:4px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--on-lime-ground) 18%,transparent)}
   .fx13-d{grid-row:1/4;font-size:15cqw;margin:0;flex-direction:column;align-items:flex-start;gap:4px}
   .fx13-d small{font-size:11px}
   .fx13-place>.lab-label{grid-column:2;grid-row:2}

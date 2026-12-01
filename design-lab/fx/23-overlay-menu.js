@@ -1,8 +1,8 @@
 /* 23 Overlay menu · after Duten (incredibles; REF-N02 menu panel + REF-N04 burger). Device frame: a
    SafePlate "Nearby" page with a fixed bar. The three-line burger turns into an X in three sequential
    100 ms phases (outer lines converge, then shrink to 80 % while the middle one collapses, then rotate
-   ±45°; cubic-bezier(0.215, 0.61, 0.355, 1)) and reverses in slower 200 ms phases. A full-screen lime
-   menu wipes down with a clip-path (800 ms, cubic-bezier(0.86, 0, 0.07, 1)) while the page shifts down
+   ±45°; cubic-bezier(0.215, 0.61, 0.355, 1)) and reverses in slower 200 ms phases. A full-screen menu
+   on the accent ground (--lime-ground: deep olive with lime links in D1 dark) wipes down with a clip-path (800 ms, cubic-bezier(0.86, 0, 0.07, 1)) while the page shifts down
    90 px and dims to 0.75; the menu's content settles from −67.5 px; two columns of links rise in their
    masks from 330 ms with a 30 ms stagger (800 ms, cubic-bezier(0.23, 1, 0.32, 1)); a looping kitchen clip
    wipes up at 400 ms and a giant SafePlate wordmark rises letter by letter at 530 ms (1 s, 30 ms
@@ -34,37 +34,37 @@
 .fx23 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .fx23-panel .fx23-link:focus-visible{outline-offset:1px}
 .fx23 a,.fx23 button{-webkit-tap-highlight-color:transparent}
-.fx23.is-open .fx23-head :focus-visible,.fx23-panel :focus-visible{outline-color:var(--on-lime)}
+.fx23.is-open .fx23-head :focus-visible,.fx23-panel :focus-visible{outline-color:var(--on-lime-ground)}
 .fx23-headbg{position:fixed;z-index:1;top:0;left:0;right:0;height:var(--head);background:var(--bg);border-bottom:1px solid var(--line)}
 .fx23-head{position:fixed;z-index:6;top:0;left:0;right:0;height:var(--head);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--gutter) - 6px) 0 var(--gutter);color:var(--accent-text);pointer-events:none;transition:color .15s linear}
-.fx23-head.is-lit{color:var(--on-lime)}
+.fx23-head.is-lit{color:var(--on-lime-ground)}
 .fx23--rm .fx23-head,.fx23--rm .fx23-link *{transition:none}
 .fx23-head>*{pointer-events:auto}
 .fx23-brand{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;font-size:24px;line-height:1}
 .fx23-burger{position:relative;width:var(--btn);height:var(--btn);padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
 .fx23-burger i{position:absolute;left:50%;top:50%;width:var(--bl);height:2px;margin:-1px 0 0 calc(var(--bl) / -2);border-radius:1px;background:currentColor}
 .fx23-dim{position:fixed;z-index:4;inset:0;background:var(--bg);opacity:0;visibility:hidden}
-.fx23-panel{position:fixed;z-index:5;inset:0;background:var(--lime);color:var(--on-lime);visibility:hidden;clip-path:inset(0 0 100% 0);overflow:hidden;overscroll-behavior:contain}
+.fx23-panel{position:fixed;z-index:5;inset:0;background:var(--lime-ground);color:var(--on-lime-ground);visibility:hidden;clip-path:inset(0 0 100% 0);overflow:hidden;overscroll-behavior:contain}
 .fx23-inner{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto 1fr;column-gap:clamp(12px,2cqw,28px);padding:calc(var(--head) + clamp(16px,3cqh,36px)) var(--gutter) clamp(24px,5cqh,44px)}
 .fx23-cols{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:inherit;margin:0;padding:0;list-style:none}
 .fx23-col{margin:0;padding:0;list-style:none}
 .fx23-col:first-child{grid-column:1/6}
 .fx23-col:last-child{grid-column:6/12}
 .fx23-mask{display:block;overflow:clip;padding:6px;margin:-6px}
-.fx23-link{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--on-lime);text-decoration:none;font-size:clamp(40px,5.6cqw,84px);line-height:1.08;will-change:transform}
+.fx23-link{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--on-lime-ground);text-decoration:none;font-size:clamp(40px,5.6cqw,84px);line-height:1.08;will-change:transform}
 .fx23-link .lab-icon{position:absolute;left:0;width:.62em;height:.62em;opacity:0;transform:translateX(-.5em);transition:opacity .3s cubic-bezier(.23,1,.32,1),transform .3s cubic-bezier(.23,1,.32,1)}
 .fx23-link span{transition:transform .3s cubic-bezier(.23,1,.32,1)}
 .fx23-link:is(:hover,:focus-visible) span{transform:translateX(.8em)}
 .fx23-link:is(:hover,:focus-visible) .lab-icon{opacity:1;transform:none}
 .fx23-link[aria-current="page"] span::after{content:"";display:inline-block;width:.16em;height:.16em;margin-left:.22em;border-radius:50%;background:currentColor;vertical-align:.12em}
-.fx23-sub{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin-top:clamp(18px,4cqh,40px);padding-top:14px;border-top:1px solid color-mix(in srgb,var(--on-lime) 30%,transparent)}
-.fx23 .fx23-sub .lab-label{color:var(--on-lime)}
+.fx23-sub{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin-top:clamp(18px,4cqh,40px);padding-top:14px;border-top:1px solid color-mix(in srgb,var(--on-lime-ground) 30%,transparent)}
+.fx23 .fx23-sub .lab-label{color:var(--on-lime-ground)}
 .fx23-foot{grid-column:1/-1;align-self:end;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-height:0}
-.fx23-video{position:relative;flex:none;width:clamp(220px,29cqw,420px);aspect-ratio:16/9;margin:0;border-radius:6px;overflow:hidden;background:var(--on-lime);clip-path:inset(100% 0 0 0)}
+.fx23-video{position:relative;flex:none;width:clamp(220px,29cqw,420px);aspect-ratio:16/9;margin:0;border-radius:6px;overflow:hidden;background:var(--bg);clip-path:inset(100% 0 0 0)}
 .fx23-video video{width:100%;height:100%;object-fit:cover}
-.fx23-video figcaption{position:absolute;left:10px;top:9px;white-space:nowrap;padding:3px 7px;border-radius:4px;background:var(--on-lime);color:var(--lime)}
-.fx23 .fx23-video figcaption.lab-label{color:var(--lime);font-size:12px}
-.fx23-word{display:flex;margin:0 -.03em -.17em 0;font-size:clamp(90px,13.4cqw,190px);line-height:1;color:color-mix(in srgb,var(--on-lime) 17%,var(--lime));white-space:nowrap;user-select:none}
+.fx23-video figcaption{position:absolute;left:10px;top:9px;white-space:nowrap;padding:3px 7px;border-radius:4px;background:var(--lime);color:var(--on-lime)}
+.fx23 .fx23-video figcaption.lab-label{color:var(--on-lime);font-size:12px}
+.fx23-word{display:flex;margin:0 -.03em -.17em 0;font-size:clamp(90px,13.4cqw,190px);line-height:1;color:color-mix(in srgb,var(--on-lime-ground) 17%,var(--lime-ground));white-space:nowrap;user-select:none}
 .fx23-word span{display:block;overflow:clip;padding:0 .005em .04em}
 .fx23-word b{display:block;font-weight:inherit;will-change:transform}
 /* the page */

@@ -1,5 +1,6 @@
 /* 25 Half header · after Exat (Studio Size for Hot Type, REF-N03). Device frame: a SafePlate "City
-   data" page with a solid lime header band. Scrolling down past 160 px hides it the Exat way: it slides
+   data" page with a solid header band and hero on the accent ground (--lime-ground: deep olive with lime
+   type in D1 dark; Sign in is the one bright lime fill). Scrolling down past 160 px hides it the Exat way: it slides
    up only half its own height while fading to 0, together, in 200 ms (CSS ease); the first upward
    movement brings it straight back; after the first hide any downward move of ~6 px hides it again.
    It never hides while it holds focus (focus-within) or while the phone menu is open, so keyboard focus
@@ -15,37 +16,39 @@
   const CSS = `
 .fx25{position:relative;min-height:calc(var(--stage-h) * 2.6);background:var(--bg);color:var(--ink);--hh:66px}
 .fx25 a,.fx25 button{-webkit-tap-highlight-color:transparent}
-.fx25-head{position:fixed;z-index:5;top:0;left:0;right:0;height:var(--hh);display:flex;align-items:center;gap:20px;padding:0 calc(var(--gutter) - 10px) 0 var(--gutter);background:var(--lime);color:var(--on-lime);transition:transform .2s ease,opacity .2s ease}
+.fx25-head{position:fixed;z-index:5;top:0;left:0;right:0;height:var(--hh);display:flex;align-items:center;gap:20px;padding:0 calc(var(--gutter) - 10px) 0 var(--gutter);background:var(--lime-ground);color:var(--on-lime-ground);transition:transform .2s ease,opacity .2s ease}
 .fx25-head.is-hidden:not(:focus-within){transform:translateY(-50%);opacity:0}
 /* once the page has scrolled, the band gets the hero's own rule as its bottom edge, so it reads as a bar */
-.fx25-head.is-scrolled{box-shadow:0 1.5px 0 var(--on-lime)}
+.fx25-head.is-scrolled{box-shadow:0 1.5px 0 var(--on-lime-ground)}
 /* index preview (a 1280 px screen shown at ~25 %): a taller band with bigger type so the half-slide reads */
 .fx25--pv{--hh:112px}
 .fx25--pv .fx25-brand{font-size:40px}
 .fx25--pv .fx25-link{font-size:24px;padding:0 16px}
 .fx25--pv .fx25 .fx25-tag,.fx25--pv .fx25-tag{font-size:17px}
 .fx25--pv .fx25-link .lab-icon{width:26px;height:26px}
-.fx25-head :focus-visible,.fx25-sheet :focus-visible{outline:2px solid var(--on-lime);outline-offset:-2px}
+.fx25-head :focus-visible,.fx25-sheet :focus-visible{outline:2px solid var(--on-lime-ground);outline-offset:-2px}
 .fx25--rm .fx25-head,.fx25--rm .fx25-sheet{transition:none}
 .fx25-brand{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none;font-size:21px;line-height:1;white-space:nowrap}
-.fx25 .fx25-tag{color:var(--on-lime);margin-right:auto;white-space:nowrap}
+.fx25 .fx25-tag{color:var(--on-lime-ground);margin-right:auto;white-space:nowrap}
 .fx25-nav{display:flex;align-items:center;gap:2px}
-.fx25-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--on-lime);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
+.fx25-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--on-lime-ground);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
 .fx25-link:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
 .fx25-link .lab-icon{width:18px;height:18px}
-.fx25-sign{margin-left:10px;padding:0 10px 0 14px;border:1.5px solid var(--on-lime);border-radius:999px}
-.fx25-icon{display:none;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:none;color:var(--on-lime);cursor:pointer}
+/* the one small bright fill on the accent ground (a button), so the band still signals in lime */
+.fx25-sign{margin-left:10px;padding:0 10px 0 14px;border:1.5px solid var(--on-lime-ground);border-radius:999px;background:var(--lime);color:var(--on-lime)}
+.fx25-head .fx25-sign:focus-visible{outline-color:var(--on-lime)}
+.fx25-icon{display:none;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:none;color:var(--on-lime-ground);cursor:pointer}
 .fx25-icon .lab-icon{width:22px;height:22px}
-.fx25-sheet{position:fixed;z-index:4;top:var(--hh);left:0;right:0;display:none;padding:4px var(--gutter) 14px;background:var(--lime);border-top:1px solid color-mix(in srgb,var(--on-lime) 22%,transparent);transition:transform .2s ease,opacity .2s ease}
+.fx25-sheet{position:fixed;z-index:4;top:var(--hh);left:0;right:0;display:none;padding:4px var(--gutter) 14px;background:var(--lime-ground);border-top:1px solid color-mix(in srgb,var(--on-lime-ground) 22%,transparent);transition:transform .2s ease,opacity .2s ease}
 .fx25-sheet.is-shut{transform:translateY(-8px);opacity:0;visibility:hidden}
 .fx25-sheet ul{margin:0;padding:0;list-style:none}
-.fx25-sheet a{display:flex;align-items:center;gap:12px;min-height:50px;color:var(--on-lime);font-size:19px;font-weight:600;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--on-lime) 18%,transparent)}
+.fx25-sheet a{display:flex;align-items:center;gap:12px;min-height:50px;color:var(--on-lime-ground);font-size:19px;font-weight:600;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--on-lime-ground) 18%,transparent)}
 .fx25-sheet a .lab-icon{width:20px;height:20px}
 /* the page */
-.fx25-hero{position:relative;display:grid;grid-template-rows:auto 1fr auto;min-height:var(--stage-h);padding:calc(var(--hh) + 20px) var(--gutter) clamp(22px,4cqh,40px);background:var(--lime);color:var(--on-lime)}
-.fx25-hero .lab-label{color:var(--on-lime)}
-.fx25-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 24px;padding-top:12px;border-top:1.5px solid var(--on-lime)}
-.fx25-h{align-self:end;margin:0 0 clamp(16px,3cqh,30px) -.04em;font-size:clamp(56px,12.6cqw,200px);color:var(--on-lime);text-wrap:balance}
+.fx25-hero{position:relative;display:grid;grid-template-rows:auto 1fr auto;min-height:var(--stage-h);padding:calc(var(--hh) + 20px) var(--gutter) clamp(22px,4cqh,40px);background:var(--lime-ground);color:var(--on-lime-ground)}
+.fx25-hero .lab-label{color:var(--on-lime-ground)}
+.fx25-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 24px;padding-top:12px;border-top:1.5px solid var(--on-lime-ground)}
+.fx25-h{align-self:end;margin:0 0 clamp(16px,3cqh,30px) -.04em;font-size:clamp(56px,12.6cqw,200px);color:var(--on-lime-ground);text-wrap:balance}
 .fx25-sec{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(12px,2cqw,28px);row-gap:22px;padding:clamp(56px,12cqh,112px) var(--gutter) 0}
 .fx25-k{grid-column:1/4;margin:0;padding-top:6px}
 .fx25-say{grid-column:4/10;margin:0;font-size:clamp(28px,3.5cqw,50px);line-height:1.08;color:var(--accent-text);text-wrap:balance}

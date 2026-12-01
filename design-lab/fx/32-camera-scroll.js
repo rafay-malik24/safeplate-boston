@@ -7,7 +7,8 @@
    dive in the 7th leg (12,079 → 12,600 px of 14,400). Three full-screen colour wipes run linear in
    scroll at the measured spans (0–2,150, 5,670–6,800, 9,900–10,800 px) with a curved front,
    curve = 0.2986 × (1 − t); the city is shaded in the ground's own ink, so each wipe re-inks the city as
-   it passes. Smoothing: the lab's Lenis (lerp 0.1 ≈ τ 165 ms, as measured); without Lenis the camera
+   it passes. Grounds: accent ground (--lime-ground, never a wall of bright lime) → page → ink (inverted;
+   in a duotone such as D1 the ink is the accent itself, so this one is the accent ground again) → page. Smoothing: the lab's Lenis (lerp 0.1 ≈ τ 165 ms, as measured); without Lenis the camera
    eases itself with τ = 165 ms. Four short captions arrive at stations. Phones (as the reference): no
    scene, one full-screen quad (1 draw call) with the same wipes over a plan view of the same tiles.
    Reduced motion / no WebGL / Save-Data: one designed still. Written from scratch; no code, models,
@@ -207,7 +208,7 @@ void main() {
 .fx32-big{margin:0;font-size:clamp(4.5rem,11.5cqw,12rem);line-height:.86;font-variant-numeric:lining-nums}
 .fx32-lbl{margin:0;font-size:clamp(19px,1.9cqw,28px);line-height:1.15}
 .fx32-note{margin:0;max-width:32ch;color:inherit;opacity:.82}
-.fx32 .is-g0{color:var(--on-lime)}
+.fx32 .is-g0,.fx32.is-duo .is-g2{color:var(--on-lime-ground)}
 .fx32 .is-g1,.fx32 .is-g3{color:var(--ink)}
 .fx32 .is-g2{color:var(--bg)}
 .fx32.is-static .fx32-screen{background:var(--bg)}
@@ -332,6 +333,11 @@ void main() {
         h("div", { class: "fx32-caps" }, capA, capB, capC, capD));
       const wrap = h("div", { class: "fx32" }, h("style", null, CSS), screen);
       root.append(wrap);
+      // duotone palettes (ink = accent, e.g. D1): the inverted ground would be a wall of accent, so it
+      // takes the accent ground instead (read at mount; the palette switcher remounts)
+      const tok0 = (n) => getComputedStyle(wrap).getPropertyValue(n).trim().toLowerCase();
+      const duo = tok0("--ink") === tok0("--lime");
+      wrap.classList.toggle("is-duo", duo);
 
       const narrow = (screen.clientWidth || root.clientWidth || 1440) < NARROW;
       let staticMode = reduced || saveData;
@@ -397,9 +403,9 @@ void main() {
         const css = getComputedStyle(wrap);
         const tok = (n) => css.getPropertyValue(n).trim();
         const v3 = (n) => new THREE.Vector3().fromArray(hex(tok(n)));
-        // grounds and their inks: accent → page → ink (inverted) → page
-        const G = [v3("--lime"), v3("--bg"), v3("--ink"), v3("--bg")];
-        const K = [v3("--on-lime"), v3("--ink"), v3("--bg"), v3("--ink")];
+        // grounds and their inks: accent ground → page → ink (inverted; accent ground in a duotone) → page
+        const G = [v3("--lime-ground"), v3("--bg"), duo ? v3("--lime-ground") : v3("--ink"), v3("--bg")];
+        const K = [v3("--on-lime-ground"), v3("--ink"), duo ? v3("--on-lime-ground") : v3("--bg"), v3("--ink")];
         if (staticMode) { G.fill(G[1]); K.fill(K[1]); }
 
         let W = screen.clientWidth || 1, H = screen.clientHeight || 1;

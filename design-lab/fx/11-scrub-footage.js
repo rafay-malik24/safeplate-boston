@@ -4,7 +4,8 @@
    size) and drawn at scroll time, with a short cross-blend at each frame change and a slow push-in.
    Over it three short sentences type in character by character (each character's opacity on a
    100 ms ease transition, a lime block caret ahead of them) and type out again from the start, one
-   after another, across ~2 screens of pin. Then the frames go dark and a rounded lime panel slides up
+   after another, across ~2 screens of pin. Then the frames go dark and a rounded panel on the accent
+   ground (--lime-ground: deep olive with a lime rim and lime type in D1 dark) slides up
    over the canvas, which rises at 0.83 then 0.5 px per px, carrying one kitchen's three visits on a
    dated axis (the place and its latest result from LAB.mock.places). The frames move only with the
    reader's own scroll. Reduced motion: the poster with all three sentences, then the panel. */
@@ -60,20 +61,20 @@
 .fx11-ch{opacity:0;transition:opacity .1s ease}
 .fx11-ch.is-on{opacity:1}
 .fx11-caret{position:absolute;left:0;top:0;width:.5em;height:.8em;background:var(--lime);visibility:hidden;will-change:transform}
-.fx11-panel{position:absolute;z-index:3;left:0;right:0;top:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:clamp(24px,3.2cqw,48px) var(--gutter) clamp(20px,2.6cqw,40px);border-radius:calc(var(--radius) * 1.9) calc(var(--radius) * 1.9) 0 0;background:var(--lime);color:var(--on-lime);will-change:transform}
-.fx11-panel .lab-label{color:var(--on-lime)}
+.fx11-panel{position:absolute;z-index:3;left:0;right:0;top:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:clamp(24px,3.2cqw,48px) var(--gutter) clamp(20px,2.6cqw,40px);border-radius:calc(var(--radius) * 1.9) calc(var(--radius) * 1.9) 0 0;background:var(--lime-ground);color:var(--on-lime-ground);box-shadow:inset 0 2px 0 var(--on-lime-ground);will-change:transform}
+.fx11-panel .lab-label{color:var(--on-lime-ground)}
 .fx11-ptop{display:flex;justify-content:space-between;align-items:baseline;gap:6px 24px;flex-wrap:wrap}
 .fx11-ph{margin:clamp(18px,2.6cqw,40px) 0 0;font-size:clamp(40px,5.4cqw,100px);max-width:13ch}
 .fx11-axis{position:relative;min-height:0;list-style:none;margin:0;padding:0}
-.fx11-line{position:absolute;left:0;right:0;top:56%;height:1.5px;background:var(--on-lime);transform-origin:0 50%}
+.fx11-line{position:absolute;left:0;right:0;top:56%;height:1.5px;background:var(--on-lime-ground);transform-origin:0 50%}
 .fx11-tick{position:absolute;top:calc(56% + 12px);translate:-50% 0}
-.fx11-tick::before{content:"";position:absolute;left:50%;top:-12px;width:1px;height:7px;background:var(--on-lime)}
+.fx11-tick::before{content:"";position:absolute;left:50%;top:-12px;width:1px;height:7px;background:var(--on-lime-ground)}
 .fx11-tick.is-first{translate:0 0}
 .fx11-tick.is-first::before{content:none}
 .fx11-v{position:absolute;top:56%;width:0;height:0}
-.fx11-dot{position:absolute;left:-7px;top:-6px;width:14px;height:14px;border-radius:50%;background:var(--on-lime);box-shadow:0 0 0 5px var(--lime)}
-.fx11-stem{position:absolute;left:0;width:1px;background:var(--on-lime)}
-.fx11-card{position:absolute;left:-1px;display:grid;gap:10px;justify-items:start;width:max-content;max-width:min(360px,34cqw);padding-left:16px;border-left:1px solid var(--on-lime)}
+.fx11-dot{position:absolute;left:-7px;top:-6px;width:14px;height:14px;border-radius:50%;background:var(--on-lime-ground);box-shadow:0 0 0 5px var(--lime-ground)}
+.fx11-stem{position:absolute;left:0;width:1px;background:var(--on-lime-ground)}
+.fx11-card{position:absolute;left:-1px;display:grid;gap:10px;justify-items:start;width:max-content;max-width:min(360px,34cqw);padding-left:16px;border-left:1px solid var(--on-lime-ground)}
 .fx11-card p{margin:0}
 .fx11-card .lab-label{white-space:nowrap}
 .fx11-note{font-size:clamp(15px,1.25cqw,18px);line-height:1.35;max-width:24ch}
@@ -81,7 +82,7 @@
 .fx11-v.is-up .fx11-card{bottom:50px}
 .fx11-v.is-down .fx11-stem{top:8px;height:64px}
 .fx11-v.is-down .fx11-card{top:72px}
-.fx11-v.is-end .fx11-card{left:auto;right:-1px;padding:0 16px 0 0;border-left:0;border-right:1px solid var(--on-lime);justify-items:end;text-align:right}
+.fx11-v.is-end .fx11-card{left:auto;right:-1px;padding:0 16px 0 0;border-left:0;border-right:1px solid var(--on-lime-ground);justify-items:end;text-align:right}
 .fx11-static{display:grid;grid-template-rows:var(--stage-h) minmax(0,1fr);height:100%}
 .fx11-poster{position:relative;overflow:hidden}
 .fx11-poster>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none;filter:brightness(.74) saturate(.82) contrast(1.06)}

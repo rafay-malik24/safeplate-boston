@@ -1,4 +1,5 @@
-/* 09 Card stack · after Get Hyped (REF-E06). A lime lead card carries the section line, then one card
+/* 09 Card stack · after Get Hyped (REF-E06). A lead card on the accent ground (--lime-ground: deep olive
+   with lime type in D1 dark, never a wall of bright lime) carries the section line, then one card
    each for Pass, Conditional and Fail on alternating surfaces (lime belongs to no single result).
    Inside one sticky screen, each card holds at the top while the next one travels up a full screen and
    covers it; meanwhile it tips back in 3D (rotationX 40, scale 0.7, a small random rotationZ within
@@ -34,10 +35,10 @@
 .fx09-photo{grid-column:2;grid-row:3;align-self:end;justify-self:end;margin:0;width:clamp(150px,22cqw,330px);aspect-ratio:4/5;border-radius:var(--radius);overflow:hidden;border:clamp(4px,.45cqw,7px) solid var(--lime);rotate:3deg;background:var(--surface)}
 .fx09-card:nth-child(3) .fx09-photo{rotate:-2.5deg}
 .fx09-photo img{width:100%;height:100%;object-fit:cover}
-.fx09-card--lead{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
-.fx09-card--lead .fx09-tag{border-color:var(--on-lime);color:var(--on-lime)}
-.fx09-card--lead .fx09-count{grid-column:2;grid-row:1;justify-self:end;margin:0;color:var(--on-lime)}
-.fx09-title{grid-column:1/3;grid-row:2;align-self:center;margin:0;font-size:clamp(52px,10.6cqw,190px);color:var(--on-lime)}
+.fx09-card--lead{background:var(--lime-ground);border-color:var(--on-lime-ground);color:var(--on-lime-ground)}
+.fx09-card--lead .fx09-tag{border-color:var(--on-lime-ground);color:var(--on-lime-ground)}
+.fx09-card--lead .fx09-count{grid-column:2;grid-row:1;justify-self:end;margin:0;color:var(--on-lime-ground)}
+.fx09-title{grid-column:1/3;grid-row:2;align-self:center;margin:0;font-size:clamp(52px,10.6cqw,190px);color:var(--on-lime-ground)}
 .fx09-title span{display:block}
 .fx09-card--lead .fx09-foot{grid-column:1/3;max-width:none;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px}
 .fx09-card--lead .fx09-line{max-width:34ch}

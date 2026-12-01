@@ -1,9 +1,10 @@
-/* 14 Scribble · after Truus (REF-E15b, Dennis Snellenberg + Jordan Gilroy). Device frame. A lime intro
-   screen holds a small SafePlate mark (wiggling in 300 ms steps(2), as the reference's logo does). Then a
+/* 14 Scribble · after Truus (REF-E15b, Dennis Snellenberg + Jordan Gilroy). Device frame. An intro
+   screen on the accent ground (--lime-ground: deep olive, the mark in lime in D1 dark) holds a small
+   SafePlate mark (wiggling in 300 ms steps(2), as the reference's logo does). Then a
    very thick hand-drawn scribble that already covers the whole screen erases itself from its start:
    drawSVG "0% 100%" → "100% 100%" (2 s, power2.inOut) while its width thins from 31 % to 8 % of the
-   screen diagonal (2 s, a thinning CustomEase) and the lime ground, set to 0.2, fades out linearly (2 s).
-   The lime and the mark are painted through the stroke (an SVG mask), so the mark leaves with the stroke.
+   screen diagonal (2 s, a thinning CustomEase) and the accent ground, set to 0.2, fades out linearly (2 s).
+   The accent ground and the mark are painted through the stroke (an SVG mask), so the mark leaves with the stroke.
    The path's last stretch runs off the bottom-right corner, so on screen the stroke end exits at speed,
    ~1 s in (reference: ~1.0 s). From 0.57 s the headline words pop: scale 0 → 1 (1.3 s expo.out) and
    xPercent 100 → 0 (1.3 s elastic.out(1, 0.75)), 50 ms apart; the bell sticker spins in (rotate 360 → 0,
@@ -16,7 +17,7 @@
 
   const PHOTO = "teal-banquette";
   const IDEA = LAB.copy.ideas[5];
-  const HOLD = 1.0;          // lime intro with the mark before the scribble (reference: ~1.1 s in)
+  const HOLD = 1.0;          // accent-ground intro with the mark before the scribble (reference: ~1.1 s in)
   const WORDS_AT = 0.57;     // words start this long after the scribble (reference ~2,000 − 1,435 ms)
   const ONSCREEN = 0.5;      // share of the path that crosses the screen; the rest exits off-corner
   const THIN = CustomEase.create("fx14-thin", "M0,0 C0.3,0 0.3,0.62 0.44,0.84 0.58,1 0.74,1 1,1");
@@ -51,8 +52,8 @@
 .fx14-note__name{margin:0;font-weight:600;font-size:16px;line-height:1.2;color:var(--ink)}
 .fx14-note .lab-label{font-size:12px}
 .fx14-intro{position:absolute;inset:0;z-index:5;width:100%;height:100%;pointer-events:none}
-.fx14-intro .fx14-fill,.fx14-intro .fx14-tint{fill:var(--lime)}
-.fx14-mark{fill:var(--on-lime);transform-box:fill-box;transform-origin:50% 50%;animation:fx14-wiggle .3s steps(2,jump-none) infinite}
+.fx14-intro .fx14-fill,.fx14-intro .fx14-tint{fill:var(--lime-ground)}
+.fx14-mark{fill:var(--on-lime-ground);transform-box:fill-box;transform-origin:50% 50%;animation:fx14-wiggle .3s steps(2,jump-none) infinite}
 @keyframes fx14-wiggle{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 @container (max-width: 599px){
   .fx14-head{font-size:12.6cqw}
@@ -147,7 +148,7 @@
       // the sticker rides with "when"; the underline with "changes."
       const whenIdx = wordEls.findIndex((w) => /when/.test(w.textContent));
 
-      /* ---------- the intro: lime + mark painted through the scribble (mask) ---------- */
+      /* ---------- the intro: accent ground + mark painted through the scribble (mask) ---------- */
       const path = h("svg:path", { fill: "none", stroke: "#fff", "stroke-linecap": "round", "stroke-linejoin": "round" });
       const mask = h("svg:mask", { id: uid, maskUnits: "userSpaceOnUse", x: "0", y: "0" }, path);
       const tint = h("svg:rect", { class: "fx14-tint", x: "0", y: "0" });
