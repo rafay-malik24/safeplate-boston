@@ -116,3 +116,8 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
 - 2026-11-27 · The lab is plain HTML + classic scripts (one file per effect registering into `window.LAB`)
   so it opens from file:// in Chrome (Chrome blocks ES-module imports from file://); three.js loads as a
   module from a pinned CDN URL via an importmap. Libraries pinned from CDN; never shipped by Vite.
+- 2026-12-01 · **App UI options (Phase 1D)** (Rafay): landing/main page later; now the functional app UI in a
+  second HTML tab, `design-lab/app-ui.html`, DoorDash-like in UI and colour, mobile + desktop, palette
+  switcher with A1 Stainless light preferred. DoorDash is inspiration for patterns only: no logo, name,
+  assets or copy. 3 options for Home and Restaurant detail (Feed / Map + list / Compact), one design for
+  the other screens until a direction is picked. Lab screens S4–S6 superseded. Brief: docs/APP_UI_BRIEF.md.

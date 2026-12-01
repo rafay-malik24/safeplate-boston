@@ -4,8 +4,8 @@ Read this first in every session. Each phase ends with a ≤10-line summary, upd
 its decision records (docs/decisions/), and a git commit. Rafay runs /clear between phases.
 
 ## Resume notes (update as you go)
-- Current phase: **1C (one-page HTML effects lab) in progress**; brief docs/LAB_BRIEF.md, plan in Phase 1C
-  below. Stop when the lab is ready and wait for Rafay's picks. Do NOT start Phase 2.
+- Current phase: **1D (app UI options page, design-lab/app-ui.html)**; brief docs/APP_UI_BRIEF.md. The effects
+  lab (1C, docs/LAB_BRIEF.md) is done apart from noted follow-ups. Landing page comes later. Do NOT start Phase 2.
 - FX lab: `npm run dev` then http://localhost:5173/fx (library) and http://localhost:5173/fx/composer.
   Tests: `npm run test:a11y` (axe + reduced motion + overflow per component; `FX_IDS=H01` filters),
   `npm run test:contrast -w @safeplate/frontend`.
@@ -105,6 +105,15 @@ Sonnet for research/measurement, Opus for building + critique; commit after each
 - [ ] Full-page QA (desktop + mobile, overlap/overflow, previews, copy-picks); open in Chrome; report and wait
 ### After picks (when Rafay says)
 - [ ] Final site in the React app with the picks + E01/F1a/F1b/E14, chosen type + icons; trace loop on picks; WCAG; commit
+
+## Phase 1D: app UI options (functional screens)  ← current
+Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default, mobile + desktop.
+- [ ] Research: DoorDash UI patterns (public pages, measured; patterns only)
+- [ ] Shell: design-lab/app-ui.html (option/screen/viewport tabs, palette/mode/type/icon switchers, pick + notes, Copy my picks)
+- [ ] Home ×3 options (A Feed, B Map + list, C Compact) · [ ] Restaurant detail ×3 options
+- [ ] Nearby map · [ ] Search + filters · [ ] Following + alerts · [ ] Insights · [ ] Account / Sign in
+- [ ] QA (1440 + 390, axe, overflow), critique, fixes; open in Chrome; report and wait
+- Lab follow-ups: accent-ground pass (09, 11–15, 23, 25, 29, 32); critique-4 (26–32) fixes deferred; lab S4–S6 superseded by this page
 
 ## Phase 2: apply picks
 - [ ] Record the build line in DECISIONS.md; DDR-006..012 → Accepted (reasons, tweaks)
