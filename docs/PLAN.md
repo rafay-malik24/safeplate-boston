@@ -108,8 +108,8 @@ Sonnet for research/measurement, Opus for building + critique; commit after each
 
 ## Phase 1D: app UI options (functional screens)  ← current
 Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default, mobile + desktop.
-- [ ] Research: DoorDash UI patterns (public pages, measured; patterns only)
-- [ ] Shell: design-lab/app-ui.html (option/screen/viewport tabs, palette/mode/type/icon switchers, pick + notes, Copy my picks)
+- [x] Research: DoorDash blocked headless access (403, not evaded); SafePlate spec from known patterns (research/app-ui/doordash-patterns.md)
+- [x] Shell: design-lab/app-ui.html (option/screen/viewport tabs, palette/mode/type/icon switchers, pick + notes, Copy my picks)
 - [ ] Home ×3 options (A Feed, B Map + list, C Compact) · [ ] Restaurant detail ×3 options
 - [ ] Nearby map · [ ] Search + filters · [ ] Following + alerts · [ ] Insights · [ ] Account / Sign in
 - [ ] QA (1440 + 390, axe, overflow), critique, fixes; open in Chrome; report and wait
