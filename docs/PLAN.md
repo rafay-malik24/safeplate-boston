@@ -113,7 +113,7 @@ Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default,
 - [ ] Home ×3 options (A Feed, B Map + list, C Compact) · [ ] Restaurant detail ×3 options
 - [ ] Nearby map · [ ] Search + filters · [ ] Following + alerts · [ ] Insights · [ ] Account / Sign in
 - [ ] QA (1440 + 390, axe, overflow), critique, fixes; open in Chrome; report and wait
-- Lab follow-ups: accent-ground pass (09, 11–15, 23, 25, 29, 32); critique-4 (26–32) fixes deferred; lab S4–S6 superseded by this page
+- Lab follow-ups: [x] accent-ground pass (09, 11–15, 23, 25, 29, 32: ≤ 6 % bright lime); critique-4 (26–32) fixes deferred; lab S4–S6 superseded by this page
 
 ## Phase 2: apply picks
 - [ ] Record the build line in DECISIONS.md; DDR-006..012 → Accepted (reasons, tweaks)
