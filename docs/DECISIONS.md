@@ -132,3 +132,10 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   note: the agent loaded Resy's homepage 10 times (budget 2) while dismissing a privacy modal, ≥ 3 s apart; logged
   as a politeness overrun. Yelp, The Infatuation, HappyCow (robots) and OpenTable, Michelin, Uber Eats (blocked)
   were skipped, never evaded.
+- 2026-12-02 · **App picks → build (Phase 2 + 5a)** (Rafay): A1 Stainless light, type T5 Open Gauge (Geologica +
+  SUSE Mono, Fontsource, OFL), icons I2 Tabler (@tabler/icons-react, MIT), plus lab F1a (Nearby map + photo list) and
+  fx 21 re-rank. No Home/Restaurant option was ticked, so the main session chose Home = A Feed + D's last-three-inspection
+  slots + a "Help me choose" re-rank entry, Restaurant = A Store page + D's timeline as its Inspections section (DoorDash
+  structure, differentiated by inspection-first details; cheap to swap). Frontend built on a mock adapter that mirrors
+  shared/api.ts so Phase 4/5 swaps in fetch. Photo slots fall back to a designed tile (the City data has no photos).
+  Brief: docs/APP_BUILD_BRIEF.md.

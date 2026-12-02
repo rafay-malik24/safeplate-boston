@@ -4,8 +4,8 @@ Read this first in every session. Each phase ends with a ≤10-line summary, upd
 its decision records (docs/decisions/), and a git commit. Rafay runs /clear between phases.
 
 ## Resume notes (update as you go)
-- Current phase: **1D (app UI options page, design-lab/app-ui.html)**; brief docs/APP_UI_BRIEF.md. The effects
-  lab (1C, docs/LAB_BRIEF.md) is done apart from noted follow-ups. Landing page comes later. Do NOT start Phase 2.
+- Current phase: **2 + 5a (app frontend on mock data)**; brief docs/APP_BUILD_BRIEF.md. 1D (design-lab/app-ui.html) done; brief docs/APP_UI_BRIEF.md. The effects
+  lab (1C, docs/LAB_BRIEF.md) is done apart from noted follow-ups. Landing page comes later.
 - FX lab: `npm run dev` then http://localhost:5173/fx (library) and http://localhost:5173/fx/composer.
   Tests: `npm run test:a11y` (axe + reduced motion + overflow per component; `FX_IDS=H01` filters),
   `npm run test:contrast -w @safeplate/frontend`.
@@ -106,7 +106,7 @@ Sonnet for research/measurement, Opus for building + critique; commit after each
 ### After picks (when Rafay says)
 - [ ] Final site in the React app with the picks + E01/F1a/F1b/E14, chosen type + icons; trace loop on picks; WCAG; commit
 
-## Phase 1D: app UI options (functional screens)  ← current
+## Phase 1D: app UI options (functional screens)
 Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default, mobile + desktop.
 - [x] Research: DoorDash blocked headless access (403, not evaded); SafePlate spec from known patterns (research/app-ui/doordash-patterns.md)
 - [x] Shell: design-lab/app-ui.html (option/screen/viewport tabs, palette/mode/type/icon switchers, pick + notes, Copy my picks)
@@ -115,9 +115,19 @@ Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default,
 - [x] Motion layer (Rafay): slide push/pop, card zoom in/out, tab cross-fade, shimmer skeletons, desktop progress bar, collapsible rail, Phosphor fill-active icons (+ Fluent option)
 - [x] Critique 1 + fix pass (motion, map/home-b/c/nearby, restaurant a/b/c)
 - [x] Options D Timeline rows, E Guide, F My Places (other restaurant apps; Rafay 2026-12-02)
-- [ ] Rafay picks options (Rafay, 2026-12-02: decide first; full QA + polish of Search/Following/Insights/Account after the picks)
-- [ ] Full QA (1440 + 390, axe, overflow, motion) after picks
+- [x] Rafay picks (2026-12-02): A1 light, T5 Open Gauge, I2 Tabler, + lab F1a and fx 21 re-rank; Home A+D slots, Restaurant A+D timeline (main-session call, DECISIONS)
+- [ ] Full QA of the lab page: superseded by QA of the React build (Phase 2 + 5a)
 - Lab follow-ups: [x] accent-ground pass (09, 11–15, 23, 25, 29, 32: ≤ 6 % bright lime); critique-4 (26–32) fixes deferred; lab S4–S6 superseded by this page
+
+## Phase 2 + 5a: app frontend on mock data  ← current (brief docs/APP_BUILD_BRIEF.md)
+- [x] Deps: @tabler/icons-react 3.55.0, @fontsource-variable/geologica, @fontsource-variable/suse-mono
+- [ ] Foundation A: tokens (A1 light/dark), T5 fonts, Tabler Icon, app shell (rail, top bar, tab bar), nav motion, progress bar, skeletons, core ui/ components, routes
+- [ ] Foundation B: data/ (SafePlateApi mirroring shared/api.ts, canonical mock roster, latency, TanStack hooks, mock session)
+- [ ] Screens 1: Home (A + D slots), Nearby (F1a), Re-rank finder (/choose)
+- [ ] Screens 2: Restaurant (A + D timeline), Chain comparison, Search
+- [ ] Screens 3: Following + Alerts, Insights, Account / Login / Register, Privacy / About / Terms, Admin demo, 404
+- [ ] QA (1440 + 390: axe, overflow, motion, reduced motion) + critique + fix pass
+- [ ] docs/DESIGN_SYSTEM.md; typecheck, build, tests; commit + push
 
 ## Phase 2: apply picks
 - [ ] Record the build line in DECISIONS.md; DDR-006..012 → Accepted (reasons, tweaks)
