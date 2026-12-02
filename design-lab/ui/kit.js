@@ -125,7 +125,7 @@
     { id: "insights", label: "Insights", icon: "chart" },
     { id: "account", label: "Account", icon: "user" },
   ];
-  const TABS = ["home", "search", "following", "account"];
+  const TABS = ["home", "nearby", "search", "following", "account"]; // 5 tabs [P]; Nearby added with the map screens
   K.NAV = NAV;
   K.TABS = TABS;
 
@@ -266,7 +266,7 @@
         opts.bell === false ? null : K.iconButton({ icon: "bell", label: "Alerts", href: ctx.href("following"), badge: ctx })));
   };
 
-  /** K.tabBar(ctx, { active }) — phone bottom tab bar: Home, Search, Following, Account (icon + label, 56 px + safe area) */
+  /** K.tabBar(ctx, { active }) — phone bottom tab bar: Home, Nearby, Search, Following, Account (icon + label, 56 px + safe area) */
   K.tabBar = function (ctx, opts) {
     opts = opts || {};
     return h("nav", { class: "uk-tabs", "aria-label": K.label(ctx, "SafePlate") },

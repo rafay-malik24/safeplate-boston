@@ -121,3 +121,7 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   switcher with A1 Stainless light preferred. DoorDash is inspiration for patterns only: no logo, name,
   assets or copy. 3 options for Home and Restaurant detail (Feed / Map + list / Compact), one design for
   the other screens until a direction is picked. Lab screens S4–S6 superseded. Brief: docs/APP_UI_BRIEF.md.
+- 2026-12-01 · App UI: the phone tab bar has 5 tabs (Home, Nearby, Search, Following, Account): Nearby is the
+  product's core task, so it gets its own tab, not a Home sub-view. The app-ui page uses a drawn SVG map of
+  Boston (abstract streets/river/parks, pins from roster lat/lng) because OSM tiles refuse file:// requests; the
+  real app uses Leaflet + OpenStreetMap (ADR-011) with the same pin design and list equivalent.

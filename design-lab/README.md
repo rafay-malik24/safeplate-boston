@@ -111,6 +111,13 @@ there in core mode (`window.LAB_CORE_ONLY`: h, copy, roster, media, icons, statu
   Nothing on `<body>`; popovers stay inside `root`. Extra app glyphs: `node design-lab/qa/ui-icons.mjs` → ui/icons.js.
 - Shared overlays `ui/overlays.js` (first in `UI_FILES`): `UI.overlays.sheet` (phone bottom sheet / desktop side panel; focus
   trap, Escape, inert, focus returns), `.popover` (under a button), `.snackbar` (+ `.snackHost()`, Undo, pauses on hover/focus), `.flip`.
+- Map `ui/map.js` + `ui/map.css` (drawn Boston placeholder for OSM; pins from roster lat/lng, status shape + colour):
+  `UI.map(ctx, { places, label, here, radius, fit, insets, interactive, onSelect, onHover, onMove, onLocate })` →
+  `{ el, overlay, setPlaces, highlight, select, setRadius, fit, zoomBy, panTo, center, setInsets, focusPin }`; pins are a
+  one-tab-stop button list (arrows), surface pans with arrows / + −, zoom + locate buttons, legend, scale, attribution;
+  `interactive: false` = static thumbnail. `UI.map.sheet(ctx, { title, body, state, fullTop, onChange })` = peek / half /
+  full bottom sheet (Map · Both · List buttons + drag). `ui/places.js`: `UI.places.{filters, matches, bar, menu, preview,
+  sort, scrollIntoFrame, nearestArea}` (filter pills + Cuisine / Sort menus over one model; Home B/C and Nearby use them).
 - QA: `node design-lab/qa/ui-shoot.mjs [--ids=home-a] [--palette=A1 --theme=dark]` → qa/out/ui-…/ (page, desktop
   1:1 and phone 1:1 top/mid/end, phone 320) + report.json; fails on console errors, overflow at 390/320 in the
   phone frame, anything cut by a frame edge, `<body>` additions, axe violations.
