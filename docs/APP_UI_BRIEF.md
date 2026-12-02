@@ -32,3 +32,10 @@ left rail collapses with a smooth slide left (toggle, remembered). Reduced motio
 skeletons. Icons: DoorDash's are proprietary; closest open sets = Phosphor (MIT, regular + fill; new
 default, filled when active), Material Symbols Rounded (Apache-2.0), Fluent UI System Icons (MIT,
 regular/filled pairs; added as an option after its license file is checked).
+
+## Rafay, 2026-12-02 (third request, verbatim)
+> can you differentiate it from doodash a little. Can you find other restaurant type apps and also like give me some UI options that they have or something similar to them? I will choose and then we will build the backend
+
+Calls: research ~8 restaurant apps beyond DoorDash (public sites + App Store screenshots; patterns only, no
+branding/assets/copy, no evasion); build 3 new, clearly different directions as Home + Restaurant options
+D/E/F (mobile + desktop) in app-ui.html next to A/B/C; Rafay picks; then backend (Phase 3: database + ETL).
