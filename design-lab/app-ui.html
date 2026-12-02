@@ -17,18 +17,19 @@
     { id: "nearby", label: "Nearby", plan: "Map with a list beside it (desktop) or a bottom sheet (phone); every pin has a list row." },
     { id: "search", label: "Search", plan: "Search field, recent searches, filter pills and a sort sheet, results with live count." },
     { id: "restaurant", label: "Restaurant", options: [
-      { id: "a", label: "Feed", plan: "Store-page layout: header, result + risk row, Follow, sticky tabs for inspections and violations." },
-      { id: "b", label: "Map + list", plan: "Location map beside the facts and inspection list; nearby alternatives listed." },
-      { id: "c", label: "Compact", plan: "Dense facts table and a timeline list, no hero." } ] },
+      { id: "a", label: "Store page", plan: "Wide photo with an info card over it, sticky Overview · Inspections · Violations · Compare nav; desktop side panel with result, risk and Follow." },
+      { id: "b", label: "Map + sheet", plan: "The detail as a sheet over a map of the place and its neighbours; nearby alternatives with their results." },
+      { id: "c", label: "Record", plan: "Document-like: a summary block, then a dense inspection log table with year and severity filters." } ] },
     { id: "following", label: "Following", plan: "Followed places with their latest result; alerts inbox with unread markers." },
     { id: "insights", label: "Insights", plan: "Boston-wide pass rates, common violations and neighborhoods, as of Nov 1, 2026." },
     { id: "account", label: "Account", plan: "Sign in / create account; settings for alerts and location (used per request only)." }
   ];
   // Screen files to load (ui/<id>.js, ordered). Missing files show a "not built yet" placeholder.
   window.UI_FILES = [
+    "overlays", "map", "places",
     "home-a", "home-b", "home-c",
     "nearby", "search",
-    "restaurant-a", "restaurant-b", "restaurant-c",
+    "restaurant-parts", "restaurant-a", "restaurant-b", "restaurant-c",
     "following", "insights", "account"
   ];
   // lab.js runs in core-only mode here: shared data, media, icons, status, palettes, no effects shell.
@@ -38,6 +39,7 @@
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="app-ui.css">
 <link rel="stylesheet" href="ui/kit.css">
+<link rel="stylesheet" href="ui/map.css">
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>

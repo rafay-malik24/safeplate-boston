@@ -109,6 +109,8 @@ there in core mode (`window.LAB_CORE_ONLY`: h, copy, roster, media, icons, statu
 - Both frames live in one document: ids via `ctx.uid`, landmark names via `K.label(ctx, name)`, never name a
   `<section>` (it becomes a duplicate region), screen title is an `<h2>` (the page owns the h1, sections h3, cards h4).
   Nothing on `<body>`; popovers stay inside `root`. Extra app glyphs: `node design-lab/qa/ui-icons.mjs` → ui/icons.js.
+- Shared overlays `ui/overlays.js` (first in `UI_FILES`): `UI.overlays.sheet` (phone bottom sheet / desktop side panel; focus
+  trap, Escape, inert, focus returns), `.popover` (under a button), `.snackbar` (+ `.snackHost()`, Undo, pauses on hover/focus), `.flip`.
 - QA: `node design-lab/qa/ui-shoot.mjs [--ids=home-a] [--palette=A1 --theme=dark]` → qa/out/ui-…/ (page, desktop
   1:1 and phone 1:1 top/mid/end, phone 320) + report.json; fails on console errors, overflow at 390/320 in the
   phone frame, anything cut by a frame edge, `<body>` additions, axe violations.
