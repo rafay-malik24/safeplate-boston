@@ -129,7 +129,7 @@ Indexes (each justified by a SQL comment in 03_indexes.sql):
 - **sp_chain_comparison(chain_id)**: every location with latest result and risk score.
 - **sp_reviews_vs_inspections(min_reviews)**: AVG(rating) vs risk score and latest result.
 - **trg_inspection_after_insert**: `IF COALESCE(@disable_alerts, 0) = 0 THEN` if the new
-  inspection's result category is 'fail', INSERT an ALERT for every FOLLOW row of that license.
+  inspection's result category is 'fail' or 'closed', INSERT an ALERT for every FOLLOW row of that license.
 - db/queries/: showcase queries (joins, aggregation, subqueries, window functions, spatial), each
   with a comment on what it demonstrates.
 - Files: db/setup/00_users.sql (Rafay runs as root); db/schema/01_tables.sql, 02_lookups.sql,

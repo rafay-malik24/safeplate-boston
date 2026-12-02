@@ -26,7 +26,7 @@ export const routes = {
   meta: { method: "GET", path: "/meta", auth: "public", response: S.DataFreshness },
 
   nearby: { method: "GET", path: "/establishments/nearby", auth: "public", query: S.NearbyQuery, response: z.object({ items: z.array(S.NearbyEstablishment) }) },
-  search: { method: "GET", path: "/establishments/search", auth: "public", query: S.SearchQuery, response: S.paginated(S.EstablishmentSummary) },
+  search: { method: "GET", path: "/establishments/search", auth: "public", query: S.SearchQuery, response: S.SearchResponse },
   establishment: { method: "GET", path: "/establishments/:licenseNo", auth: "public", params: S.LicenseNoParams, response: S.EstablishmentDetail },
   inspections: { method: "GET", path: "/establishments/:licenseNo/inspections", auth: "public", params: S.LicenseNoParams, response: z.object({ items: z.array(S.Inspection) }) },
   reviews: { method: "GET", path: "/establishments/:licenseNo/reviews", auth: "public", params: S.LicenseNoParams, response: z.object({ items: z.array(S.Review) }) },
@@ -39,7 +39,7 @@ export const routes = {
 
   recovery: { method: "GET", path: "/insights/recovery", auth: "public", response: z.object({ items: z.array(S.RecoveryInsight) }) },
   reviewsVsInspections: { method: "GET", path: "/insights/reviews-vs-inspections", auth: "public", query: S.MinReviewsQuery, response: z.object({ items: z.array(S.ReviewsVsInspections) }) },
-  neighborhoodInsights: { method: "GET", path: "/insights/neighborhoods", auth: "public", response: z.object({ items: z.array(S.NeighborhoodInsight) }) },
+  neighborhoodInsights: { method: "GET", path: "/insights/neighborhoods", auth: "public", response: z.object({ items: z.array(S.NeighborhoodInsight), city: S.CityInsight.optional() }) },
 
   register: { method: "POST", path: "/auth/register", auth: "public", body: S.RegisterBody, response: S.User },
   login: { method: "POST", path: "/auth/login", auth: "public", body: S.LoginBody, response: S.User },

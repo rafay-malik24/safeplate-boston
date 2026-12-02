@@ -28,7 +28,13 @@ export const Result = z.object({
 });
 
 /** Latest inspection result shown on every card; always carries its date (4.10). */
-export const LatestResult = Result.extend({ date: IsoDate });
+export const LatestResult = Result.extend({
+  date: IsoDate,
+  /** UI: violations cited at that visit ("3 violations · 1 critical"); optional until the API sends it. */
+  violationCount: z.number().int().nonnegative().optional(),
+  /** UI: critical (severity 3) violations at that visit. */
+  criticalCount: z.number().int().nonnegative().optional(),
+});
 
 export const Neighborhood = z.object({ id: z.number().int().positive(), name: z.string().max(80) });
 export const ViolationCategory = z.object({
@@ -51,11 +57,31 @@ export const EstablishmentSummary = z.object({
   latestResult: LatestResult.nullable(),
   /** SafePlate's own estimate (v_risk_score); null = not enough recent data. */
   riskScore: RiskScore.nullable(),
+  /** UI: null until a photo source exists; UI shows a tile. */
+  photoUrl: z.string().max(500).nullable().optional(),
+  /** UI: cuisine label ("Noodles"); source TBD, e.g. OpenStreetMap. */
+  cuisine: z.string().max(60).nullable().optional(),
+  /** UI: cuisine group id for the Cuisine filter ("noodles"), derived from cuisine; same source TBD. */
+  cuisineGroup: z.string().max(40).nullable().optional(),
+  /** UI: latest results, newest first (up to 5), for the last-three inspection slots and result strips. */
+  recentResults: z.array(LatestResult).max(5).optional(),
+  /** UI: inspections on record, for "+N more" next to the slots. */
+  inspectionCount: z.number().int().nonnegative().optional(),
 });
 
 /** sp_nearby rows add an exact distance in meters. */
 export const NearbyEstablishment = EstablishmentSummary.extend({
   distanceM: z.number().nonnegative(),
+});
+
+/** UI: one comparison scope for "How it compares" (Boston or the place's neighborhood). */
+export const RiskScope = z.object({
+  scope: z.enum(["city", "neighborhood"]),
+  label: z.string().max(80),
+  median: RiskScore.nullable(),
+  count: z.number().int().nonnegative(),
+  /** every kitchen in scope (beeswarm dots + table); may be omitted when the scope is large */
+  points: z.array(z.object({ licenseNo: LicenseNo, name: z.string().max(200), risk: RiskScore })).optional(),
 });
 
 export const EstablishmentDetail = EstablishmentSummary.extend({
@@ -64,6 +90,12 @@ export const EstablishmentDetail = EstablishmentSummary.extend({
   chain: z.object({ id: z.number().int().positive(), name: z.string().max(200) }).nullable(),
   followerCount: z.number().int().nonnegative(),
   reviewSummary: z.object({ count: z.number().int().nonnegative(), average: z.number().min(1).max(5).nullable() }),
+  /** UI: the chain's location count ("has 3 locations in Boston"); null when not part of a chain. */
+  chainLocationCount: z.number().int().positive().nullable().optional(),
+  /** UI: SafePlate's estimate moved without a new visit (an older visit left the 24-month window). */
+  riskChange: z.object({ from: RiskScore, to: RiskScore, at: IsoDateTime }).nullable().optional(),
+  /** UI: this kitchen's estimate against Boston and its neighborhood ("How it compares"). */
+  riskCompare: z.array(RiskScope).optional(),
 });
 
 export const Violation = z.object({
@@ -74,6 +106,8 @@ export const Violation = z.object({
   category: z.string().max(40),
   status: z.string().max(20).nullable(), // e.g. Pass / Fail as recorded
   comments: z.string().max(4000).nullable(),
+  /** UI: plain-language line shown before the City's wording (SafePlate copy keyed by code). */
+  plain: z.string().max(300).nullable().optional(),
 });
 
 export const Inspection = z.object({
@@ -111,6 +145,8 @@ export const RecoveryInsight = z.object({
   nextPassDate: IsoDate.nullable(),
   daysToRecover: z.number().int().nonnegative().nullable(),
   isRepeatFailure: z.boolean(),
+  /** UI: the place now (latest result, neighborhood, photo) for "passed again after a fail" cards. */
+  establishment: EstablishmentSummary.optional(),
 });
 
 export const ReviewsVsInspections = z.object({
@@ -122,11 +158,62 @@ export const ReviewsVsInspections = z.object({
   latestResult: LatestResult.nullable(),
 });
 
+/** UI: one month of City results (Insights charts). month = YYYY-MM. */
+export const MonthlyResults = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  inspections: z.number().int().nonnegative(),
+  passed: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+});
+
+/** UI: a violation type and how often it was cited in the period (Insights "most common"). */
+export const ViolationCount = z.object({
+  code: z.string().max(16),
+  description: z.string().max(500),
+  plain: z.string().max(300).nullable(),
+  severity: Severity,
+  category: z.string().max(40),
+  citations: z.number().int().nonnegative(),
+});
+
+/** UI: Boston-wide headline numbers for one data release. */
+export const CityStats = z.object({
+  periodStart: IsoDate,
+  periodEnd: IsoDate,
+  inspections: z.number().int().nonnegative(),
+  passRate: z.number().min(0).max(1),
+  establishments: z.number().int().nonnegative(),
+  neighborhoods: z.number().int().nonnegative(),
+});
+
+/** UI: Boston-wide breakdown for the Insights screen (headline + results + months + common violations). */
+export const CityInsight = CityStats.extend({
+  passed: z.number().int().nonnegative(),
+  conditional: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  passRatePrevYear: z.number().min(0).max(1).nullable(),
+  criticalCitations: z.number().int().nonnegative(),
+  months: z.array(MonthlyResults),
+  topViolations: z.array(ViolationCount),
+});
+
 export const NeighborhoodInsight = z.object({
   neighborhood: Neighborhood,
   establishments: z.number().int().nonnegative(),
   failRate: z.number().min(0).max(1),
   averageRiskScore: z.number().min(0).max(100).nullable(),
+  /** UI: inspections in the period (Insights scoped to a neighborhood). */
+  inspections: z.number().int().nonnegative().optional(),
+  /** UI: how those inspections ended (passed / conditional / failed). */
+  passed: z.number().int().nonnegative().optional(),
+  conditional: z.number().int().nonnegative().optional(),
+  failed: z.number().int().nonnegative().optional(),
+  /** UI: share passed in the 12 months before the period ("change vs the year before"). */
+  passRatePrevYear: z.number().min(0).max(1).nullable().optional(),
+  /** UI: monthly results for the neighborhood's chart. */
+  months: z.array(MonthlyResults).optional(),
+  /** UI: most common violations in the neighborhood. */
+  topViolations: z.array(ViolationCount).optional(),
 });
 
 // ---------- Users, follows, alerts ----------
@@ -145,6 +232,8 @@ export const Follow = z.object({
   followedAt: IsoDateTime,
   latestResult: LatestResult.nullable(),
   riskScore: RiskScore.nullable(),
+  /** UI: the place itself (photo, cuisine, coordinates, last results) for the follow card. */
+  establishment: EstablishmentSummary.optional(),
 });
 
 export const Alert = z.object({
@@ -156,9 +245,23 @@ export const Alert = z.object({
   result: Result,
   createdAt: IsoDateTime,
   isRead: z.boolean(),
+  /** UI: the visit before this one ("Before: Pass, Mar 4, 2026"). */
+  previousResult: LatestResult.nullable().optional(),
+  /** UI: violations cited at this visit. */
+  violationCount: z.number().int().nonnegative().optional(),
+  /** UI: critical violations at this visit. */
+  criticalCount: z.number().int().nonnegative().optional(),
+  /** UI: the place itself (photo, neighborhood) for the alert row. */
+  establishment: EstablishmentSummary.optional(),
 });
 
-export const DataFreshness = z.object({ lastLoadedAt: IsoDateTime });
+export const DataFreshness = z.object({
+  lastLoadedAt: IsoDateTime,
+  /** UI: the date the published City data runs to ("Data as of Nov 1, 2026"). */
+  asOf: IsoDate.optional(),
+  /** UI: Boston-wide headline numbers for that release. */
+  stats: CityStats.optional(),
+});
 
 // ---------- Requests ----------
 
@@ -200,6 +303,11 @@ export const NearbyQuery = z.object({
   limit: Limit(50, 25),
 });
 
+/** A comma-separated query value ("pass,fail") or an array, parsed into a list. */
+const csv = <T extends z.ZodTypeAny>(item: T, max: number) =>
+  z.preprocess((v) => (typeof v === "string" ? v.split(",").filter((x) => x !== "") : v), z.array(item).min(1).max(max));
+
+/** With lat/lng (UI addition), "relevance" is nearest first (after name matches when q is set); ties break by distance. */
 export const SearchSort = z.enum(["relevance", "name", "risk", "recent"]);
 export const SearchQuery = z.object({
   q: z.string().trim().max(100).optional(),
@@ -209,6 +317,30 @@ export const SearchQuery = z.object({
   sort: SearchSort.default("relevance"),
   limit: Limit(50, 20),
   offset: Offset,
+  /** UI: several latest-result categories at once ("pass,conditional"). */
+  results: csv(ResultCategory, 5).optional(),
+  /** UI: several neighborhood ids at once ("2,11"). */
+  neighborhoods: csv(z.coerce.number().int().positive(), 23).optional(),
+  /** UI: cuisine group ids ("noodles,bakery"); source TBD like cuisine. */
+  cuisines: csv(z.string().max(40).regex(/^[a-z-]+$/), 20).optional(),
+  /** UI: lowest risk estimate to include (inclusive). */
+  riskMin: z.coerce.number().int().min(0).max(100).optional(),
+  /** UI: highest risk estimate to include (inclusive). */
+  riskMax: z.coerce.number().int().min(0).max(100).optional(),
+  /** UI: latest inspection within this many days of the data's as-of date. */
+  withinDays: z.coerce.number().int().min(1).max(3650).optional(),
+  /** UI: a point for distances and nearest-first relevance; used for this request only, never stored or logged. */
+  lat: z.coerce.number().pipe(Latitude).optional(),
+  /** UI: the point's longitude (goes with lat). */
+  lng: z.coerce.number().pipe(Longitude).optional(),
+});
+
+/** UI: counts per filter option, each with the other filters applied (Search shows them on every option). */
+export const SearchFacets = z.object({
+  result: z.array(z.object({ value: ResultCategory, count: z.number().int().nonnegative() })),
+  neighborhood: z.array(z.object({ id: z.number().int().positive(), name: z.string().max(80), count: z.number().int().nonnegative() })),
+  cuisine: z.array(z.object({ value: z.string().max(40), count: z.number().int().nonnegative() })),
+  withinDays: z.array(z.object({ days: z.number().int().positive(), count: z.number().int().nonnegative() })),
 });
 
 export const LicenseNoParams = z.object({ licenseNo: LicenseNo });
@@ -246,6 +378,9 @@ export const paginated = <T extends z.ZodTypeAny>(item: T) =>
     offset: z.number().int().nonnegative(),
   });
 
+/** Search results: a page plus (UI addition) facet counts. */
+export const SearchResponse = paginated(EstablishmentSummary).extend({ facets: SearchFacets.optional() });
+
 export const CsrfResponse = z.object({ token: z.string() });
 export const HealthResponse = z.object({ status: z.literal("ok"), db: z.enum(["up", "down"]) });
 
@@ -280,3 +415,11 @@ export type SearchQuery = z.infer<typeof SearchQuery>;
 export type ReviewBody = z.infer<typeof ReviewBody>;
 export type AdminInspectionBody = z.infer<typeof AdminInspectionBody>;
 export type ErrorResponse = z.infer<typeof ErrorResponse>;
+export type SearchSort = z.infer<typeof SearchSort>;
+export type SearchFacets = z.infer<typeof SearchFacets>;
+export type SearchResponse = z.infer<typeof SearchResponse>;
+export type RiskScope = z.infer<typeof RiskScope>;
+export type MonthlyResults = z.infer<typeof MonthlyResults>;
+export type ViolationCount = z.infer<typeof ViolationCount>;
+export type CityStats = z.infer<typeof CityStats>;
+export type CityInsight = z.infer<typeof CityInsight>;
