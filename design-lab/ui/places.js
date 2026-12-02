@@ -19,12 +19,13 @@
 .up-pop{top:auto;left:0;max-height:min(440px,62cqh);overflow-y:auto;overscroll-behavior:contain}
 .up-clear{flex:none;align-self:center;min-height:40px;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
 .up-clear[hidden]{display:none}
-.up-arrow{position:absolute;z-index:3;top:4px;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--ui-line-strong);background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--ui-shadow-1);cursor:pointer}
-.up-arrow:hover{border-color:var(--ui-text)}
+.up-arrows{position:absolute;z-index:3;top:4px;right:0;display:flex;gap:6px}
+.up-arrows[hidden]{display:none}
+.up-bar.is-overflow .uk-hscroll{margin-right:92px}
+.up-arrow{position:relative;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--ui-line-strong);background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--ui-shadow-1);cursor:pointer}
+.up-arrow:hover:not(:disabled){border-color:var(--ui-text)}
+.up-arrow:disabled{opacity:.4;cursor:default;box-shadow:none}
 .up-arrow .lab-icon{width:18px;height:18px}
-.up-arrow[hidden]{display:none}
-.up-arrow--prev{left:0}
-.up-arrow--next{right:0}
 .up-bar.is-more-r .uk-hscroll{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 72px),transparent calc(100% - 24px));mask-image:linear-gradient(to right,#000 calc(100% - 72px),transparent calc(100% - 24px))}
 .up-bar.is-more-l .uk-hscroll{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 72px),transparent calc(100% - 24px));mask-image:linear-gradient(to left,#000 calc(100% - 72px),transparent calc(100% - 24px))}
 .up-bar.is-more-l.is-more-r .uk-hscroll{-webkit-mask-image:linear-gradient(to right,transparent 24px,#000 72px,#000 calc(100% - 72px),transparent calc(100% - 24px));mask-image:linear-gradient(to right,transparent 24px,#000 72px,#000 calc(100% - 72px),transparent calc(100% - 24px))}
@@ -43,13 +44,22 @@
 .up-prev:hover .up-prev__title a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .up-prev__meta{color:var(--ui-muted);font-size:var(--ui-fs-sm);line-height:var(--ui-lh-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .up-prev__facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.up-prev__facts .uk-status{font-size:13px}
+.up-prev__facts .uk-status{font-size:12px}
 .up-prev__facts .uk-status time{font-family:var(--ui-font);font-variant-numeric:tabular-nums;letter-spacing:0;padding-left:.5em}
 .up-prev__more{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:var(--ui-fs-sm);font-weight:700}
 .up-prev__more .lab-icon{width:16px;height:16px}
 .up-prev__end{position:relative;z-index:2;display:grid;gap:var(--ui-s2);align-self:start}
 .up-prev__end .uk-follow{position:static;box-shadow:none;border:1px solid var(--ui-line-strong);width:44px;height:44px}
 .up-prev__end .uk-follow::after{display:none}
+.up-rows{list-style:none;margin:0;padding:0;display:grid}
+.up-row{position:relative;margin:0 calc(-1 * var(--ui-s3));padding:2px var(--ui-s3);border-radius:var(--ui-r-lg);transition:background-color var(--ui-dur-ui),box-shadow var(--ui-dur-ui)}
+.up-row + .up-row::before{content:"";position:absolute;top:0;left:var(--ui-s3);right:var(--ui-s3);height:1px;background:var(--ui-line)}
+.up-row.is-hot::before,.up-row.is-selected::before,.up-row.is-hot + .up-row::before,.up-row.is-selected + .up-row::before{display:none}
+.up-row.is-hot{background:color-mix(in srgb,var(--ui-surface-2) 55%,var(--ui-surface))}
+.up-row.is-selected{background:color-mix(in srgb,var(--ui-surface-2) 55%,var(--ui-surface));box-shadow:inset 0 0 0 2px var(--ui-text)}
+.up-row .uk-card:hover .uk-card__media{transform:none;box-shadow:none}
+.up-row .uk-card .uk-status{font-size:12px}
+.up-row .uk-card__facts{gap:4px 6px}
 .uk-app.is-mobile .up-prev{grid-template-columns:76px minmax(0,1fr) auto;gap:var(--ui-s3);padding:10px}
 .uk-app.is-mobile .up-prev__title{font-size:var(--ui-fs-md);line-height:22px}
 .uk-app.is-mobile .up-prev__end{grid-auto-flow:row;gap:4px}
@@ -232,15 +242,20 @@
     host.prepend(row);
     // pointer users get scroll arrows on a one-line row (keyboard users Tab through the pills, which scrolls it)
     if (o.arrows) {
-      const mk = (dir) => h("button", { type: "button", class: "up-arrow up-arrow--" + dir, tabindex: "-1", "aria-hidden": "true", hidden: true,
+      const mk = (dir) => h("button", { type: "button", class: "up-arrow up-arrow--" + dir, tabindex: "-1", "aria-hidden": "true",
         onclick: () => row.scrollBy({ left: (dir === "next" ? 1 : -1) * Math.max(160, row.clientWidth - 120), behavior: UI.reducedMotion ? "auto" : "smooth" }) },
         K.icon(dir === "next" ? "chevron-right" : "chevron-left"));
       const prev = mk("prev"), next = mk("next");
-      host.append(prev, next);
+      const arrows = h("div", { class: "up-arrows", hidden: true }, prev, next);
+      host.append(arrows);
+      // the arrows get their own gutter at the right (never on top of a pill); the row fades where it continues
       const sync = () => {
+        const over = row.scrollWidth > row.clientWidth + (host.classList.contains("is-overflow") ? 2 : 94);
+        host.classList.toggle("is-overflow", over);
+        arrows.hidden = !over;
         const max = row.scrollWidth - row.clientWidth - 2;
-        prev.hidden = row.scrollLeft <= 2; next.hidden = row.scrollLeft >= max;
-        host.classList.toggle("is-more-l", !prev.hidden); host.classList.toggle("is-more-r", !next.hidden);
+        prev.disabled = row.scrollLeft <= 2; next.disabled = row.scrollLeft >= max;
+        host.classList.toggle("is-more-l", over && !prev.disabled); host.classList.toggle("is-more-r", over && !next.disabled);
       };
       row.addEventListener("scroll", sync, { passive: true, signal: ctx.signal });
       const ro = new ResizeObserver(sync);
@@ -262,6 +277,24 @@
   };
 
   /**
+   * P.row(ctx, place, { map, heading, meta }) — a row card for a map list (<li class="up-row">): distance first in the meta,
+   * sticker + risk on one line; hover / focus raises the place's pin on `map`.
+   */
+  P.row = function (ctx, p, o) {
+    o = o || {};
+    K.css("places", CSS);
+    const card = K.storeCard(ctx, p, { layout: "row", heading: o.heading || 4, meta: o.meta || [K.data.distanceLabel(p), p.neighborhood, A.cuisineOf(p)] });
+    const li = h("li", { class: "up-row", "data-id": p.id }, card);
+    const on = () => { if (o.map) o.map.highlight(p.id); li.classList.add("is-hot"); };
+    const off = () => { if (o.map) o.map.highlight(null); li.classList.remove("is-hot"); };
+    li.addEventListener("pointerenter", on);
+    li.addEventListener("pointerleave", off);
+    li.addEventListener("focusin", on);
+    li.addEventListener("focusout", (e) => { if (!li.contains(e.relatedTarget)) off(); });
+    return li;
+  };
+
+  /**
    * P.preview(ctx, place, { onClose, heading: 4 }) — the card that floats over a map when a pin is selected:
    * photo, name (links to the Restaurant screen), meta, dated sticker + risk, Follow, Close.
    */
@@ -275,7 +308,7 @@
       h("div", { class: "up-prev__media" }, K.photo(p, { sizes: "112px" })),
       h("div", { class: "up-prev__body" },
         h(Hn, { class: "up-prev__title" }, link),
-        h("p", { class: "up-prev__meta" }, [p.neighborhood, A.cuisineOf(p), K.data.distanceLabel(p)].join(" · ")),
+        h("p", { class: "up-prev__meta" }, [K.data.distanceLabel(p), p.neighborhood, A.cuisineOf(p)].join(" · ")),
         h("div", { class: "up-prev__facts" }, K.status(p.result, p.inspected, { size: "sm" }), K.risk(p.risk)),
         ctx.isMobile ? null : h("span", { class: "up-prev__more", "aria-hidden": "true" }, "Inspection history", K.icon("chevron-right"))),
       h("div", { class: "up-prev__end" },

@@ -12,6 +12,7 @@
      fit: true,              // fit the view to places (+ radius) on first layout; or center + ppm
      insets: { top, right, bottom, left },   // px covered by screen overlays (fit/center use the rest)
      interactive: true,      // false = static thumbnail (role img, no controls)
+     legend: "auto",         // "full" pill | "key" button that opens it | "auto" (key when the map is under 560 px wide)
      onSelect(place|null), onHover(place|null), onMove({ center, ppm, user }), onLocate(),
    });
    map.el · setPlaces(list, { fit }) · highlight(id|null) · select(id|null, { pan }) · setRadius(mi, center)
@@ -65,23 +66,25 @@
   /* ------------------------------------------------------------------ geography (approximate, abstract) */
 
   const G = {
-    // harbor: the Boston shoreline (smoothed), then straight out to the drawing's edge
-    coast: [[42.3960, -71.0800], [42.3890, -71.0700], [42.3850, -71.0600], [42.3800, -71.0530], [42.3745, -71.0515], [42.3712, -71.0548], [42.3690, -71.0542],
-      [42.3665, -71.0506], [42.3630, -71.0494], [42.3600, -71.0482], [42.3572, -71.0496], [42.3552, -71.0502], [42.3542, -71.0516], [42.3500, -71.0546], [42.3452, -71.0572],
-      [42.3418, -71.0590], [42.3428, -71.0566], [42.3485, -71.0535], [42.3528, -71.0505], [42.3545, -71.0468], [42.3538, -71.0415], [42.3512, -71.0372], [42.3497, -71.0320],
-      [42.3478, -71.0285], [42.3440, -71.0248], [42.3405, -71.0195], [42.3385, -71.0140], [42.3362, -71.0118], [42.3335, -71.0170], [42.3322, -71.0270], [42.3300, -71.0380],
-      [42.3268, -71.0452], [42.3225, -71.0478], [42.3178, -71.0455], [42.3148, -71.0378], [42.3100, -71.0352], [42.3078, -71.0440], [42.3015, -71.0452], [42.2945, -71.0418],
-      [42.2850, -71.0395], [42.2700, -71.0300]],
-    coastOut: [[42.2400, -71.0300], [42.2400, -70.9000], [42.4400, -70.9000], [42.4400, -71.0800]],
-    eastBoston: [[42.3905, -71.0420], [42.3870, -71.0455], [42.3800, -71.0440], [42.3735, -71.0462], [42.3690, -71.0420], [42.3655, -71.0350], [42.3620, -71.0290], [42.3580, -71.0215],
-      [42.3565, -71.0120], [42.3600, -71.0030], [42.3680, -70.9960], [42.3800, -70.9930], [42.3890, -71.0000], [42.3930, -71.0150], [42.3940, -71.0300]],
-    north: [[42.4400, -71.0850], [42.3990, -71.0850], [42.3935, -71.0720], [42.3915, -71.0600], [42.3925, -71.0480], [42.3900, -71.0400], [42.3940, -71.0300], [42.4400, -71.0300]],
-    // the Charles: upper river, the basin (wide), below the dam
+    // harbor: the Boston shoreline (smoothed), then straight out to the drawing's edge. Shaped so that every roster
+    // kitchen sits on land (checked against the roster lat/lng; no Fort Point Channel, the river mouth runs along the
+    // empty band at 42.370 and the Inner Harbor / Mystic along the gap at -71.048)
+    coast: [[42.4400, -71.0486], [42.3790, -71.0486], [42.3716, -71.0478], [42.3690, -71.0446], [42.3672, -71.0418], [42.3640, -71.0412], [42.3602, -71.0424],
+      [42.3574, -71.0438], [42.3550, -71.0446], [42.3536, -71.0412], [42.3512, -71.0372], [42.3497, -71.0320], [42.3478, -71.0285], [42.3440, -71.0248], [42.3405, -71.0195],
+      [42.3385, -71.0140], [42.3362, -71.0118], [42.3335, -71.0170], [42.3310, -71.0270], [42.3276, -71.0352], [42.3256, -71.0420], [42.3226, -71.0470], [42.3178, -71.0455],
+      [42.3148, -71.0378], [42.3100, -71.0352], [42.3078, -71.0440], [42.3015, -71.0452], [42.2945, -71.0418], [42.2850, -71.0395], [42.2700, -71.0300]],
+    coastOut: [[42.2400, -71.0300], [42.2400, -70.9000], [42.4400, -70.9000]],
+    eastBoston: [[42.3950, -71.0476], [42.3870, -71.0476], [42.3790, -71.0476], [42.3712, -71.0470], [42.3700, -71.0435], [42.3696, -71.0400], [42.3680, -71.0362], [42.3660, -71.0330], [42.3620, -71.0290],
+      [42.3580, -71.0215], [42.3565, -71.0120], [42.3600, -71.0030], [42.3680, -70.9960], [42.3800, -70.9930], [42.3890, -71.0000], [42.3930, -71.0150], [42.3945, -71.0300]],
+    north: [[42.4400, -71.0900], [42.3990, -71.0900], [42.3940, -71.0760], [42.3925, -71.0620], [42.3930, -71.0520], [42.3955, -71.0420], [42.4400, -71.0420]],
+    // the Charles (basin, then a narrow mouth along the gap between the North End and Charlestown kitchens) and the Mystic
     river: [
       { w: 0.075, pts: [[42.3725, -71.1700], [42.3702, -71.1480], [42.3692, -71.1300], [42.3660, -71.1225], [42.3610, -71.1195], [42.3572, -71.1168], [42.3550, -71.1110]] },
       { w: 0.19, pts: [[42.3550, -71.1110], [42.3556, -71.1030], [42.3566, -71.0950]] },
-      { w: 0.29, pts: [[42.3564, -71.0990], [42.3570, -71.0920], [42.3586, -71.0840], [42.3603, -71.0775], [42.3622, -71.0728]] },
-      { w: 0.12, pts: [[42.3622, -71.0728], [42.3660, -71.0690], [42.3690, -71.0640], [42.3712, -71.0585], [42.3714, -71.0540], [42.3700, -71.0500]] },
+      { w: 0.29, pts: [[42.3564, -71.0990], [42.3570, -71.0920], [42.3586, -71.0866]] },
+      { w: 0.2, pts: [[42.3586, -71.0866], [42.3618, -71.0838], [42.3654, -71.0818], [42.3682, -71.0800]] },
+      { w: 0.05, pts: [[42.3682, -71.0800], [42.3698, -71.0768], [42.3700, -71.0700], [42.36995, -71.0612], [42.3700, -71.0567], [42.3701, -71.0520], [42.3701, -71.0484], [42.3697, -71.0458], [42.3686, -71.0432]] },
+      { w: 0.07, pts: [[42.3702, -71.0484], [42.3760, -71.0482], [42.3822, -71.0486], [42.3868, -71.0500], [42.3896, -71.0572], [42.3908, -71.0700], [42.3926, -71.0850], [42.3950, -71.1000]] },
     ],
     pond: [[42.3205, -71.1215], [42.3190, -71.1170], [42.3160, -71.1155], [42.3125, -71.1180], [42.3118, -71.1225], [42.3140, -71.1255], [42.3180, -71.1250]],
     muddy: [[42.3452, -71.0930], [42.3425, -71.0948], [42.3395, -71.0985], [42.3365, -71.1025], [42.3330, -71.1065], [42.3290, -71.1095], [42.3240, -71.1120], [42.3200, -71.1165]],
@@ -94,7 +97,7 @@
     ],
     parkways: [
       { w: 0.05, pts: [[42.3395, -71.0985], [42.3365, -71.1025], [42.3330, -71.1065], [42.3290, -71.1095], [42.3240, -71.1120], [42.3200, -71.1165]] }, // Riverway, Olmsted Park
-      { w: 0.032, pts: [[42.3600, -71.0722], [42.3578, -71.0800], [42.3556, -71.0870], [42.3541, -71.0930], [42.3533, -71.1000]] }, // Esplanade
+      { w: 0.032, pts: [[42.3664, -71.0790], [42.3628, -71.0809], [42.3592, -71.0830], [42.3560, -71.0872], [42.3543, -71.0930], [42.3533, -71.1000]] }, // Esplanade
       { w: 0.02, pts: [[42.3475, -71.0752], [42.3445, -71.0790], [42.3415, -71.0833], [42.3364, -71.0890], [42.3314, -71.0954], [42.3232, -71.0997], [42.3150, -71.1040], [42.3105, -71.1074], [42.3005, -71.1137]] }, // SW Corridor
     ],
     highways: [
@@ -102,7 +105,7 @@
       [[42.3980, -71.0720], [42.3800, -71.0662], [42.3685, -71.0612], [42.3630, -71.0580], [42.3570, -71.0562], [42.3510, -71.0586], [42.3460, -71.0600], [42.3400, -71.0612], [42.3320, -71.0622], [42.3230, -71.0602], [42.3130, -71.0556], [42.3020, -71.0546], [42.2900, -71.0500], [42.2700, -71.0440]], // I-93
     ],
     roads: [
-      [[42.3610, -71.0700], [42.3592, -71.0760], [42.3570, -71.0830], [42.3549, -71.0900], [42.3534, -71.0960], [42.3524, -71.1040], [42.3530, -71.1130], [42.3555, -71.1190], [42.3600, -71.1232], [42.3660, -71.1262], [42.3700, -71.1400]], // Storrow
+      [[42.3672, -71.0782], [42.3630, -71.0802], [42.3590, -71.0825], [42.3556, -71.0880], [42.3536, -71.0960], [42.3524, -71.1040], [42.3530, -71.1130], [42.3555, -71.1190], [42.3600, -71.1232], [42.3660, -71.1262], [42.3700, -71.1400]], // Storrow
       [[42.3525, -71.0715], [42.3508, -71.0790], [42.3497, -71.0860], [42.3490, -71.0960], [42.3500, -71.1060], [42.3505, -71.1150], [42.3510, -71.1300], [42.3420, -71.1450], [42.3380, -71.1600]], // Comm Ave
       [[42.3570, -71.0640], [42.3545, -71.0780], [42.3512, -71.0895], [42.3488, -71.0955], [42.3440, -71.1050], [42.3420, -71.1200], [42.3390, -71.1400]], // Beacon St
       [[42.3525, -71.0630], [42.3500, -71.0760], [42.3482, -71.0855], [42.3462, -71.0905], [42.3440, -71.0965], [42.3410, -71.1020], [42.3380, -71.1100]], // Boylston
@@ -143,7 +146,7 @@
       { t: "Cambridge", at: [42.3660, -71.0960], k: "town" }, { t: "Brookline", at: [42.3332, -71.1235], k: "town" },
       { t: "Back Bay Fens", at: [42.3428, -71.0942], k: "park", z: 600 }, { t: "Boston Common", at: [42.3549, -71.0668], k: "park", z: 600 },
       { t: "Franklin Park", at: [42.3040, -71.0900], k: "park", z: 270 }, { t: "Arnold Arboretum", at: [42.2972, -71.1210], k: "park", z: 400 },
-      { t: "Jamaica Pond", at: [42.3162, -71.1205], k: "water", z: 600 }, { t: "Boston Harbor", at: [42.3590, -71.0250], k: "water" },
+      { t: "Jamaica Pond", at: [42.3162, -71.1205], k: "water", z: 600 }, { t: "Boston Harbor", at: [42.3578, -71.0330], k: "water" },
       { t: "Charles River", line: [[42.3566, -71.1000], [42.3586, -71.0860]], k: "water" },
       { t: "Boylston St", line: [[42.3498, -71.0770], [42.3484, -71.0845]], k: "street", z: 600 },
       { t: "Huntington Ave", line: [[42.3428, -71.0856], [42.3392, -71.0920]], k: "street", z: 600 },
@@ -153,7 +156,7 @@
       { t: "Brookline Ave", line: [[42.3440, -71.1000], [42.3400, -71.1048]], k: "street", z: 600 },
       { t: "Tremont St", line: [[42.3442, -71.0712], [42.3418, -71.0745]], k: "street", z: 900 },
       { t: "Beacon St", line: [[42.3448, -71.1036], [42.3430, -71.1110]], k: "street", z: 600 },
-      { t: "Storrow Dr", line: [[42.3586, -71.0776], [42.3568, -71.0836]], k: "street", z: 900 },
+      { t: "Storrow Dr", line: [[42.3628, -71.0803], [42.3598, -71.0820]], k: "street", z: 900 },
       { t: "I-90", line: [[42.3478, -71.0700], [42.3471, -71.0760]], k: "hwy", z: 400 },
       { t: "I-93", line: [[42.3400, -71.0612], [42.3330, -71.0622]], k: "hwy", z: 400 },
     ],
@@ -205,8 +208,9 @@
   }
 
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+  /** the pin's name starts with its visible tag ("Saltbox Market Risk 34"), WCAG 2.5.3 label in name */
   function pinLabel(p) {
-    return p.name + ", " + (A().RESULT_LABEL[p.result] || WORD[p.result]) + ", inspected " + K.formatDate(p.inspected) + ", risk " + p.risk + " of 100, " + K.data.distanceLabel(p) + " away";
+    return p.name + " Risk " + p.risk + " of 100, " + (A().RESULT_LABEL[p.result] || WORD[p.result]) + ", inspected " + K.formatDate(p.inspected) + ", " + K.data.distanceLabel(p) + " away";
   }
   const A = () => LAB.app;
 
@@ -254,7 +258,7 @@
     const hereEl = h("span", { class: "um-here", "aria-hidden": "true", hidden: !here }, h("i"));
     const pinsList = h("ul", { class: "um__pins", role: live ? "list" : null, "aria-label": live ? "Places on the map" : null, "aria-hidden": live ? null : "true" });
     const overlay = h("div", { class: "um__over" });
-    const el = h("div", { class: "um" + (live ? "" : " um--static"), role: live ? null : "img", "aria-label": live ? null : o.label || "Map" }, surface, hereEl, pinsList, overlay);
+    const el = h("div", { class: "um" + (live ? "" : " um--static"), role: live ? null : "img", "aria-label": live ? null : o.label || "Map" }, surface, pinsList, hereEl, overlay);
 
     // controls
     let zin = null, zout = null, scaleBar = null, scaleText = null;
@@ -268,10 +272,16 @@
       }
       scaleBar = h("i");
       scaleText = h("span");
-      const key = h("div", { class: "um__key" },
-        h("ul", { class: "um-legend", "aria-label": "Pin shapes" }, ["pass", "conditional", "fail"].map((k) => h("li", null, shape(k, { size: 16 }), h("span", null, WORD[k])))),
-        h("div", { class: "um-scale", "aria-hidden": "true" }, scaleBar, scaleText));
-      const attr = h("p", { class: "um__attr" }, h("span", { class: "um__attr-long" }, "Placeholder drawing · the app uses "), h("span", { class: "um__attr-short" }, "Placeholder · app map "), "© OpenStreetMap");
+      const legendId = ctx.uid("key");
+      const legend = h("ul", { class: "um-legend", id: legendId, "aria-label": "Pin shapes" }, ["pass", "conditional", "fail"].map((k) => h("li", null, shape(k, { size: 16 }), h("span", null, WORD[k]))));
+      const keyBtn = h("button", { type: "button", class: "um-keybtn", "aria-expanded": "false", "aria-controls": legendId },
+        h("span", { class: "um-keybtn__shapes", "aria-hidden": "true" }, shape("pass", { size: 14 }), shape("conditional", { size: 14 }), shape("fail", { size: 14 })), h("span", null, "Key"));
+      const key = h("div", { class: "um__key" }, legend, h("div", { class: "um__keyrow" }, keyBtn, h("div", { class: "um-scale", "aria-hidden": "true" }, scaleBar, scaleText)));
+      const setKey = (open) => { key.classList.toggle("is-open", open); keyBtn.setAttribute("aria-expanded", String(open)); };
+      keyBtn.addEventListener("click", () => setKey(!key.classList.contains("is-open")));
+      key.addEventListener("keydown", (e) => { if (e.key === "Escape" && key.classList.contains("is-open")) { e.stopPropagation(); setKey(false); keyBtn.focus(); } });
+      if (o.legend === "key") el.classList.add("um--compact");
+      const attr = h("p", { class: "um__attr" }, h("span", { class: "um__attr-long" }, "Placeholder drawing · the app uses "), h("span", { class: "um__attr-short" }, "Placeholder · "), "© OpenStreetMap");
       el.append(ctls, key, attr);
     } else {
       el.append(h("p", { class: "um__attr um__attr--static", "aria-hidden": "true" }, "Placeholder map"));
@@ -291,7 +301,7 @@
     /* pins + clusters, keyed so CSS transitions carry across renders */
     const nodes = new Map();
     function clusters() {
-      const R = !live || view.s >= ZMAX - 1 ? 0 : 26;
+      const R = !live || view.s >= ZMAX - 1 ? 0 : 36;
       const out = [];
       const pts = [];
       places.forEach((p, i) => { const q = px(toXY(p.lat, p.lng)); if (q[0] > -48 && q[1] > -48 && q[0] < W + 48 && q[1] < H + 48) pts.push({ p, q, i }); });
@@ -307,7 +317,7 @@
       return out;
     }
     function pinNode(p) {
-      const tag = h("span", { class: "um-pin__tag", "aria-hidden": "true" }, h("b", null, p.name), h("span", null, "Risk " + p.risk));
+      const tag = h("span", { class: "um-pin__tag", "aria-hidden": "true" }, h("b", null, p.name), " ", h("span", null, "Risk " + p.risk));
       if (!live) return h("li", { class: "um-node" }, h("span", { class: "um-pin um-pin--" + p.result }, shape(p.result)));
       const btn = h("button", { type: "button", class: "um-pin um-pin--" + p.result, tabindex: "-1", "aria-label": pinLabel(p), "aria-pressed": "false" }, shape(p.result), tag);
       btn.addEventListener("click", (e) => { e.stopPropagation(); select(selId === p.id ? null : p.id, { from: "pin" }); });
@@ -318,12 +328,13 @@
       return h("li", { class: "um-node" }, btn);
     }
     function clusterNode(c) {
-      const btn = h("button", { type: "button", class: "um-cluster", tabindex: "-1" }, h("span", { class: "um-cluster__n" }), h("span", { class: "um-pin__tag", "aria-hidden": "true" }, h("b"), h("span")));
+      const btn = h("button", { type: "button", class: "um-cluster", tabindex: "-1" }, h("span", { class: "um-cluster__n" }), h("span", { class: "um-cluster__badge" }));
+      const tag = h("span", { class: "um-pin__tag um-cluster__tag", "aria-hidden": "true", hidden: true }, h("b"), " ", h("span"));
       btn.addEventListener("click", (e) => { e.stopPropagation(); const n = btn._c; if (n) zoomAt(n.q, 2); moved(); });
       btn.addEventListener("pointerenter", () => { if (btn._c) hover(btn._c.items[0].p.id); });
       btn.addEventListener("pointerleave", () => hover(null));
       btn.addEventListener("focus", () => { activeKey = btn._c && btn._c.key; roving(); });
-      return h("li", { class: "um-node um-node--cluster" }, btn);
+      return h("li", { class: "um-node um-node--cluster" }, btn, tag);
     }
     function paintCluster(li, c) {
       const btn = li.firstChild;
@@ -334,8 +345,10 @@
       const parts = ["pass", "conditional", "fail"].filter((k) => counts[k]).map((k) => counts[k] + " " + WORD[k].toLowerCase());
       btn.setAttribute("aria-label", plural(n, "place") + " close together: " + parts.join(", ") + ". Zoom in to see them");
       btn.title = plural(n, "place") + ": " + parts.join(", ");
-      const a = (counts.pass / n) * 100, b = a + (counts.conditional / n) * 100;
-      btn.style.setProperty("--a", a + "%"); btn.style.setProperty("--b", b + "%");
+      // shape-first: the badge is the worst result in the group (fail > conditional > pass), never a colour mix
+      const worst = counts.fail ? "fail" : counts.conditional ? "conditional" : "pass";
+      const badge = btn.querySelector(".um-cluster__badge");
+      if (badge.dataset.k !== worst) { badge.dataset.k = worst; badge.replaceChildren(shape(worst, { size: 16 })); }
     }
     function render(animate) {
       if (!W || !H) return;
@@ -344,6 +357,7 @@
       world.style.transform = "translate(" + (c[0] - view.x * view.s) + "px," + (c[1] - view.y * view.s) + "px) scale(" + view.s + ")";
       svg.style.setProperty("--um-z", String(view.s));
       el.dataset.zoom = view.s < 300 ? "far" : view.s < 700 ? "mid" : "near";
+      if (live && (o.legend || "auto") === "auto") el.classList.toggle("um--compact", W < 560);
       // labels
       for (const l of labelEls) {
         const q = px(l.at), show = view.s >= l.z && q[0] > -160 && q[1] > -40 && q[0] < W + 160 && q[1] < H + 40;
@@ -355,7 +369,7 @@
         const cxy = toXY(rc.lat, rc.lng);
         circle.setAttribute("cx", cxy[0]); circle.setAttribute("cy", cxy[1]); circle.setAttribute("r", radius);
         circle.style.display = "";
-        const q = px([cxy[0], cxy[1] - radius]);
+        const q = px([cxy[0] + radius, cxy[1]]);
         radiusTag.hidden = false;
         radiusTag.textContent = (radius === 0.25 ? "¼" : radius === 0.5 ? "½" : String(radius)) + " mi";
         radiusTag.style.transform = "translate(" + q[0].toFixed(1) + "px," + q[1].toFixed(1) + "px) translate(-50%,-50%)";
@@ -408,8 +422,8 @@
         if (btn && btn.tagName === "BUTTON" && btn.classList.contains("um-pin")) btn.setAttribute("aria-pressed", String(isSel));
         if (c.items.length > 1 && btn) {
           const hp = hasHot ? c.items.find((x) => x.p.id === hotId).p : null;
-          const tag = btn.querySelector(".um-pin__tag");
-          if (tag) { tag.firstChild.textContent = hp ? hp.name : ""; tag.lastChild.textContent = hp ? "+" + (c.items.length - 1) + " more here" : ""; }
+          const tag = li.querySelector(".um-cluster__tag");
+          if (tag) { tag.firstChild.textContent = hp ? hp.name : ""; tag.lastChild.textContent = hp ? "+" + (c.items.length - 1) + " more here" : ""; tag.hidden = !hp; }
         }
         if (k === activeKey && li.firstChild) li.firstChild.tabIndex = 0;
       }

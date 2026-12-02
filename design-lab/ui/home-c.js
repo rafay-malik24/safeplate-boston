@@ -1,5 +1,5 @@
-/* Home · C Compact. Filter-first and dense: the search field filters the list as you type, filter pills
-   and a Sort menu sit on top, then one compact line per kitchen (name, neighborhood, dated result sticker,
+/* Home · C Compact. Filter-first and dense: a "Filter this list" field in the page (the top bar keeps the
+   app-wide search, as on every screen), filter pills and a Sort menu sit on top, then one compact line per kitchen (name, neighborhood, dated result sticker,
    risk estimate, distance) in groups: "Inspected this week" (the latest week in the data), "Near you"
    (within ½ mile) and "Places you follow". Each group folds.
    Desktop: two panes; rows select (click, or ↑/↓) and the right pane previews the selected place: a small
@@ -24,9 +24,13 @@
 .hc-sum__total b{color:var(--ui-text);font-variant-numeric:tabular-nums}
 .hc-tools{position:sticky;z-index:6;top:var(--ui-top-h);margin:var(--ui-s3) calc(-1 * var(--ui-s2)) 0;padding:var(--ui-s2) var(--ui-s2) 0;background:var(--ui-bg)}
 .hc-tools .uk-hscroll{flex-wrap:wrap;overflow:visible;row-gap:var(--ui-s2)}
+.hc-tools__top{display:flex;align-items:center;gap:var(--ui-s3);margin-bottom:var(--ui-s1)}
+.hc-filter{flex:0 1 340px;height:44px}
+.hc-tools__top .uk-pill{margin-left:auto}
 .hc-cols{display:grid;grid-template-columns:var(--hc-cols);gap:var(--ui-s3);align-items:center;margin-top:var(--ui-s2);padding:6px var(--ui-s3);border-bottom:1px solid var(--ui-line-strong);color:var(--ui-muted);font-size:12px;line-height:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .hc-cols span:last-child{text-align:right}
-.hc{--hc-cols:minmax(0,1.5fr) minmax(0,1fr) 196px 64px 52px}
+.hc{--hc-cols:44px minmax(0,1.6fr) minmax(0,.9fr) 192px 64px 52px}
+.hc-cols span:first-child{grid-column:1 / 3;padding-left:56px}
 .hc-group{margin-top:var(--ui-s5)}
 .hc-group:first-of-type{margin-top:var(--ui-s3)}
 .hc-ghead{display:flex;align-items:center;gap:var(--ui-s2);margin:0}
@@ -34,20 +38,25 @@
 .hc-gbtn{display:inline-flex;align-items:center;gap:var(--ui-s2);min-height:44px;margin-left:calc(-1 * var(--ui-s2));padding:0 var(--ui-s2);border:0;border-radius:var(--ui-r-sm);background:none;color:var(--ui-text);font:inherit;font-size:var(--ui-fs-lg);line-height:var(--ui-lh-lg);font-weight:700;cursor:pointer;text-align:left}
 .hc-gbtn:hover{background:var(--ui-tint)}
 .hc-gbtn .lab-icon{width:18px;height:18px;transition:transform var(--ui-dur-ui) var(--ui-ease)}
-.hc-gbtn[aria-expanded="false"] .lab-icon{transform:rotate(-90deg)}
+.hc-gbtn[aria-expanded="false"] .hc-chev{transform:rotate(-90deg)}
+.hc-gicon{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ui-primary-ground);color:var(--ui-on-primary-ground)}
+.hc-gicon .lab-icon{width:17px;height:17px}
 .hc-gn{min-width:24px;height:22px;padding:0 7px;border-radius:999px;background:var(--ui-surface-2);font-size:12px;line-height:22px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .hc-gsub{color:var(--ui-muted);font-size:13px;line-height:18px;margin-left:auto;text-align:right}
-.hc-rows{list-style:none;margin:2px 0 0;padding:0;border-radius:var(--ui-r-md);background:var(--ui-surface);border:1px solid var(--ui-line)}
+.hc-rows{list-style:none;margin:var(--ui-s1) 0 0;padding:var(--ui-s1) 0;border-radius:var(--ui-r-lg);background:var(--ui-surface);border:1px solid var(--ui-line)}
 .hc-rows[hidden]{display:none}
-.hc-row + .hc-row{border-top:1px solid var(--ui-line)}
-.hc-btn{position:relative;display:grid;grid-template-columns:var(--hc-cols);gap:var(--ui-s3);align-items:center;width:100%;min-height:48px;padding:4px var(--ui-s3);border:0;background:none;color:var(--ui-text);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:background-color var(--ui-dur-press)}
-.hc-row:first-child .hc-btn{border-radius:var(--ui-r-md) var(--ui-r-md) 0 0}
-.hc-row:last-child .hc-btn{border-radius:0 0 var(--ui-r-md) var(--ui-r-md)}
-.hc-row:only-child .hc-btn{border-radius:var(--ui-r-md)}
-.hc-btn:hover{background:color-mix(in srgb,var(--ui-surface-2) 55%,var(--ui-surface))}
+.hc-row{position:relative;padding:0 var(--ui-s1)}
+.hc-row + .hc-row::before{content:"";position:absolute;top:0;left:68px;right:var(--ui-s3);height:1px;background:var(--ui-line)}
+.hc-btn{position:relative;display:grid;grid-template-columns:var(--hc-cols);gap:var(--ui-s3);align-items:center;width:100%;min-height:58px;padding:7px var(--ui-s2);border:0;border-radius:var(--ui-r-md);background:none;color:var(--ui-text);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:background-color var(--ui-dur-press)}
+.hc-btn:hover{background:color-mix(in srgb,var(--ui-surface-2) 40%,var(--ui-surface))}
+.hc-row:has(.hc-btn:hover)::before,.hc-row:has(.hc-btn:hover) + .hc-row::before,.hc-row:has([aria-pressed="true"])::before,.hc-row:has([aria-pressed="true"]) + .hc-row::before{display:none}
 .hc-btn:focus-visible{outline-offset:-3px}
-.hc-btn[aria-pressed="true"]{background:var(--ui-surface-2)}
-.hc-btn[aria-pressed="true"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:4px;border-radius:0 4px 4px 0;background:var(--ui-primary)}
+.hc-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--ui-surface-2) 45%,var(--ui-surface));box-shadow:inset 0 0 0 2px var(--ui-text)}
+.hc-btn[aria-pressed="true"]::before{content:"";position:absolute;left:-4px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--ui-primary)}
+.hc-thumb{display:block;width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--ui-surface-2)}
+.hc-thumb img{width:100%;height:100%;object-fit:cover}
+.hc-who{display:grid;min-width:0}
+.hc-cuisine{color:var(--ui-muted);font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hc-name{font-weight:700;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hc-hood{color:var(--ui-muted);font-size:var(--ui-fs-sm);line-height:var(--ui-lh-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hc-st{min-width:0}
@@ -80,8 +89,10 @@
 .hc.is-mobile .hc-head{margin-top:var(--ui-s4);display:grid;gap:var(--ui-s2)}
 .hc.is-mobile .hc-sum{gap:4px}
 .hc.is-mobile .hc-rows{border-radius:var(--ui-r-md)}
-.hc.is-mobile .hc-btn{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:2px;column-gap:var(--ui-s2);min-height:60px;padding:8px var(--ui-s3)}
-.hc-mline{display:flex;align-items:center;gap:6px;min-width:0;grid-column:1 / -1;overflow:hidden;white-space:nowrap}
+.hc.is-mobile .hc-btn{display:grid;grid-template-columns:48px minmax(0,1fr) auto;row-gap:3px;column-gap:var(--ui-s3);min-height:64px;padding:8px var(--ui-s2)}
+.hc.is-mobile .hc-thumb{grid-row:1 / 3;width:48px;height:48px}
+.hc.is-mobile .hc-row + .hc-row::before{left:72px}
+.hc-mline{display:flex;align-items:center;gap:6px;min-width:0;grid-column:2 / -1;overflow:hidden;white-space:nowrap}
 .hc-mline .uk-status{font-size:12px;flex:none}
 .hc-mline .uk-risk{height:22px;font-size:12px;flex:none}
 .hc-mline .hc-hood{min-width:0;font-size:13px}
@@ -90,6 +101,7 @@
 `;
 
   const asOfWeek = "Oct 26 – Nov 1";
+  const GICON = { week: "calendar", near: "locate", follow: "follow" };
 
   UI.register({
     id: "home-c",
@@ -108,28 +120,34 @@
       let selId = null;
       let pane = null, paneMap = null, tools = null;
 
-      const app = K.app(root, ctx, {
-        active: "home",
-        searchOpts: { placeholder: "Filter by name, cuisine, street or neighborhood", label: "Filter kitchens by name, cuisine, street or neighborhood", region: "Filter kitchens",
-          onInput: (q) => { f.q = q; render(true); }, onSubmit: (q) => { f.q = q; render(true); } },
-      });
+      const app = K.app(root, ctx, { active: "home" });
       app.el.classList.add("hc");
       const main = app.main;
 
-      const bar = P.bar(ctx, f, { label: "Filter kitchens", sort: Object.assign(sort, { onChange: () => render(true) }), sortAt: mobile ? "start" : "end", onChange: () => render(true) });
+      Object.assign(sort, { onChange: () => render(true) });
+      const bar = P.bar(ctx, f, { label: "Filter kitchens", sort: mobile ? sort : null, sortAt: "start", onChange: () => render(true) });
+      // the list filter lives in the page; the top bar's field stays the app-wide search
+      const filterField = () => K.searchField(ctx, { placeholder: "Filter this list", label: "Filter this list by name, cuisine, street or neighborhood", region: "Filter this list", class: "hc-filter",
+        onInput: (q) => { f.q = q; render(true); }, onSubmit: (q) => { f.q = q; render(true); } });
       const titleEl = h("h2", { class: "hc-title" }, "Kitchens near " + K.data.here.area);
       const sum = h("ul", { class: "hc-sum", "aria-label": "Results near you" });
       const groupsEl = h("div", { class: "hc-groups" });
 
       if (mobile) {
         main.append(K.mobileHeader(ctx, { location: true }));
-        const search = K.searchField(ctx, { placeholder: "Filter kitchens", label: "Filter kitchens by name, cuisine, street or neighborhood", region: "Filter kitchens",
-          onInput: (q) => { f.q = q; render(true); }, onSubmit: (q) => { f.q = q; render(true); } });
-        main.append(h("div", { class: "uk-sticky hc-sticky" }, search, bar));
+        main.append(h("div", { class: "uk-sticky hc-sticky" }, filterField(), bar));
         main.append(h("div", { class: "hc-head" }, titleEl, sum), groupsEl, K.credit());
       } else {
         const cols = h("div", { class: "hc-cols", "aria-hidden": "true" }, h("span", null, "Kitchen"), h("span", null, "Neighborhood"), h("span", null, "Latest result"), h("span", null, "Risk"), h("span", null, "Distance"));
-        tools = h("div", { class: "hc-tools" }, bar, cols);
+        const topRow = h("div", { class: "hc-tools__top" }, filterField());
+        tools = h("div", { class: "hc-tools" }, topRow, bar, cols);
+        const sortMenu = P.menu(ctx, tools, {
+          title: "Sort by", value: sort.value, icon: "sliders", isSet: () => false,
+          text: (v) => "Sort: " + (P.SORTS.find((x) => x.id === v) || P.SORTS[0]).short,
+          items: P.SORTS.map((x) => ({ id: x.id, label: x.label })),
+          onChange: (v) => { sort.value = v; render(true); },
+        });
+        topRow.append(sortMenu.pill);
         const list = h("div", { class: "hc-list" }, h("div", { class: "hc-head" }, titleEl, sum), tools, groupsEl, K.credit());
         pane = h("aside", { class: "hcp-wrap", "aria-label": K.label(ctx, "Selected place") });
         main.append(h("div", { class: "hc-wrap" }, list, pane));
@@ -142,14 +160,16 @@
       function row(p) {
         if (mobile) {
           const a = h("a", { class: "hc-btn", href: ctx.href("restaurant") },
+            h("span", { class: "hc-thumb" }, K.photo(p, { sizes: "48px" })),
             h("span", { class: "hc-name" }, p.name), h("span", { class: "hc-dist" }, K.data.distanceLabel(p)),
             h("span", { class: "hc-mline" }, K.status(p.result, p.inspected, { size: "sm" }), risk(p), h("span", { class: "hc-hood" }, p.neighborhood)));
           a.addEventListener("click", () => A.open(p));
           return h("li", { class: "hc-row" }, a);
         }
         const b = h("button", { type: "button", class: "hc-btn", "aria-pressed": String(p.id === selId), "data-id": p.id },
-          h("span", { class: "hc-name" }, p.name),
-          h("span", { class: "hc-hood" }, p.neighborhood + " · " + A.cuisineOf(p)),
+          h("span", { class: "hc-thumb" }, K.photo(p, { sizes: "44px" })),
+          h("span", { class: "hc-who" }, h("span", { class: "hc-name" }, p.name), h("span", { class: "hc-cuisine" }, A.cuisineOf(p))),
+          h("span", { class: "hc-hood" }, p.neighborhood),
           h("span", { class: "hc-st" }, K.status(p.result, p.inspected, { size: "sm" })),
           h("span", null, risk(p)),
           h("span", { class: "hc-dist" }, K.data.distanceLabel(p)));
@@ -176,7 +196,7 @@
           open[key] = !open[key];
           btn.setAttribute("aria-expanded", String(open[key]));
           rows.hidden = !open[key];
-        } }, K.icon("chevron-down"), h("span", null, title), h("span", { class: "hc-gn" }, String(extra && extra.total != null ? extra.total : list.length)), h("span", { class: "sr-only" }, " kitchens"));
+        } }, K.icon("chevron-down", { class: "hc-chev" }), h("span", { class: "hc-gicon", "aria-hidden": "true" }, K.icon(GICON[key])), h("span", null, title), h("span", { class: "hc-gn" }, String(extra && extra.total != null ? extra.total : list.length)), h("span", { class: "sr-only" }, " kitchens"));
         const sec = h("section", { class: "hc-group" }, h("div", { class: "hc-ghead" }, h("h3", { class: "hc-gh" }, btn), sub ? h("p", { class: "hc-gsub" }, sub) : null), rows);
         if (extra && extra.more) rows.append(h("li", { class: "hc-more" }, extra.more));
         return sec;

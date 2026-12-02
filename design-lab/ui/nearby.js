@@ -32,18 +32,11 @@
 .nb-seg button{position:relative;min-width:56px;height:38px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--ui-text);font:600 14px/1 var(--ui-font);cursor:pointer;transition:background-color var(--ui-dur-ui),color var(--ui-dur-ui)}
 .nb-seg button::after{content:"";position:absolute;inset:-3px 0}
 .nb-seg button[aria-pressed="true"]{background:var(--ui-inverse);color:var(--ui-on-inverse)}
-.nb-phead .uk-hscroll{flex-wrap:wrap;overflow:visible;row-gap:var(--ui-s2);padding-bottom:2px}
+.nb-phead .uk-hscroll{padding-bottom:2px}
 .nb-count{display:flex;justify-content:space-between;gap:var(--ui-s2);color:var(--ui-muted);font-size:var(--ui-fs-sm);line-height:var(--ui-lh-sm)}
 .nb-count b{color:var(--ui-text);font-variant-numeric:tabular-nums}
 .nb-pbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--ui-s1) var(--ui-s5) var(--ui-s4);scrollbar-width:thin;scrollbar-color:var(--ui-line-strong) transparent}
-.nb-items{list-style:none;margin:0;padding:0;display:grid}
-.nb-item{margin:0 calc(-1 * var(--ui-s3));padding:2px var(--ui-s3);border-radius:var(--ui-r-lg);transition:background-color var(--ui-dur-ui),box-shadow var(--ui-dur-ui)}
-.nb-item + .nb-item{border-top:1px solid var(--ui-line)}
-.nb-item.is-hot{background:color-mix(in srgb,var(--ui-surface-2) 70%,var(--ui-surface));border-top-color:transparent}
-.nb-item.is-selected{box-shadow:inset 0 0 0 2px var(--ui-text);border-top-color:transparent}
-.nb-item.is-hot + .nb-item,.nb-item.is-selected + .nb-item{border-top-color:transparent}
-.nb-item .uk-card--row{grid-template-columns:72px minmax(0,1fr) auto}
-.nb-item .uk-card:hover .uk-card__media{transform:none;box-shadow:none}
+.nb-pbody .uk-card--row{grid-template-columns:72px minmax(0,1fr) auto}
 .nb-pbody .uk-credit{margin-top:var(--ui-s5)}
 .nb-sta{position:absolute;top:calc(var(--um-t, 0px) + 14px);left:calc(var(--um-l, 0px) + (100% - var(--um-l, 0px) - var(--um-r, 0px)) / 2);transform:translateX(-50%);display:inline-flex;align-items:center;gap:var(--ui-s2);min-height:44px;padding:0 var(--ui-s5) 0 var(--ui-s4);border:0;border-radius:999px;background:var(--ui-inverse);color:var(--ui-on-inverse);font:700 var(--ui-fs-sm)/1 var(--ui-font);box-shadow:var(--ui-shadow-2);cursor:pointer;white-space:nowrap}
 .nb-sta .lab-icon{width:18px;height:18px}
@@ -82,7 +75,8 @@
 .nb-c__facts .uk-risk{height:22px;font-size:12px;flex:none}
 .nb-listview{padding:var(--ui-s3) var(--ui-gutter) calc(var(--ui-tabs-h) + var(--ui-safe-bottom) + var(--ui-s8))}
 .nb-listview .nb-items{margin-top:var(--ui-s1)}
-.nb-listview .nb-item{margin:0 calc(-1 * var(--ui-s2));padding:0 var(--ui-s2)}
+.nb-listview .up-row{margin:0 calc(-1 * var(--ui-s2));padding:0 var(--ui-s2)}
+.nb-listview .up-row + .up-row::before{left:var(--ui-s2);right:var(--ui-s2)}
 .nb-listview .uk-card--row{grid-template-columns:64px minmax(0,1fr) auto;gap:var(--ui-s3)}
 .nb-mtop .uk-hscroll{padding-bottom:4px}
 @container (max-width: 359px){.nb-mhead .nb-title{font-size:var(--ui-fs-xl)}.nb-mtop .nb-ctrl__k{display:none}}
@@ -140,22 +134,26 @@
       const segBtns = RADII.map((r) => h("button", { type: "button", "aria-pressed": String(r.v === st.radius), onclick: () => { st.radius = r.v; segBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(RADII[i].v === st.radius))); map.setRadius(st.radius, st.center); render(true, true); } },
         h("span", { "aria-hidden": "true" }, r.label), h("span", { class: "sr-only" }, r.sr)));
       const radiusCtl = h("div", { class: "nb-ctrl" }, h("span", { class: "nb-ctrl__k", "aria-hidden": "true" }, "Within"), h("div", { class: "nb-seg", role: "group", "aria-label": "Distance" }, segBtns));
-      const bar = P.bar(ctx, f, { label: "Filter results", floating: false, onChange: () => render(true, false) });
+      const bar = P.bar(ctx, f, { label: "Filter results", floating: false, arrows: !mobile, onChange: () => render(true, false) });
       const count = h("p", { class: "nb-count" });
-      const items = h("ul", { class: "nb-items", "aria-labelledby": titleId });
+      const items = h("ul", { class: "up-rows nb-items", "aria-labelledby": titleId });
       const nodes = new Map();
 
       function paintWhere() {
         const mine = !st.area;
         where.replaceChildren(K.icon(mine ? "locate" : "pin"),
           mobile
-            ? h("span", null, h("b", null, mine ? "Your location" : st.area + " (map area)"), mine ? ", used for this search only" : " · ",
-              mine ? null : K.textLink({ label: "Back to me", onClick: () => toMe(), icon: false }))
-            : h("span", null, "Within " + radiusWord(st.radius) + " of ", h("b", null, mine ? "your location" : st.area + " (map area)"),
-              mine ? ". Used for this search only, never stored." : ". ",
-              mine ? null : K.textLink({ label: "Back to my location", onClick: () => toMe(), icon: false })));
+            ? h("span", null, h("b", null, mine ? HERE.area : st.area), mine ? " · your location, used for this search only" : " · map area · ",
+              mine ? null : K.textLink({ label: "Back to " + HERE.area, onClick: () => toMe(), icon: false }))
+            : h("span", null, "Within " + radiusWord(st.radius) + " of ", h("b", null, mine ? HERE.area : st.area),
+              mine ? ", your location. Used for this search only, never stored." : " (map area). ",
+              mine ? null : K.textLink({ label: "Back to " + HERE.area, onClick: () => toMe(), icon: false })));
         const back = where.querySelector(".uk-link");
         if (back) back.classList.add("nb-back");
+        // the top bar's location chip names the same origin as the panel
+        const chip = app.top && app.top.querySelector(".uk-loc__area"), chipSub = app.top && app.top.querySelector(".uk-loc__sub");
+        if (chip) chip.textContent = mine ? HERE.area : st.area;
+        if (chipSub) chipSub.textContent = mine ? HERE.near : "map area";
       }
       function toMe() { st.center = { lat: HERE.lat, lng: HERE.lng }; st.area = null; sta.hidden = true; map.setRadius(st.radius, st.center); render(true, true); }
       function searchAt(c, area, user) {
@@ -167,15 +165,7 @@
         if (user) app.announce("Searching " + radiusWord(st.radius) + " around " + st.area);
       }
 
-      function rowItem(p) {
-        const card = K.storeCard(ctx, p, { layout: "row", heading: 3, meta: [K.data.distanceLabel(p) + " from you", p.neighborhood, A.cuisineOf(p)] });
-        const li = h("li", { class: "nb-item", "data-id": p.id }, card);
-        li.addEventListener("pointerenter", () => { map.highlight(p.id); li.classList.add("is-hot"); });
-        li.addEventListener("pointerleave", () => { map.highlight(null); li.classList.remove("is-hot"); });
-        li.addEventListener("focusin", () => { map.highlight(p.id); li.classList.add("is-hot"); });
-        li.addEventListener("focusout", (e) => { if (!li.contains(e.relatedTarget)) { map.highlight(null); li.classList.remove("is-hot"); } });
-        return li;
-      }
+      const rowItem = (p) => P.row(ctx, p, { map, heading: 3 });
       function mini(p) {
         const link = h("a", { href: ctx.href("restaurant") }, p.name);
         link.addEventListener("click", () => A.open(p));
@@ -219,8 +209,7 @@
         mapView = h("div", { class: "nb-mapview" }, map.el, cards);
         listView = h("div", { class: "nb-listview", hidden: true }, count, items, K.credit());
         main.append(top, mapView, listView);
-        map.el.classList.add("um--key-top");
-        map.setInsets({ bottom: 142 });
+        map.setInsets({ bottom: 142, right: 56 }); // the ring and its ½ mi tag stay clear of the zoom column
         // the card most in view follows the pins
         let t = 0;
         cards.addEventListener("scroll", () => {
