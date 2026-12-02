@@ -798,3 +798,15 @@ observed on the error page (header 63 px + 1 px rule, wordmark red `#ff2f06`, al
 values (grid, card, chip, tab bar, radii, type scale, motion) mapped per screen. Treat those proposals as
 our spec, not a DoorDash measurement. Contrast note for A1: white on `#FF5F1F` is 3.04:1, so buttons use
 graphite text (5.78:1) and orange is never text or the only state cue.
+
+### Restaurant app references (Phase 1D)
+
+Nine restaurant apps studied to differentiate the app UI from DoorDash: see `research/app-ui/restaurant-apps.md`.
+Studied live (public pages, robots checked): Resy (home, list + map, venue; computed styles) and Google Maps
+(`/maps/search/` only) plus Beli's marketing home; App Store listing screenshots viewed for Resy, Google Maps, Beli,
+OpenTable, Michelin Guide, Yelp, The Infatuation, HappyCow and Uber Eats. Blocked or skipped and not retried:
+OpenTable, Michelin Guide and Uber Eats sites (network or bot challenge), Yelp (robots disallows all), The Infatuation
+(robots disallows Anthropic crawlers), HappyCow (Incapsula challenge). The file holds per-app tables tagged measured /
+observed / secondary, a cross-app pattern table, five SafePlate directions (Timeline rows, Map sheet, Guide, My
+Places, Bulletin) with Home and Restaurant detail at mobile and desktop, and a ranking. Ratings, stars, prices and
+ranking-style "best" lists are ruled out in every direction; risk stays a labelled 0-100 lower-is-better number.

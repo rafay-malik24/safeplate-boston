@@ -13,13 +13,19 @@
     { id: "home", label: "Home", options: [
       { id: "a", label: "Feed", plan: "Location and search up top, cuisine and neighborhood chips, carousels of store cards." },
       { id: "b", label: "Map + list", plan: "A map of nearby kitchens with the same places as a list (the list is the map's text equivalent)." },
-      { id: "c", label: "Compact", plan: "Filter-first and dense: sticky filters, compact rows with result, date and risk estimate." } ] },
+      { id: "c", label: "Compact", plan: "Filter-first and dense: sticky filters, compact rows with result, date and risk estimate." },
+      { id: "d", label: "Timeline rows", plan: "Resy/OpenTable-style list + map: each row shows chips for the last three inspections (Pass · Nov 12) where those apps show time slots; no photos needed." },
+      { id: "e", label: "Guide", plan: "Michelin-guide feel: warm paper ground, editorial type, a floating pill tab bar, small dated result marks above names; describes, never ranks." },
+      { id: "f", label: "My Places", plan: "Beli-style lists: Following · Nearby · Boston tabs, what changed since you followed, a thin risk bar instead of a score disc." } ] },
     { id: "nearby", label: "Nearby", plan: "Map with a list beside it (desktop) or a bottom sheet (phone); every pin has a list row." },
     { id: "search", label: "Search", plan: "Search field, recent searches, filter pills and a sort sheet, results with live count." },
     { id: "restaurant", label: "Restaurant", options: [
       { id: "a", label: "Store page", plan: "Wide photo with an info card over it, sticky Overview · Inspections · Violations · Compare nav; desktop side panel with result, risk and Follow." },
       { id: "b", label: "Map + sheet", plan: "The detail as a sheet over a map of the place and its neighbours; nearby alternatives with their results." },
-      { id: "c", label: "Record", plan: "Document-like: a summary block, then a dense inspection log table with year and severity filters." } ] },
+      { id: "c", label: "Record", plan: "Document-like: a summary block, then a dense inspection log table with year and severity filters." },
+      { id: "d", label: "Timeline rows", plan: "Resy-style venue page: compact header, the inspection timeline as the main column (visit chips → expandable visits), map + facts aside." },
+      { id: "e", label: "Guide", plan: "Michelin-guide entry: paper ground, editorial header, the latest result as a small dated mark, the inspector's findings written as a short guide entry, then the record." },
+      { id: "f", label: "My Places", plan: "Beli-style place page: what changed since you followed, your lists (add to list), a thin risk bar, history as a compact list." } ] },
     { id: "following", label: "Following", plan: "Followed places with their latest result; alerts inbox with unread markers." },
     { id: "insights", label: "Insights", plan: "Boston-wide pass rates, common violations and neighborhoods, as of Nov 1, 2026." },
     { id: "account", label: "Account", plan: "Sign in / create account; settings for alerts and location (used per request only)." }
@@ -30,6 +36,7 @@
     "home-a", "home-b", "home-c",
     "nearby", "search",
     "restaurant-parts", "restaurant-a", "restaurant-b", "restaurant-c",
+    "home-d", "restaurant-d", "home-e", "restaurant-e", "home-f", "restaurant-f",
     "following", "insights", "account"
   ];
   // lab.js runs in core-only mode here: shared data, media, icons, status, palettes, no effects shell.

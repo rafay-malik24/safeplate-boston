@@ -127,3 +127,8 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   real app uses Leaflet + OpenStreetMap (ADR-011) with the same pin design and list equivalent.
 - 2026-12-01 · Repo pushed to a private GitHub repo (rafay-malik24/safeplate-boston) after a scan of every branch:
   no secrets, .env, raw data or research captures tracked; the only font file is Sprat (OFL-1.1, OFL.txt alongside).
+- 2026-12-02 · App UI options D/E/F from other restaurant apps (research/app-ui/restaurant-apps.md): D Timeline
+  rows (Resy/OpenTable), E Guide (Michelin), F My Places (Beli); Home + Restaurant each, mobile + desktop. Research
+  note: the agent loaded Resy's homepage 10 times (budget 2) while dismissing a privacy modal, ≥ 3 s apart; logged
+  as a politeness overrun. Yelp, The Infatuation, HappyCow (robots) and OpenTable, Michelin, Uber Eats (blocked)
+  were skipped, never evaded.
