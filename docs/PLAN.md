@@ -110,8 +110,9 @@ Sonnet for research/measurement, Opus for building + critique; commit after each
 Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default, mobile + desktop.
 - [x] Research: DoorDash blocked headless access (403, not evaded); SafePlate spec from known patterns (research/app-ui/doordash-patterns.md)
 - [x] Shell: design-lab/app-ui.html (option/screen/viewport tabs, palette/mode/type/icon switchers, pick + notes, Copy my picks)
-- [ ] Home ×3 options (A Feed, B Map + list, C Compact) · [ ] Restaurant detail ×3 options
-- [ ] Nearby map · [ ] Search + filters · [ ] Following + alerts · [ ] Insights · [ ] Account / Sign in
+- [x] Home ×3 options (A Feed, B Map + list, C Compact) · [ ] Restaurant detail ×3 options
+- [x] Nearby map · [x] Search + filters · [x] Following + alerts · [ ] Insights · [ ] Account / Sign in
+- [ ] Motion layer (Rafay): slide push/pop, card zoom in/out, tab cross-fade, shimmer skeletons, desktop progress bar, collapsible rail, Phosphor fill-active icons (+ Fluent option)
 - [ ] QA (1440 + 390, axe, overflow), critique, fixes; open in Chrome; report and wait
 - Lab follow-ups: [x] accent-ground pass (09, 11–15, 23, 25, 29, 32: ≤ 6 % bright lime); critique-4 (26–32) fixes deferred; lab S4–S6 superseded by this page
 
