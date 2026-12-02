@@ -59,3 +59,11 @@ design-lab/textures/
 design-lab/qa/fx*/
 # Phase 1D app-UI research screenshots (local only, never ships)
 research/app-ui/shots/
+
+# Screenshots and frames stay local (Rafay, 2026-12-01: commit code files only)
+research/fonts/specimens/
+**/shots/
+**/frames/
+design-lab/posters/*.webp
+design-lab/posters/*.jpg
+design-lab/posters/*.png
