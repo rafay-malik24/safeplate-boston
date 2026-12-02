@@ -21,3 +21,14 @@ Rafay, 2026-12-01 (verbatim):
   WCAG 2.2 AA; location used per request only.
 - Effects lab: effects are done (accent-ground pass on 09/11–15/23/25/29/32 finishes); lab App screens
   S1–S3 stay as reference; S4–S6 superseded by this page. critique-4 (26–32) recorded, fixes deferred.
+
+## Rafay, 2026-12-01 (second request, verbatim)
+> ok so you know how you click from one page to another. I dont like how it shifts instantly like you know insta has like a slide feature and stuff on the phone and like when u tap out of something the way instagram zooms out to make shifting around tabs and stuff fell more natural. instagram also has skeletons with gradient animations and also when you load to another page on desktop a little loading bar line shows up somewhat showin you that the button you pressed or the action you took is actually doing something. Can you implement something like that to the UI too? for mobile like the skeletons plus slide stuff and the little loader thing on the side bar we should also have that button that lets you put it away smoothly you know like a smooth slide to the left. also is there like an svg pack we can use with the icons similar to doordash?
+
+Calls: navigation motion lives in the shell (every screen gets it): mobile push/pop slide (iOS-style),
+card → detail zoom-in from the card and zoom-out back to it on close, soft cross-fade on tab switches;
+shimmer skeletons during simulated loads; desktop top progress bar on every navigation/action; desktop
+left rail collapses with a smooth slide left (toggle, remembered). Reduced motion = instant + static
+skeletons. Icons: DoorDash's are proprietary; closest open sets = Phosphor (MIT, regular + fill; new
+default, filled when active), Material Symbols Rounded (Apache-2.0), Fluent UI System Icons (MIT,
+regular/filled pairs; added as an option after its license file is checked).
