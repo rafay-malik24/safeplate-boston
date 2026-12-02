@@ -75,7 +75,7 @@ html[data-theme="dark"] .rb-map{--rb-land:var(--ui-bg);--rb-road:color-mix(in sr
 .rb-pop .uk-btn{justify-self:start;margin-top:2px}
 /* desktop panel */
 .rb-panel{min-height:calc(100cqh - var(--ui-top-h));padding:var(--ui-s5) 28px var(--ui-s12);background:var(--ui-surface);border-left:1px solid var(--ui-line);--rd-ring:var(--ui-surface)}
-.rb-back{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin:0 0 4px -8px;padding:0 12px 0 6px;border-radius:999px;font-size:var(--ui-fs-sm);font-weight:700;text-decoration:none}
+.rb-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:0 0 4px -8px;padding:0 12px 0 6px;border-radius:999px;font-size:var(--ui-fs-sm);font-weight:700;text-decoration:none}
 .rb-back:hover{background:var(--ui-tint)}
 .rb-back .lab-icon{width:18px;height:18px}
 .rb-name{margin:0;font-size:var(--ui-fs-2xl);line-height:var(--ui-lh-2xl);overflow-wrap:anywhere}
@@ -115,7 +115,7 @@ html[data-theme="dark"] .rb-map{--rb-land:var(--ui-bg);--rb-road:color-mix(in sr
 html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1px var(--ui-line)}
 .rb-shead{position:sticky;z-index:4;top:var(--ui-safe-top);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;margin:0 calc(-1 * var(--ui-gutter));padding:0 var(--ui-gutter) 6px;border-radius:var(--ui-r-xl) var(--ui-r-xl) 0 0;background:var(--ui-surface)}
 .rb-shead.is-stuck{border-radius:0;box-shadow:0 1px 0 var(--ui-line)}
-.rb-grab{grid-column:1/-1;justify-self:center;display:grid;place-items:center;width:64px;height:24px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer}
+.rb-grab{grid-column:1/-1;justify-self:center;display:grid;place-items:center;width:88px;height:44px;margin:-10px 0 -10px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer}
 .rb-grab i{display:block;width:40px;height:5px;border-radius:3px;background:var(--ui-line-strong)}
 .rb-shead .rb-name{font-size:var(--ui-fs-xl);line-height:var(--ui-lh-xl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .uk-app.is-mobile .rb-meta{font-size:var(--ui-fs-sm);line-height:20px;color:var(--ui-muted);margin-top:0}
@@ -163,7 +163,7 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
     const pop = h("div", { class: "rb-pop", role: "group", tabindex: "-1", hidden: true }, h("div", { class: "rb-pop__head" }, popName, popClose), popBody);
     const pins = near.map((n) => {
       const b = h("button", { type: "button", class: "rb-pin", "aria-expanded": "false",
-        "aria-label": n.q.name + ", " + A.RESULT_LABEL[n.q.result] + " on " + K.formatDate(n.q.inspected) + ", " + miles(n.m) + " away" },
+        "aria-label": n.q.name + ", " + R.RESULT_WORD[n.q.result] + " on " + K.formatDate(n.q.inspected) + ", " + miles(n.m) + " from " + p.name },
         K.status(n.q.result, null, { size: "sm" }), h("span", { class: "rb-pin__tip", "aria-hidden": "true" }, n.q.name));
       b.__n = n;
       b.addEventListener("click", () => (picked === n ? closePop(false) : openPop(n, b)));
@@ -343,7 +343,8 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
     const um = UI.map(ctx, {
       places: [p].concat(near.map((n) => n.q)),
       label: "Map of " + p.name + " and the " + near.length + " nearest kitchens",
-      here: null, fit: true, selected: p.id, onLocate: false, insets: insets(),
+      // open zoomed out from the tightest fit, so streets and the neighbourhood name give context
+      here: null, fit: true, fitMax: 900, selected: p.id, onLocate: false, insets: insets(),
       onSelect: (q) => { if (q && q !== p) openCard(q); else closeCard(false); um.select(p.id, { pan: false }); },
       onHover: (q) => { if (o.onHover) near.forEach((n) => o.onHover(n.q, n.q === q)); },
     });
@@ -356,7 +357,7 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
       b.dataset.rbName = "1";
       const tag = b.querySelector(".um-pin__tag");
       if (tag && tag.children.length === 2) tag.insertBefore(document.createTextNode(" "), tag.lastElementChild); // "Juniper Grill Risk 61", not "GrillRisk"
-      b.setAttribute("aria-label", p.name + ", risk " + p.risk + " of 100, this kitchen. " + A.RESULT_LABEL[p.result] + ", inspected " + K.formatDate(p.inspected));
+      b.setAttribute("aria-label", p.name + ", risk " + p.risk + " of 100, this kitchen. " + R.RESULT_WORD[p.result] + ", inspected " + K.formatDate(p.inspected));
     };
     const mo = new MutationObserver(fixLabel);
     mo.observe(um.el, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
@@ -409,7 +410,8 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
       R.css();
       const mobile = ctx.isMobile;
       if (mobile) ctx.statusBar("overlay");
-      const app = K.app(root, ctx, { active: "nearby" });
+      // a pushed page keeps the tab of the stack it was opened from (the shell owns that); never hard-code one here
+      const app = K.app(root, ctx, { active: R.tab(ctx) || undefined });
       const main = app.main;
       main.classList.add("rb", "rd-root");
       let ab = null;
@@ -439,7 +441,7 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
 
         /* ---------- identity ---------- */
         const name = h("h2", { class: "rb-name" }, p.name);
-        const meta = h("p", { class: "rb-meta" }, [d.cuisine, d.neighborhood, K.data.distanceLabel(p) + " from you"].join(" · "));
+        const meta = h("p", { class: "rb-meta" }, [d.cuisine, d.neighborhood, K.data.distanceLabel(p) + " from you in " + K.data.here.area].join(" · "));
         const addr = h("p", { class: "rb-addr" }, d.address + ", Boston, MA " + d.zip + " · License " + d.licenseNo);
         const facts = h("div", { class: "rb-facts" }, K.status(p.result, p.inspected), K.risk(p.risk, { size: mobile ? "sm" : "md", band: true }));
         const follow = R.follow(rc, p, { announce });
@@ -455,7 +457,7 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
         const sec = (title, sub, ...kids) => h("section", { class: "rb-sec" }, h("h3", { class: "rb-sec__t" }, title), sub ? h("p", { class: "rb-sec__sub" }, sub) : null, ...kids);
         const latest = sec("Latest City result", null, h("div", { class: "rb-latest" },
           K.status(L.result, L.date),
-          h("p", { class: "rb-when" }, "Inspected ", h("b", null, A.ago(L.date).toLowerCase()), " · " + R.visitSummary(L) + (L.corrected ? " · " + L.corrected + " corrected on site" : "")),
+          h("p", { class: "rb-when" }, "Inspected ", h("b", null, R.ago(L.date).toLowerCase()), " · " + R.visitSummary(L) + (L.corrected ? " · " + L.corrected + " corrected on site" : "")),
           L.total ? R.sevTiles(L.counts, "Violations at the latest visit by severity") : null,
           R.groups(L, { level: 4 })));
         const risk = h("section", { class: "rb-sec" }, R.risk(rc, F, { level: 3 }));
@@ -472,7 +474,7 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
         function paintAlts() {
           rows.clear();
           const list = near.filter((n) => keep(n.q));
-          const card = (n, layout) => K.storeCard(rc, n.q, { layout, heading: 4, meta: [n.q.neighborhood, A.cuisineOf(n.q), miles(n.m) + " away"] });
+          const card = (n, layout) => K.storeCard(rc, n.q, { layout, heading: 4, meta: [A.cuisineOf(n.q), miles(n.m) + " from " + p.name] });
           if (!list.length) { altsBody.replaceChildren(K.empty({ icon: "map", title: "None of the nearest kitchens match", body: "Show all nearby kitchens to see their results.", action: { label: "All nearby", onClick: () => { chips.set("all"); mode = "all"; paintAlts(); map.filter(keep); } }, compact: true })); return; }
           if (mobile) {
             const c = K.carousel(rc, { title: "Nearby alternatives", level: 4, items: list.map((n) => card(n, "tile")) });
@@ -506,7 +508,7 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
           toggle.addEventListener("click", () => snapTo(sheetState() === "full" ? "peek" : "full"));
           shead = h("div", { class: "rb-shead" }, grab, name, toggle);
           sheet = h("div", { class: "rb-sheet", role: "region", "aria-label": K.label(ctx, p.name + " details") }, shead, meta, facts, acts, followers, ...content);
-          const back = h("a", { class: "uk-ib uk-ib--surface", href: ctx.href("nearby"), "aria-label": "Back to Nearby" }, K.icon("chevron-left"));
+          const back = h("a", { class: "uk-ib uk-ib--surface", href: ctx.href(R.tab(ctx) || "nearby"), "aria-label": "Back", "data-ui-back": "true" }, K.icon("chevron-left"));
           if (map.shared) { back.classList.add("rb-mback"); map.overlay.append(back); }
           else mapcol.append(h("div", { class: "rb-mtop" }, back, map.controls));
           sfill = h("div", { class: "rb-sfill", "aria-hidden": "true" });
@@ -526,7 +528,7 @@ html[data-theme="dark"] .rb-sheet{box-shadow:0 -8px 32px rgb(0 0 0/.55),0 0 0 1p
           signal.addEventListener("abort", () => pro.disconnect());
         } else {
           const panel = h("div", { class: "rb-panel" },
-            h("a", { class: "rb-back", href: ctx.href("nearby") }, K.icon("chevron-left"), "Nearby"),
+            h("a", { class: "rb-back", href: ctx.href(R.tab(ctx) || "nearby"), "data-ui-back": "true" }, K.icon("chevron-left"), R.tabLabel(ctx) || "Back"),
             name, meta, addr, facts, acts, ...content);
           main.replaceChildren(h("div", { class: "rb-split" }, mapcol, panel));
         }

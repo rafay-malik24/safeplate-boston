@@ -157,7 +157,8 @@
 .rd-chain__icon .lab-icon{width:22px;height:22px}
 .rd-chain__t{margin:0;font-family:var(--ui-font);font-size:var(--ui-fs-md);line-height:22px;letter-spacing:0}
 .rd-chain p{font-size:var(--ui-fs-sm);line-height:20px;color:var(--ui-muted)}
-.rd-chain .uk-link{justify-self:start;margin-left:-4px;min-height:40px}
+.rd-chain .uk-link{justify-self:start;margin-left:-4px;min-height:44px}
+.rd-note{color:var(--ui-muted);font-size:12px;line-height:16px}
 .rd-key{display:grid;gap:var(--ui-s3)}
 .rd-key__t{margin:0;font-family:var(--ui-font);font-size:var(--ui-fs-sm);line-height:20px;letter-spacing:0}
 .rd-key ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -209,10 +210,49 @@
   R.path = (F) => "/r/" + F.d.licenseNo + "/" + F.p.name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
   R.plural = plural;
+  /** the app's one word per result, the same as the stickers: Pass · Conditional · Fail */
+  R.RESULT_WORD = { pass: "Pass", conditional: "Conditional", fail: "Fail" };
+  /** relative time from the data's as-of date (Nov 1, 2026), never from the mock clock */
+  R.asOf = () => A.parse(K.data.asOf);
+  R.ago = function (t) {
+    const days = Math.round((R.asOf() - A.parse(t)) / DAY);
+    if (days <= 0) return "On " + K.formatDate(K.data.asOf);
+    if (days === 1) return "1 day earlier";
+    if (days < 14) return days + " days ago";
+    if (days < 60) return Math.round(days / 7) + " weeks ago";
+    if (days < 730) { const m = Math.round(days / 30.44); return m + (m === 1 ? " month ago" : " months ago"); }
+    const y = Math.floor(days / 365.25);
+    return y + (y === 1 ? " year ago" : " years ago");
+  };
+  /** a date the data can vouch for: never later than the as-of date */
+  R.capDate = (t) => (A.parse(t) > R.asOf() ? K.data.asOf : t);
+  /** the tab this page was opened from, if the shell says so (pushed pages keep their stack's tab) */
+  const TAB_LABEL = { home: "Home", nearby: "Nearby", search: "Search", following: "Following", insights: "Insights", account: "Account" };
+  R.tab = (ctx) => ctx.tab || ctx.originTab || (ctx.slot && ctx.slot.tab) || null;
+  R.tabLabel = (ctx) => TAB_LABEL[R.tab(ctx)] || null;
+  /** hero photo: cuisine imagery for a pass; a neutral room or kitchen detail next to any other result (never appetising food beside a fail) */
+  const NEUTRAL = ["ladles-steel-rack", "table-detail-wood", "teal-banquette", "canisters-labeled"];
+  R.heroPhotoId = (p) => (p.result === "pass" ? K.photoId(p) : NEUTRAL[(parseInt(String(p.id).replace(/\D/g, ""), 10) || 0) % NEUTRAL.length]);
+  /**
+   * R.placeLabel(textEl, lineX, avoidX, W, stem) — put a median label beside its line on the side away from this kitchen,
+   * flip it if it would leave the plot, and start this kitchen's stem below it if they would still touch.
+   */
+  R.placeLabel = function (t, mx, fx, W, stem) {
+    let tw = 70;
+    try { tw = t.getComputedTextLength() || tw; } catch (e) { /* not rendered yet */ }
+    const sides = mx < fx ? ["end", "start"] : ["start", "end"];
+    const box = (side) => (side === "end" ? [mx - 6 - tw, mx - 6] : [mx + 6, mx + 6 + tw]);
+    const fits = (b) => b[0] >= 2 && b[1] <= W - 2;
+    const clear = (b) => !(b[0] - 6 < fx && b[1] + 6 > fx);
+    const side = sides.find((sd) => fits(box(sd)) && clear(box(sd))) || sides.find((sd) => fits(box(sd))) || sides[0];
+    t.setAttribute("text-anchor", side);
+    t.setAttribute("x", String(side === "end" ? -6 : 6));
+    if (stem) stem.setAttribute("y1", clear(box(side)) ? "20" : "40");
+  };
   /** "3 violations · 1 critical" | "No violations" */
   R.visitSummary = (vs) => (vs.total ? plural(vs.total, "violation") + (vs.counts[3] ? " · " + vs.counts[3] + " critical" : " · none critical") : "No violations");
   /** "Latest visit · 2 months ago" | "Follow-up, 21 days after a fail" | "1 year ago" */
-  R.visitMeta = (vs) => (vs.reinspection ? "Follow-up visit, " + vs.gap + " days after a fail" : vs.i === 0 ? "Latest visit · " + A.ago(vs.date) : A.ago(vs.date));
+  R.visitMeta = (vs) => (vs.reinspection ? "Follow-up visit, " + vs.gap + " days after a fail" : vs.i === 0 ? "Latest visit · " + R.ago(vs.date) : R.ago(vs.date));
   /** every violation across visits, deduplicated by City code, grouped by severity: [{ s, list: [{ code, description, plain, seen: [{ date, status, comments }] }] }] */
   R.allViolations = function (F) {
     const by = new Map();
@@ -371,7 +411,7 @@
         h("span", { class: "rd-meter__mark", style: { "--v": v + "%" } })),
       h("div", { class: "rd-ticks", "aria-hidden": "true" }, [0, 20, 40, 60, 80, 100].map((t) => h("span", { style: { left: t + "%" } }, String(t)))),
       h("p", { class: "rd-risk__cap" }, "SafePlate's estimate, built from recent inspections."),
-      F.change ? h("p", { class: "rd-risk__chg" }, (F.change.to >= F.change.from ? "Up from " : "Down from ") + F.change.from + " on " + K.formatDate(F.change.at) + ": an older visit left the 24-month window.") : null,
+      F.change ? h("p", { class: "rd-risk__chg" }, (F.change.to >= F.change.from ? "Up from " : "Down from ") + F.change.from + " in the " + K.formatDate(R.capDate(F.change.at)) + " update: an older visit left the 24-month window.") : null,
       o.how === false ? null : howBtn, o.how === false ? null : how);
   };
 
@@ -425,9 +465,9 @@
     const n = Math.max(1, others.length);
     const where = (s.id === "city" ? "Boston" : s.label) + " kitchens";
     const lower = others.filter((q) => q.risk < p.risk).length, higher = others.filter((q) => q.risk > p.risk).length;
-    if (p.risk > s.median) return ["Its risk estimate is higher than ", h("b", null, Math.round((lower / n) * 100) + "%"), " of " + where + "."];
-    if (p.risk < s.median) return ["Its risk estimate is lower than ", h("b", null, Math.round((higher / n) * 100) + "%"), " of " + where + "."];
-    return ["Its risk estimate is right at the median for " + where + "."];
+    if (p.risk > s.median) return [p.name + "'s estimate is higher than ", h("b", null, Math.round((lower / n) * 100) + "%"), " of " + where + "."];
+    if (p.risk < s.median) return [p.name + "'s estimate is lower than ", h("b", null, Math.round((higher / n) * 100) + "%"), " of " + where + "."];
+    return [p.name + "'s estimate is right at the median for " + where + "."];
   };
 
   /**
@@ -450,6 +490,7 @@
     const el = h("div", { class: "rd-swarm is-still" + (o.compact ? " is-compact" : "") },
       h("div", { class: "rd-swarm__top" }, say, chips),
       plot,
+      h("p", { class: "rd-note" }, "Risk estimate, 0–100, lower is better. Only this kitchen is labelled; hover a dot for its name."),
       h("dl", { class: "rd-stats" }, stat(p.name, p.risk), F.scopes.map((s) => stat((s.id === "city" ? "Boston" : s.label) + " median", s.median))),
       h("details", { class: "rd-table" }, h("summary", null, h("span", null, "Show as a table"), K.icon("chevron-down")),
         h("div", { class: "rd-table__wrap" }, h("table", null, caption, h("thead", null, h("tr", null, h("th", { scope: "col" }, "Risk band"), h("th", { scope: "col", class: "n" }, "Kitchens"))), tbody))));
@@ -484,7 +525,7 @@
       lays = F.scopes.map((s) => layout(s.list, W, r));
       while (r > 1.7 && Math.max(...lays.map((l) => l.ext)) > maxExt) { r -= 0.2; lays = F.scopes.map((s) => layout(s.list, W, r)); }
       const ext = Math.max(...lays.map((l) => l.ext));
-      const top = 46;
+      const top = 44;
       mid = top + ext + r + 8;
       const axisY = mid + ext + r + 12, H = axisY + 24;
       svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -527,16 +568,9 @@
       });
       const mx = lay.x(s.median), fx = lay.x(p.risk);
       medG.style.transform = "translateX(" + mx.toFixed(1) + "px)";
-      const left = mx < fx; // keep the median's label away from this kitchen's stem
-      medText.setAttribute("text-anchor", left ? "end" : "start");
-      medText.setAttribute("x", left ? "-6" : "6");
-      if ((left && mx < 150) || (!left && mx > W - 150)) { medText.setAttribute("text-anchor", left ? "start" : "end"); medText.setAttribute("x", left ? "6" : "-6"); }
-      medText.textContent = (s.id === "city" ? "Boston" : s.label) + " median " + s.median;
-      // the median's label sits on the second row; if it would cross this kitchen's stem, the stem starts below it
-      let tw = 110;
-      try { tw = medText.getComputedTextLength() || tw; } catch (e) { /* not rendered yet */ }
-      const tx = mx + parseFloat(medText.getAttribute("x")), a0 = medText.getAttribute("text-anchor") === "end" ? tx - tw : tx;
-      stem.setAttribute("y1", a0 - 4 < fx && a0 + tw + 4 > fx ? "40" : "20");
+      // short label beside the median line, on the side away from this kitchen (the stats below name the scope)
+      medText.textContent = "Median " + s.median;
+      R.placeLabel(medText, mx, fx, W, stem);
       say.replaceChildren(...R.compareLine(F, s));
       const where = (s.id === "city" ? "Boston" : s.label) + " kitchens";
       svg.setAttribute("aria-label", "Risk estimates of " + s.list.length + " " + where + " on a 0 to 100 scale. " + p.name + " is at " + p.risk + "; the median is " + s.median + ".");

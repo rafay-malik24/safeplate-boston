@@ -23,17 +23,22 @@
 .uk-app.is-desktop .ra{padding-top:var(--ui-s4)}
 .ra-crumbs ol{list-style:none;margin:0 0 var(--ui-s3);padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:var(--ui-fs-sm);line-height:20px;color:var(--ui-muted)}
 .ra-crumbs li{display:inline-flex;align-items:center;gap:6px}
-.ra-crumbs a{display:inline-flex;align-items:center;min-height:32px;color:var(--ui-text);font-weight:600;text-decoration:none}
+.ra-crumbs a{display:inline-flex;align-items:center;min-height:44px;color:var(--ui-text);font-weight:600;text-decoration:none}
 .ra-crumbs a:hover{text-decoration:underline;text-underline-offset:3px}
 .ra-crumbs .lab-icon{width:14px;height:14px}
 .ra-hero{position:relative;height:300px;border-radius:var(--ui-r-lg);overflow:hidden;background:var(--ui-surface-2)}
 .ra-hero img{display:block;width:100%;height:100%;object-fit:cover}
 .ra-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(0 0 0/.28) 0,rgb(0 0 0/0) 32%,rgb(0 0 0/0) 70%,rgb(0 0 0/.16))}
 .uk-app.is-desktop .ra-hero::after{background:linear-gradient(180deg,rgb(0 0 0/0) 55%,rgb(0 0 0/.16))}
+.uk-app.is-mobile .ra-hero::after{background:linear-gradient(180deg,rgb(0 0 0/.5) 0,rgb(0 0 0/.22) 64px,rgb(0 0 0/0) 128px)}
+.ra-hero__cap{position:absolute;z-index:2;right:12px;bottom:12px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--ui-surface) 86%,transparent);color:var(--ui-text);font-size:12px;line-height:16px}
+.uk-app.is-desktop .ra-hero__cap{bottom:auto;top:12px}
+.uk-app.is-mobile .ra-hero__cap{bottom:40px}
+.ra-hero__end{display:flex;gap:8px}
 .ra-hero__btns{position:absolute;z-index:2;top:calc(var(--ui-safe-top) + 6px);left:12px;right:12px;display:flex;justify-content:space-between}
 .ra-layout{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 var(--ui-s6);align-items:start;margin-top:-104px;padding-inline:var(--ui-s6)}
 .ra-col{min-width:0}
-.ra-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 20px;align-items:start;padding:var(--ui-s6) 28px;border-radius:var(--ui-r-lg);background:var(--ui-surface);border:1px solid var(--ui-line);box-shadow:var(--ui-shadow-1)}
+.ra-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:start;padding:var(--ui-s6) 28px;border-radius:var(--ui-r-lg);background:var(--ui-surface);border:1px solid var(--ui-line);box-shadow:var(--ui-shadow-1)}
 .ra-logo{display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:var(--ui-surface-2);box-shadow:0 0 0 4px var(--ui-surface)}
 .ra-logo .lab-icon{width:34px;height:34px}
 .ra-id{display:grid;gap:4px;min-width:0}
@@ -43,11 +48,10 @@
 .ra-addr>span{display:inline-flex;align-items:center;gap:6px}
 .ra-addr .lab-icon{width:16px;height:16px;color:var(--ui-text)}
 .ra-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}
-.uk-app.is-desktop .ra-facts{grid-column:2/-1;margin-top:8px}
+.uk-app.is-desktop .ra-facts{margin-top:8px}
 .ra-facts__f{display:inline-flex;align-items:center;gap:6px;margin-left:4px}
 .ra-facts__f .lab-icon{width:18px;height:18px}
 .ra-facts .uk-status{font-size:14px}
-.ra-card__end{display:grid;justify-items:end;gap:8px}
 .ra-tabs{position:sticky;z-index:6;top:var(--ui-top-h);margin-top:var(--ui-s4);background:var(--ui-bg);border-bottom:1px solid var(--ui-line)}
 .ra-tabs__list{list-style:none;margin:0;padding:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .ra-tabs__list::-webkit-scrollbar{display:none}
@@ -67,9 +71,8 @@
 .ra-latest .rd-sevtiles{width:100%}
 .ra-when{font-size:var(--ui-fs-sm);line-height:20px;color:var(--ui-muted)}
 .ra-when b{color:var(--ui-text);font-weight:600}
-.ra-more{justify-self:start}
-.ra-found{padding-top:var(--ui-s2)}
-.ra-found[hidden]{display:none}
+.ra-found{display:grid;gap:var(--ui-s4)}
+.ra-found .rd-card__head{margin-bottom:0}
 .ra-about{display:grid;gap:var(--ui-s5)}
 .ra-about .rd-chain{padding-top:var(--ui-s5);border-top:1px solid var(--ui-line)}
 .ra-keybox{margin-top:var(--ui-s2);border-top:1px solid var(--ui-line)}
@@ -115,7 +118,8 @@
       R.css();
       const mobile = ctx.isMobile;
       if (mobile) ctx.statusBar("overlay-light");
-      const app = K.app(root, ctx, { active: "home" });
+      // a pushed page keeps the tab of the stack it was opened from (the shell owns that); never hard-code one here
+      const app = K.app(root, ctx, { active: R.tab(ctx) || undefined });
       const main = app.main;
       main.classList.add("ra", "rd-root");
       let ab = null;
@@ -133,25 +137,29 @@
         SECTIONS.forEach((s) => { ids[s.id] = ctx.uid("ra-" + s.id); });
 
         /* ---------- hero + identity card ---------- */
-        const hero = h("div", { class: "ra-hero" }, K.photo(p, { sizes: mobile ? "390px" : "1140px", eager: true }),
+        const backHref = ctx.href(R.tab(ctx) || "home");
+        // cuisine imagery only beside a pass; any other result gets a neutral room or kitchen detail. Captioned either way.
+        const hero = h("div", { class: "ra-hero" }, K.photo(R.heroPhotoId(p), { sizes: mobile ? "390px" : "1140px", eager: true }),
+          h("p", { class: "ra-hero__cap" }, mobile ? "Stock photo" : "Stock photo, not this kitchen"),
           mobile ? h("div", { class: "ra-hero__btns" },
-            h("a", { class: "uk-ib uk-ib--surface", href: ctx.href("home"), "aria-label": "Back" }, K.icon("chevron-left")),
-            h("a", { class: "uk-ib uk-ib--surface", href: ctx.href("search"), "aria-label": "Search restaurants" }, K.icon("search"))) : null);
+            h("a", { class: "uk-ib uk-ib--surface", href: backHref, "aria-label": "Back", "data-ui-back": "true" }, K.icon("chevron-left")),
+            h("span", { class: "ra-hero__end" },
+              h("a", { class: "uk-ib uk-ib--surface", href: ctx.href("nearby"), "aria-label": "View " + p.name + " on the map" }, K.icon("map")),
+              h("a", { class: "uk-ib uk-ib--surface", href: ctx.href("search"), "aria-label": "Search restaurants" }, K.icon("search")))) : null);
         const name = h("h2", { class: "ra-name" }, p.name);
-        const facts = h("div", { class: "ra-facts" },
-          K.status(p.result, p.inspected),
-          K.risk(p.risk, { size: "md", band: true }),
-          mobile ? null : h("span", { class: "ra-facts__f" }, K.icon("follow"), R.followers(rc, F)));
+        // the result is shown once above the fold: in the phone card, or in the desktop side panel
+        const facts = mobile
+          ? h("div", { class: "ra-facts" }, K.status(p.result, p.inspected), K.risk(p.risk, { size: "md", band: true }))
+          : h("div", { class: "ra-facts" }, h("span", { class: "ra-facts__f" }, K.icon("follow"), R.followers(rc, F)),
+            K.button({ label: "View on map", icon: "map", variant: "secondary", size: "sm", href: ctx.href("nearby") }));
         const card = h("div", { class: "ra-card" },
           h("span", { class: "ra-logo", "aria-hidden": "true" }, K.icon("utensils")),
           h("div", { class: "ra-id" },
             name,
-            h("p", { class: "ra-meta" }, [d.cuisine, d.neighborhood, K.data.distanceLabel(p) + " away"].join(" · ")),
+            h("p", { class: "ra-meta" }, [d.cuisine, d.neighborhood, K.data.distanceLabel(p) + " from you"].join(" · ")),
             h("p", { class: "ra-addr" }, h("span", null, K.icon("pin"), d.address + ", Boston, MA " + d.zip), h("span", null, "License " + d.licenseNo)),
-            mobile ? facts : null,
-            mobile ? h("div", { class: "ra-mfollow" }, R.follow(rc, p, { size: "lg", full: true, announce }), R.followers(rc, F, { word: "person", suffix: " following" })) : null),
-          mobile ? null : h("div", { class: "ra-card__end" }, K.button({ label: "View on map", icon: "map", variant: "secondary", size: "sm", href: ctx.href("nearby") })),
-          mobile ? null : facts);
+            facts,
+            mobile ? h("div", { class: "ra-mfollow" }, R.follow(rc, p, { size: "lg", full: true, announce }), R.followers(rc, F, { word: "person", suffix: " following" })) : null));
 
         /* ---------- sticky section nav ---------- */
         const links = SECTIONS.map((s) => {
@@ -169,31 +177,20 @@
         };
         const L = F.latest;
 
-        // latest result card (phone: in Overview; desktop: in the side panel)
-        const latestCard = (inPanel) => {
-          const foundId = ctx.uid("found");
-          const found = mobile && !inPanel ? h("div", { class: "ra-found", id: foundId, hidden: true }, R.groups(L, { level: 5 })) : null;
-          const more = found && L.total ? h("button", { type: "button", class: "uk-btn uk-btn--secondary uk-btn--sm ra-more", "aria-expanded": "false", "aria-controls": foundId }, K.icon("plus"), h("span", null, "What the inspector found")) : null;
-          if (more) more.addEventListener("click", () => { const open = found.hidden; found.hidden = !open; more.setAttribute("aria-expanded", String(open)); more.replaceChildren(K.icon(open ? "minus" : "plus"), h("span", null, open ? "Hide the findings" : "What the inspector found")); });
-          const Hn = inPanel ? "h3" : "h4";
-          return h("div", { class: "ra-latest" },
-            h(Hn, { class: inPanel ? "ra-panel__t" : "rd-card__t" }, "Latest City result"),
-            K.status(L.result, L.date),
-            h("p", { class: "ra-when" }, "Inspected ", h("b", null, A.ago(L.date).toLowerCase()), " · " + R.visitSummary(L) + (L.corrected ? " · " + L.corrected + " corrected on site" : "")),
-            L.total ? R.sevTiles(L.counts, "Violations at the latest visit by severity") : null,
-            inPanel ? (L.total ? K.textLink({ label: "What the inspector found", onClick: () => jump("overview") }) : null) : more,
-            found);
-        };
+        // the desktop side panel owns the latest result and the risk estimate
+        const latestCard = () => h("div", { class: "ra-latest" },
+          h("h3", { class: "ra-panel__t" }, "Latest City result"),
+          K.status(L.result, L.date),
+          h("p", { class: "ra-when" }, "Inspected ", h("b", null, R.ago(L.date).toLowerCase()), " · " + R.visitSummary(L) + (L.corrected ? " · " + L.corrected + " corrected on site" : "")),
+          L.total ? R.sevTiles(L.counts, "Violations at the latest visit by severity") : null,
+          L.total ? K.textLink({ label: "What the inspector found", onClick: () => jump("overview") }) : null);
 
-        const overviewKids = [];
-        if (mobile) {
-          overviewKids.push(h("div", { class: "rd-card" }, latestCard(false)));
-          overviewKids.push(h("div", { class: "rd-card" }, R.risk(rc, F, { level: 4 })));
-        } else {
-          overviewKids.push(h("div", { class: "rd-card" },
-            h("div", { class: "rd-card__head" }, h("h4", { class: "rd-card__t" }, "What the inspector found"), h("p", { class: "rd-card__sub" }, K.formatDate(L.date) + " visit · " + R.visitSummary(L))),
-            R.groups(L, { level: 5 })));
-        }
+        // Overview opens with what the inspector found (the result itself is already above it)
+        const overviewKids = [h("div", { class: "rd-card ra-found" },
+          h("div", { class: "rd-card__head" }, h("h4", { class: "rd-card__t" }, "What the inspector found"), h("p", { class: "rd-card__sub" }, K.formatDate(L.date) + " visit · " + R.visitSummary(L))),
+          mobile && L.total ? R.sevTiles(L.counts, "Violations at the latest visit by severity") : null,
+          R.groups(L, { level: 5 }))];
+        if (mobile) overviewKids.push(h("div", { class: "rd-card" }, R.risk(rc, F, { level: 4 })));
         overviewKids.push(h("div", { class: "rd-card ra-about" },
           h("h4", { class: "rd-card__t" }, "About this kitchen"),
           R.about(rc, F),
@@ -232,7 +229,7 @@
         if (!mobile) {
           layout.append(h("aside", { class: "ra-aside", "aria-label": K.label(ctx, "Latest result and Follow") },
             h("div", { class: "rd-card ra-panel" },
-              h("div", { class: "ra-panel__sec" }, latestCard(true)),
+              h("div", { class: "ra-panel__sec" }, latestCard()),
               h("div", { class: "ra-panel__sec" }, R.risk(rc, F, { level: 3, size: "sm" })),
               h("div", { class: "ra-panel__sec" },
                 R.follow(rc, p, { size: "lg", full: true, announce }),
@@ -240,7 +237,7 @@
         }
 
         const crumbs = mobile ? null : h("nav", { class: "ra-crumbs", "aria-label": K.label(ctx, "Breadcrumb") }, h("ol", null,
-          h("li", null, h("a", { href: ctx.href("home") }, "Home"), K.icon("chevron-right")),
+          R.tabLabel(ctx) ? h("li", null, h("a", { href: backHref }, R.tabLabel(ctx)), K.icon("chevron-right")) : null,
           h("li", null, h("a", { href: ctx.href("search") }, d.neighborhood), K.icon("chevron-right")),
           h("li", { "aria-current": "page" }, p.name)));
 
@@ -248,7 +245,7 @@
         let bar = null;
         if (mobile) {
           bar = h("div", { class: "ra-bar", "aria-hidden": "true" },
-            h("a", { class: "uk-ib", href: ctx.href("home"), "aria-label": "Back" }, K.icon("chevron-left")),
+            h("a", { class: "uk-ib", href: backHref, "aria-label": "Back", "data-ui-back": "true" }, K.icon("chevron-left")),
             h("p", { class: "ra-bar__name" }, p.name),
             R.follow(rc, p, { variant: "icon", announce, keepIcon: true }));
           bar.inert = true;

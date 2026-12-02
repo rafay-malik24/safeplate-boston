@@ -18,7 +18,7 @@
 .uk-app.is-desktop .rc{padding-top:var(--ui-s4)}
 .rc-crumbs ol{list-style:none;margin:0 0 var(--ui-s2);padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:var(--ui-fs-sm);line-height:20px;color:var(--ui-muted)}
 .rc-crumbs li{display:inline-flex;align-items:center;gap:6px}
-.rc-crumbs a{display:inline-flex;align-items:center;min-height:32px;color:var(--ui-text);font-weight:600;text-decoration:none}
+.rc-crumbs a{display:inline-flex;align-items:center;min-height:44px;color:var(--ui-text);font-weight:600;text-decoration:none}
 .rc-crumbs a:hover{text-decoration:underline;text-underline-offset:3px}
 .rc-crumbs .lab-icon{width:14px;height:14px}
 .rc-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--ui-s4) var(--ui-s8);padding-bottom:var(--ui-s5)}
@@ -37,7 +37,7 @@
 .rc-cell dd small{font-size:13px;line-height:18px;font-weight:500;color:var(--ui-muted)}
 .rc-cell .uk-status{font-size:13px}
 .rc-mono{font-family:var(--rc-mono);font-weight:500;font-size:15px;letter-spacing:0}
-.rc-cell .uk-link{min-height:32px;margin-left:-4px;font-size:13px}
+.rc-cell .uk-link{min-height:44px;margin:-8px 0 -10px -4px;font-size:13px}
 .rc-mini{display:flex;align-items:center;gap:8px}
 .rc-mini .uk-risk__meter{width:48px}
 .rc-line{margin-top:var(--ui-s3);font-size:var(--ui-fs-sm);line-height:20px;max-width:90ch}
@@ -59,7 +59,7 @@
 .rc-table thead th.n{text-align:right}
 .rc-table thead th .rd-sev{margin-right:6px;vertical-align:-1px}
 .rc-th{display:inline-flex;align-items:center}
-.rc-sort{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin:-8px -6px;padding:0 6px;border:0;border-radius:var(--ui-r-sm);background:none;color:inherit;font:inherit;cursor:pointer}
+.rc-sort{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-14px -6px;padding:0 6px;border:0;border-radius:var(--ui-r-sm);background:none;color:inherit;font:inherit;cursor:pointer}
 .rc-sort:hover{background:var(--ui-tint)}
 .rc-sort .lab-icon{width:14px;height:14px;transition:transform var(--ui-dur-ui)}
 .rc-sort[data-dir="asc"] .lab-icon{transform:rotate(180deg)}
@@ -116,7 +116,13 @@
 .uk-app.is-mobile .rc-addr{font-size:var(--ui-fs-sm);line-height:20px}
 .uk-app.is-mobile .rc-follow{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
 .uk-app.is-mobile .rc-sum{grid-template-columns:minmax(0,1fr)}
-.uk-app.is-mobile .rc-cell{grid-template-columns:minmax(92px,32%) minmax(0,1fr);gap:2px 12px;padding:12px 14px;border-right:0!important;border-bottom:1px solid var(--ui-line)!important}
+.rc-more{margin-top:8px;border:1px solid var(--ui-line-strong);border-radius:var(--ui-r-lg);background:var(--ui-surface);overflow:hidden}
+.rc-more summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 14px;cursor:pointer;font-size:var(--ui-fs-sm);font-weight:700;list-style:none}
+.rc-more summary::-webkit-details-marker{display:none}
+.rc-more summary .lab-icon{width:18px;height:18px;transition:transform var(--ui-dur-ui)}
+.rc-more[open] summary .lab-icon{transform:rotate(180deg)}
+.rc-more .rc-sum{border:0;border-top:1px solid var(--ui-line);border-radius:0}
+.uk-app.is-mobile .rc-cell{grid-template-columns:minmax(84px,28%) minmax(0,1fr);gap:2px 12px;padding:12px 14px;border-right:0!important;border-bottom:1px solid var(--ui-line)!important}
 .uk-app.is-mobile .rc-cell:last-child{border-bottom:0!important}
 .uk-app.is-mobile .rc-cell dt{padding-top:3px}
 .uk-app.is-mobile .rc-cell dd{font-size:var(--ui-fs-sm);line-height:20px}
@@ -184,21 +190,16 @@
       const stem = h("svg:line", { class: "stem", x1: String(fx), x2: String(fx), y1: "20", y2: String(bars[mine].__y - 4) });
       nodes.push(stem);
       const mx = x(s.median);
-      const left = mx < fx;
-      const mt = h("svg:text", { x: String(mx + (left ? -6 : 6)), y: "34", "text-anchor": left ? "end" : "start" }, (s.id === "city" ? "Boston" : s.label) + " median " + s.median);
-      if ((left && mx < 140) || (!left && mx > W - 140)) { mt.setAttribute("text-anchor", left ? "start" : "end"); mt.setAttribute("x", String(mx + (left ? 6 : -6))); }
-      nodes.push(h("svg:line", { class: "med", x1: String(mx), x2: String(mx), y1: "38", y2: String(axisY) }), mt);
+      // short label beside the median line, on the side away from this kitchen (placed once rendered)
+      const mt = h("svg:text", { y: "34" }, "Median " + s.median);
+      nodes.push(h("svg:g", { transform: "translate(" + mx.toFixed(1) + " 0)" }, h("svg:line", { class: "med", x1: "0", x2: "0", y1: "38", y2: String(axisY) }), mt));
       nodes.push(h("svg:line", { class: "axis", x1: String(PAD), x2: String(W - PAD), y1: String(axisY), y2: String(axisY) }));
       [0, 20, 40, 60, 80, 100].forEach((t) => nodes.push(h("svg:text", { x: String(x(t)), y: String(axisY + 18), "text-anchor": t === 0 ? "start" : t === 100 ? "end" : "middle" }, String(t))));
       svg.setAttribute("viewBox", "0 0 " + W + " " + H);
       svg.setAttribute("width", String(W));
       svg.setAttribute("height", String(H));
       svg.replaceChildren(...nodes);
-      // the median label and this kitchen's stem never cross
-      try {
-        const tw = mt.getComputedTextLength(), tx = parseFloat(mt.getAttribute("x")), a0 = mt.getAttribute("text-anchor") === "end" ? tx - tw : tx;
-        if (a0 - 4 < fx && a0 + tw + 4 > fx) stem.setAttribute("y1", "40");
-      } catch (e) { /* not rendered */ }
+      R.placeLabel(mt, mx, fx, W, stem);
       const where = (s.id === "city" ? "Boston" : s.label) + " kitchens";
       say.replaceChildren(...R.compareLine(F, s));
       svg.setAttribute("aria-label", "Histogram of risk estimates for " + s.list.length + " " + where + " in 5-point bins. " + p.name + " is at " + p.risk + "; the median is " + s.median + ".");
@@ -240,7 +241,8 @@
       K.css("restaurant-c", CSS);
       R.css();
       const mobile = ctx.isMobile;
-      const app = K.app(root, ctx, { active: "search" });
+      // a pushed page keeps the tab of the stack it was opened from (the shell owns that); never hard-code one here
+      const app = K.app(root, ctx, { active: R.tab(ctx) || undefined });
       const main = app.main;
       main.classList.add("rc", "rd-root");
       let ab = null;
@@ -266,22 +268,28 @@
 
         const cell = (k, v, wide, stack) => h("div", { class: "rc-cell" + (wide ? " is-wide" : "") + (stack ? " is-stack" : "") }, h("dt", null, k), h("dd", null, v));
         const b = F.band;
-        const sum = h("dl", { class: "rc-sum" },
-          cell("Latest City result", [K.status(L.result, L.date, { size: "sm" }), h("small", null, A.ago(L.date))], false, true),
-          cell("Risk estimate", [h("span", { class: "rc-mini" }, h("span", { class: "uk-risk__meter", "aria-hidden": "true" }, h("i", { style: { "--v": Math.max(4, p.risk) + "%" } })), p.risk + " · " + b.word), h("small", null, "SafePlate's estimate, 0–100, lower is better")]),
-          cell("At the latest visit", [R.visitSummary(L), h("small", null, L.total ? R.SEV.map((s) => L.counts[s] + " " + A.SEVERITY[s].toLowerCase()).join(" · ") : "Nothing to correct")]),
-          cell("Inspections on file", [R.plural(F.visits.length, "visit"), h("small", null, "since " + K.formatDate(F.since))]),
+        // two short lines per cell; the phone shows the four that matter and folds the license details away
+        const main4 = [
+          cell("Latest result", [K.status(L.result, L.date, { size: "sm" }), h("small", null, R.ago(L.date))], false, true),
+          cell("Risk estimate", [h("span", { class: "rc-mini" }, h("span", { class: "uk-risk__meter", "aria-hidden": "true" }, h("i", { style: { "--v": Math.max(4, p.risk) + "%" } })), p.risk + " · " + b.word), h("small", null, "0–100, lower is better")]),
+          cell("Latest visit", [R.visitSummary(L), h("small", null, L.total ? [2, 1].map((s) => L.counts[s] + " " + A.SEVERITY[s].toLowerCase()).join(" · ") : "Nothing to correct")]),
+          cell("On file", [R.plural(F.visits.length, "visit"), h("small", null, "since " + K.formatDate(F.since))])];
+        const more4 = [
           cell("License", [d.licenseNo, h("small", null, d.licenseStatus)]),
           cell("Category", [d.licenseCategory, h("small", null, d.cuisine + " (SafePlate tag)")]),
-          cell("Address", [d.address, h("small", null, "Boston, MA " + d.zip + " · " + d.neighborhood)], true),
-          cell("Chain", d.chain ? [d.chain.locationCount + " Boston locations", K.textLink({ label: "See all", href: ctx.href("search"), sr: d.chain.locationCount + " locations of " + p.name })] : ["Not part of a chain"], true));
+          cell("Address", [d.address, h("small", null, "Boston, MA " + d.zip)], true),
+          cell("Chain", d.chain ? [d.chain.locationCount + " Boston locations", K.textLink({ label: "See all", href: ctx.href("search"), sr: d.chain.locationCount + " locations of " + p.name })] : ["Not part of a chain"], true)];
+        const sum = mobile
+          ? h("div", { class: "rc-sumwrap" }, h("dl", { class: "rc-sum" }, main4),
+            h("details", { class: "rc-more" }, h("summary", null, h("span", null, "License, address and chain"), K.icon("chevron-down")), h("dl", { class: "rc-sum" }, more4)))
+          : h("dl", { class: "rc-sum" }, main4, more4);
         const fails = F.visits.filter((v) => v.result === "fail");
         const lastFail = fails[0];
         const recovered = lastFail ? F.visits.find((v) => v.reinspection && v.prev === lastFail.v) : null;
         const line = h("p", { class: "rc-line" },
           R.plural(F.visits.length, "City inspection") + " since " + K.formatDate(F.since) + ". ",
           lastFail ? "Last failed on " + K.formatDate(lastFail.date) + (recovered ? ", and passed a follow-up visit " + recovered.gap + " days later. " : ". ") : "No failed inspections on file. ",
-          "Latest: " + A.RESULT_LABEL[L.result].toLowerCase() + " on " + K.formatDate(L.date) + ".");
+          "Latest result: " + R.RESULT_WORD[L.result] + " on " + K.formatDate(L.date) + ".");
 
         /* ---------- inspection log ---------- */
         const years = Array.from(new Set(F.visits.map((v) => v.year)));
@@ -372,9 +380,9 @@
             h("p", null, "Food Establishment Inspections and Active Food Establishment Licenses, City of Boston. We show the City's records as published and never edit them.")));
 
         const crumbs = mobile
-          ? h("div", { style: { marginLeft: "-10px" } }, K.mobileHeader(ctx, { back: { href: ctx.href("search"), label: "Back to Search" }, title: null }))
+          ? h("div", { style: { marginLeft: "-10px" } }, K.mobileHeader(ctx, { back: { href: ctx.href(R.tab(ctx) || "search"), label: "Back" }, title: null }))
           : h("nav", { class: "rc-crumbs", "aria-label": K.label(ctx, "Breadcrumb") }, h("ol", null,
-            h("li", null, h("a", { href: ctx.href("search") }, "Search"), K.icon("chevron-right")),
+            R.tabLabel(ctx) ? h("li", null, h("a", { href: ctx.href(R.tab(ctx)) }, R.tabLabel(ctx)), K.icon("chevron-right")) : null,
             h("li", null, h("a", { href: ctx.href("search") }, d.neighborhood), K.icon("chevron-right")),
             h("li", { "aria-current": "page" }, p.name)));
         main.replaceChildren(crumbs, head, sum, line, h("div", { class: "rc-cols" }, log, side), K.credit());
