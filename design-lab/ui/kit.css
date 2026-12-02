@@ -93,14 +93,18 @@ html[data-theme="dark"] .ui-screen {
   transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 /* collapse: the rail slides left (transform) and leaves the tab order; the top bar shows an "Open sidebar" button */
-.uk-app.is-rail-collapsed .uk-rail { transform: translateX(-100%); visibility: hidden; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 300ms; }
-.uk-app:not(.is-rail-anim) .uk-rail { transition: none; }
+.uk-app.is-rail-collapsed .uk-rail { transform: translateX(-100%); visibility: hidden; }
+.uk-rail { transition: none; }
 .uk-rail__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s1); }
 .uk-rail__head .uk-brand { padding-right: 0; }
 .uk-rail__toggle, .uk-top__menu { color: var(--ui-muted); }
 .uk-rail__toggle:hover, .uk-top__menu:hover { color: var(--ui-text); }
-.uk-top__menu { display: none; margin-left: calc(-1 * var(--ui-s2)); }
-.uk-app.is-rail-collapsed .uk-top__menu { display: inline-grid; }
+/* one sidebar toggle at a time: in the rail while it's open; in the top bar (with the brand) while it's collapsed */
+.uk-top .uk-top__menu, .uk-top .uk-top__brand { display: none; }
+.uk-top .uk-top__menu { margin-left: calc(-1 * var(--ui-s2)); }
+.uk-app.is-rail-collapsed .uk-top .uk-top__menu { display: inline-grid; }
+.uk-app.is-rail-collapsed .uk-top .uk-top__brand { display: inline-flex; padding-left: 0; margin-right: var(--ui-s2); }
+.uk-app.is-rail-anim .uk-rail { visibility: visible; }
 .uk-tip {
   position: absolute; z-index: 60; top: 50%; left: calc(100% + 8px); transform: translateY(-50%); pointer-events: none;
   padding: 6px 10px; border-radius: var(--ui-r-sm); background: var(--ui-inverse); color: var(--ui-on-inverse);
@@ -453,3 +457,10 @@ html[data-reduced-motion] .uk-skel::after { display: none; }
 .uk-sk-handle { justify-self: center; }
 .uk-skel-rows { display: grid; }
 .uk-skel-rows > .uk-card + .uk-card { border-top: 1px solid var(--ui-line); }
+
+/* content-only page skeleton (the shell keeps the real chrome above it) */
+.uk-sk-page--content { height: 100%; }
+.uk-sk-page--content.is-desktop .uk-sk-main { padding-top: var(--ui-top-h); }
+.uk-sk-hero--photo { position: relative; overflow: hidden; width: 100%; background: var(--ui-surface-2); }
+.uk-sk-hero--photo img { width: 100%; height: 100%; object-fit: cover; }
+.uk-sk-name { font-family: var(--ui-font-head); font-weight: 700; font-size: var(--ui-fs-2xl); line-height: var(--ui-lh-2xl); letter-spacing: -0.01em; }

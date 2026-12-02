@@ -198,13 +198,17 @@
       const since = (days) => A.iso(new Date(A.now.getTime() - days * DAY));
       const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
 
-      const F = { q: "", results: new Set(), lo: 0, hi: 100, hoods: new Set(), cuisines: new Set(), within: 0, sort: "near" };
+      const F = { q: "", results: new Set(), lo: 0, hi: 100, hoods: new Set(), cuisines: new Set(), within: 0, sort: "near", only: null };
+      // "See all" from a Home row: that row's list as a removable context (title + chip), inside the tab you came from
+      const preset = ctx.params && ctx.params.preset && K.data.preset ? K.data.preset(ctx.params.preset) : null;
+      if (preset) { F.only = new Set(preset.ids); if (preset.sort) F.sort = preset.sort; }
       let tokens = [];
       const PAGE = mobile ? 10 : 12;
       let limit = PAGE, loading = true;
 
       /* ---------------------------------------------------------------- filtering */
       function match(p, skip, tk) {
+        if (F.only && !F.only.has(p.id)) return false;
         const tt = tk || tokens;
         if (tt.length) { const hay = HAY.get(p.id); for (const t of tt) if (hay.indexOf(t) === -1) return false; }
         if (skip !== "result" && F.results.size && !F.results.has(p.result)) return false;
@@ -481,6 +485,12 @@
         if (!li) { li = h("li", { class: "sr-item", "data-id": p.id }, K.storeCard(ctx, p, { heading: 4, layout: mobile ? "row" : "tile", meta: [K.data.distanceLabel(p), p.neighborhood, A.cuisineOf(p)] })); cards.set(p.id, li); }
         return li;
       }
+      if (preset) {
+        const chip = h("button", { type: "button", class: "uk-chip sr-preset", "aria-pressed": "true", "aria-label": "Showing " + preset.title + ". Remove to search every kitchen" },
+          h("span", null, preset.title), K.icon("close"));
+        chip.addEventListener("click", () => { F.only = null; chip.remove(); paintTitle(); change(); (pills.all || input).focus({ preventScroll: true }); });
+        (mobile ? pillRow : bar).prepend(chip);
+      }
       function paintPills() {
         const n = activeFacets().length;
         const allT = pills.all.querySelector(".sr-pill__t"), allN = pills.all.querySelector(".sr-pill__n");
@@ -499,7 +509,7 @@
         clearAllBtn.hidden = n < 1;
       }
       function paintTitle() {
-        title.textContent = !mobile && F.q ? "Results for “" + F.q + "”" : "Search";
+        title.textContent = !mobile && F.q ? "Results for “" + F.q + "”" : F.only && preset ? preset.title : "Search";
       }
       function paintEmpty() {
         const on = activeFacets();
@@ -773,7 +783,11 @@
       });
       if (cancelBtn) cancelBtn.addEventListener("click", () => { input.value = F.q; qClear.hidden = !input.value; closeSug(); suppress = true; input.focus({ preventScroll: true }); });
 
-      load(420);
+      // first paint at once: the shell's skeleton covers a first visit and a revisit is instant; the in-page skeleton is
+      // for submitted searches and filter / sort changes
+      loading = false;
+      render(false);
+      first = false;
       return { destroy() { clearTimeout(loadT); clearTimeout(annT); } };
     },
   });

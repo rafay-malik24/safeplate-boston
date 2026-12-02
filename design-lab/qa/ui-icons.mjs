@@ -52,7 +52,7 @@ const SETS = {
 const FLUENT = {
   pass: ["checkmark_circle"], conditional: ["warning"], fail: ["dismiss_circle", "prohibited"], pin: ["location"], locate: ["my_location", "location_target_square"],
   search: ["search"], filter: ["filter"], map: ["map"], list: ["list"], bell: ["alert"], follow: ["bookmark"], kitchen: ["food_chicken_leg", "oven", "food"],
-  utensils: ["food"], calendar: ["calendar_ltr", "calendar"], clock: ["clock"], chart: ["data_bar_vertical"], shield: ["shield_checkmark"], info: ["info"],
+  utensils: ["food"], calendar: ["calendar_ltr", "calendar"], clock: ["clock"], chart: ["data_trending", "chart_multiple", "data_line"] /* not data_bar_vertical: it reads as a battery meter */, shield: ["shield_checkmark"], info: ["info"],
   external: ["open"], "arrow-right": ["arrow_right"], menu: ["navigation"], close: ["dismiss"], check: ["checkmark"], plus: ["add"], minus: ["subtract"],
   play: ["play"], pause: ["pause"], replay: ["arrow_counterclockwise"], copy: ["copy"], store: ["building_shop"], database: ["database"],
   home: ["home"], user: ["person"], "chevron-right": ["chevron_right"], "chevron-left": ["chevron_left"], "chevron-down": ["chevron_down"],

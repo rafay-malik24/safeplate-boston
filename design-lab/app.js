@@ -14,7 +14,7 @@
   if (!LAB || !LAB.h) return;
   const h = LAB.h;
 
-  const NOW = new Date(2026, 10, 28, 9, 30);
+  let NOW = new Date(2026, 10, 28, 9, 30); // the lab's clock; app-ui.html moves it with LAB.app.setNow()
   const DAY = 86400000;
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -343,7 +343,22 @@
   reset();
 
   LAB.app = {
-    now: NOW, parse, iso, relTime, ago, dayLabel, clock, MONTHS,
+    get now() { return NOW; }, parse, iso, relTime, ago, dayLabel, clock, MONTHS,
+    /**
+     * setNow(date): move the mock clock (app-ui.html sets Nov 1, 2026, the data's as-of). Alert times shift by the
+     * same amount, so "Today", "Yesterday" and score-change dates stay consistent and never pass the new now.
+     */
+    setNow(d) {
+      const delta = d - NOW;
+      if (!delta) return;
+      const shift = (t) => { const x = new Date(parse(t).getTime() + delta); return iso(x) + "T" + String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0"); };
+      ALERTS0.forEach((a) => { a.createdAt = shift(a.createdAt); });
+      INCOMING.createdAt = shift(INCOMING.createdAt);
+      NOW = d;
+      state.alerts = ALERTS0.map((a) => ({ ...a }));
+      state.arrived = false;
+      emit("alerts");
+    },
     places: () => roster().list, place, detail, cuisineOf, cuisineGroup, CUISINE_GROUPS, address: addressOf,
     BANDS, band: bandOf, SEVERITY, RESULT_LABEL,
     shell, followButton, open, on, emit, reset,

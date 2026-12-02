@@ -114,7 +114,11 @@ there in core mode (`window.LAB_CORE_ONLY`: h, copy, roster, media, icons, statu
   mounted (hidden, inert) and stop hearing LAB.app "open" until shown again. Every navigation shows the screen's
   skeleton for 350–700 ms (`UI.register({ skeleton: "feed" | "list" | "map" | "detail" | "grid" | "form" })` or
   `skeleton(root, ctx)`); desktop shows the progress bar. Reduced motion: instant, static skeletons, static bar.
-- New ctx (backward-compatible): `go(target, { origin, replace, place, option })`, `back()`, `canGoBack`,
+- Chrome stays put: screens mount at once; the skeleton covers only the content (first visit per frame; revisits are
+  instant); during a transition one static copy of the tab bar / rail / top bar sits above the pages. `ctx.tab` = the tab
+  the page lives in (a pushed page keeps its stack's tab; K.app uses it over `active`), `ctx.params` (e.g. "See all" →
+  `{ preset }`, links set `data-ui-params`), `ctx.from` ({ slot, screen, label, tab }), `ctx.loading`. Mock now = Nov 1, 2026.
+- New ctx (backward-compatible): `go(target, { origin, replace, place, option, params })`, `back()`, `canGoBack`,
   `progress.start(trigger) → done` / `progress.pulse(trigger)` (desktop only), `page` (= `frame`, now the page box).
   Kit: `K.load(ctx, el, { skeleton, render, trigger })` (filter/sort loads), `K.skeleton.page/rows/tiles/sync`,
   `K.icon(c, { filled: true })` (Phosphor regular + fill default; I6 Fluent added), `K.setRail` / rail toggle (remembered).

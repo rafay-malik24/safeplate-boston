@@ -50,7 +50,7 @@
     here: HERE,
     asOf: "2026-11-01",
     asOfLabel: "Nov 1, 2026",
-    now: A.now,
+    get now() { return A.now; },
     places: () => A.places(),
     place: A.place,
     detail: A.detail,
@@ -85,6 +85,16 @@
         improvedCache.sort((a, b) => b.failDate.localeCompare(a.failDate));
       }
       return improvedCache.slice(0, n || 12);
+    },
+    /**
+     * the list a Home row stands for, for "See all": preset("recent" | "following" | "improved") →
+     * { id, title, sub, ids: [license no.], sort } (Search shows it as a removable context chip)
+     */
+    preset(id) {
+      if (id === "following") return { id, title: "Places you follow", sub: "Newest result first", ids: K.data.following().map((p) => p.id), sort: "recent" };
+      if (id === "improved") return { id, title: "Most improved", sub: "Passed again after a failed inspection", ids: K.data.improved(60).map((x) => x.place.id), sort: "recent" };
+      if (id === "recent") return { id, title: "Recently inspected near you", sub: "Newest City results first", ids: K.data.nearby(400, 1.6).map((p) => p.id), sort: "recent" };
+      return null;
     },
     /** neighborhoods nearest the mock location first: [{ id, label, count }] */
     neighborhoods(n) {
@@ -196,25 +206,30 @@
     try { localStorage.setItem(RAIL_KEY, railCollapsed ? "collapsed" : "open"); } catch (e) { /* storage blocked */ }
     const app = o.app;
     const reduced = UI.reducedMotion;
-    const movers = app ? [app.querySelector(".uk-main"), ...app.querySelectorAll(".uk-top > :not(.uk-top__end):not(.uk-top__menu)")].filter(Boolean) : [];
+    const movers = app ? [app.querySelector(".uk-main"), ...app.querySelectorAll(".uk-top > :not(.uk-top__end):not(.uk-top__menu):not(.uk-top__brand)")].filter(Boolean) : [];
     const before = movers.map((el) => el.getBoundingClientRect().left);
     const scale = app ? (app.getBoundingClientRect().width / app.offsetWidth) || 1 : 1;
     document.querySelectorAll(".uk-app.is-desktop").forEach((el) => {
       el.classList.toggle("is-rail-collapsed", railCollapsed);
-      el.classList.toggle("is-rail-anim", el === app && !reduced);
       el.querySelectorAll("[data-rail-toggle]").forEach((b) => b.setAttribute("aria-expanded", String(!railCollapsed)));
     });
     if (app && !reduced) {
+      // one curve, one duration: the rail slides while the content glides from where it was
+      const t = { duration: 320, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
+      const rail = app.querySelector(".uk-rail");
+      app.classList.add("is-rail-anim");
+      const anims = [];
       movers.forEach((el, i) => {
         const dx = (before[i] - el.getBoundingClientRect().left) / scale;
-        if (Math.abs(dx) > 0.5) el.animate([{ transform: "translateX(" + dx + "px)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        if (Math.abs(dx) > 0.5) anims.push(el.animate([{ transform: "translateX(" + dx + "px)" }, { transform: "none" }], t));
       });
-      const rail = app.querySelector(".uk-rail");
-      let t = 0;
-      const off = () => { clearTimeout(t); app.classList.remove("is-rail-anim"); if (rail) rail.removeEventListener("transitionend", onEnd); };
-      const onEnd = (e) => { if (e.target === rail && e.propertyName === "transform") off(); };
-      if (rail) rail.addEventListener("transitionend", onEnd);
-      t = setTimeout(off, 1200);
+      if (rail) {
+        anims.push(rail.animate(railCollapsed ? [{ transform: "translateX(0)" }, { transform: "translateX(-100%)" }] : [{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], t));
+        const inner = Array.from(rail.children);
+        inner.forEach((c) => anims.push(c.animate(railCollapsed ? [{ opacity: 1 }, { opacity: 0, offset: 0.6 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], t)));
+      }
+      app.querySelectorAll(railCollapsed ? ".uk-top__menu, .uk-top__brand" : ".uk-rail__toggle").forEach((el) => anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 120, easing: "ease-out", fill: "backwards" })));
+      Promise.all(anims.map((a) => a.finished.catch(() => null))).then(() => app.classList.remove("is-rail-anim"));
     }
     if (app && o.focus) {
       const target = app.querySelector(railCollapsed ? ".uk-top__menu" : ".uk-rail__toggle");
@@ -299,6 +314,7 @@
     opts = opts || {};
     return h("header", { class: "uk-top" },
       opts.railId ? railToggle(ctx, opts.railId, "uk-top__menu", "Open sidebar") : null,
+      opts.railId ? (() => { const b = K.brand(ctx, { city: false, class: "uk-top__brand" }); b.setAttribute("data-ui-nav", "tab"); return b; })() : null,
       opts.location === false ? null : K.location(ctx, opts.locationOpts),
       opts.search === false ? h("span", { class: "uk-top__grow" }) : K.searchField(ctx, Object.assign({ class: "uk-top__search" }, opts.searchOpts)),
       h("div", { class: "uk-top__end" },
@@ -344,6 +360,9 @@
     const main = h("div", { class: "uk-main" });
     const el = h("div", { class: "uk-app " + (mobile ? "is-mobile" : "is-desktop" + (railCollapsed ? " is-rail-collapsed" : "")) });
     const out = { el, main, rail: null, top: null, tabs: null };
+    // the active tab / rail item: the tab you navigated within (shell), else the screen's own choice
+    opts = Object.assign({}, opts, { active: ctx.tab || opts.active });
+    if (ctx.setTab) ctx.setTab(opts.active);
     if (mobile) {
       out.tabs = K.tabBar(ctx, { active: opts.active });
       el.append(main, out.tabs);
@@ -372,7 +391,7 @@
   };
   /** K.textLink({ label, href, onClick, sr, icon = "chevron-right" }) — "See all" style link (44 px tall) */
   K.textLink = function (o) {
-    return h(o.href ? "a" : "button", { class: "uk-link", href: o.href || null, type: o.href ? null : "button", onclick: o.onClick || null },
+    return h(o.href ? "a" : "button", { class: "uk-link", href: o.href || null, type: o.href ? null : "button", onclick: o.onClick || null, "data-ui-params": o.params ? JSON.stringify(o.params) : null },
       h("span", null, o.label), o.sr ? h("span", { class: "sr-only" }, " " + o.sr) : null, o.icon === false ? null : K.icon(o.icon || "chevron-right"));
   };
 
@@ -514,7 +533,7 @@
     // a plain <section> with a heading (no accessible name): naming it would make it a region landmark,
     // and the desktop + phone instances would then be two landmarks with the same name
     const sec = h("section", { class: cx("uk-row", o.class) },
-      K.sectionHead({ title: o.title, sub: o.sub, id: hid, level: o.level, end, action: o.seeAll ? { label: o.seeAll.label || "See all", href: o.seeAll.href, onClick: o.seeAll.onClick, sr: o.title } : null }),
+      K.sectionHead({ title: o.title, sub: o.sub, id: hid, level: o.level, end, action: o.seeAll ? { label: o.seeAll.label || "See all", href: o.seeAll.href, onClick: o.seeAll.onClick, params: o.seeAll.params, sr: o.title } : null }),
       (o.items || []).length ? track : o.empty || K.empty({ title: "Nothing here yet", compact: true }));
     if (prev) {
       const sync = () => {
@@ -578,7 +597,8 @@
      * The shell shows it during every navigation's simulated load; a screen can declare its own with
      * UI.register({ skeleton: "list" }) or skeleton(root, ctx) { root.append(…) }.
      */
-    page(ctx, kind) {
+    page(ctx, kind, so) {
+      so = so || {};
       const m = ctx.isMobile;
       const b = (w, hgt, r, extra) => h("span", { class: "uk-skel" + (extra ? " " + extra : ""), style: { width: typeof w === "number" ? w + "px" : w, height: hgt + "px", borderRadius: (r == null ? 8 : r) + "px" } });
       const row = (...kids) => h("div", { class: "uk-sk-row" }, kids);
@@ -589,9 +609,14 @@
         content = m
           ? h("div", { class: "uk-sk-map uk-sk-map--m" }, b("100%", 420, 0, "uk-sk-mapblock"), h("div", { class: "uk-sk-sheet" }, b(40, 5, 3, "uk-sk-handle"), head(180), K.skeleton.rows(3)))
           : h("div", { class: "uk-sk-map" }, h("div", { class: "uk-sk-maplist" }, head(200), row(b(84, 40, 999), b(96, 40, 999), b(110, 40, 999)), K.skeleton.rows(5)), b("100%", 836, 0, "uk-sk-mapblock"));
-      } else if (kind === "detail") {
-        content = h("div", { class: "uk-sk-detail" }, b("100%", m ? 260 : 300, m ? 0 : 16, "uk-sk-hero"),
-          h("div", { class: "uk-sk-pad" }, b("62%", m ? 30 : 38, 8), b("46%", 16, 6), row(b(170, 26, 999), b(76, 26, 999)),
+      } else if (kind === "detail" || kind === "record") {
+        // seed: the tapped card's photo (shared element, already decoded) and the place's name
+        const seed = so.seed || {};
+        const hero = kind === "record" ? null : seed.src
+          ? h("div", { class: "uk-sk-hero uk-sk-hero--photo", style: { height: (m ? 260 : 300) + "px", borderRadius: (m ? 0 : 16) + "px" } }, h("img", { src: seed.src, alt: "" }))
+          : b("100%", m ? 260 : 300, m ? 0 : 16, "uk-sk-hero");
+        content = h("div", { class: "uk-sk-detail" }, hero,
+          h("div", { class: "uk-sk-pad" }, seed.name ? h("p", { class: "uk-sk-name" }, seed.name) : b("62%", m ? 30 : 38, 8), b("46%", 16, 6), row(b(170, 26, 999), b(76, 26, 999)),
             row(b(96, 40, 999), b(110, 40, 999), b(96, 40, 999), b(96, 40, 999)),
             h("div", { class: "uk-sk-sec" }, head(200), b("100%", 120, 16), b("100%", 120, 16))));
       } else if (kind === "grid") {
@@ -605,6 +630,12 @@
         content = h("div", { class: "uk-sk-pad" }, m ? b("100%", 48, 999) : null,
           h("div", { class: "uk-sk-cats" }, Array.from({ length: m ? 5 : 8 }, () => h("span", { class: "uk-sk-cat" }, b(64, 64, 999), b(52, 12, 6)))),
           row(b(92, 40, 999), b(108, 40, 999), b(96, 40, 999), b(86, 40, 999), b(104, 40, 999)), b("100%", m ? 112 : 82, 16), carousel(m ? 2 : 5), carousel(m ? 2 : 5));
+      }
+      if (!so.chrome) {
+        // content only: the real tab bar / rail / top bar stay on top of this layer, unchanged
+        const lead = m && kind !== "map" && kind !== "detail" ? h("div", { class: "uk-sk-mhead" }, b(140, 22, 999), b(28, 28, 999)) : null;
+        return h("div", { class: "uk-sk-page uk-sk-page--content " + (m ? "is-mobile" : "is-desktop" + (railCollapsed ? " is-rail-collapsed" : "")) + " uk-sk--" + (kind || "feed"), "aria-hidden": "true" },
+          m ? [lead, content] : h("div", { class: "uk-sk-main" }, content));
       }
       const chrome = m
         ? [kind === "map" || kind === "detail" ? null : h("div", { class: "uk-sk-mhead" }, b(140, 22, 999), b(28, 28, 999)),

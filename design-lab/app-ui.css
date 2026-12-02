@@ -115,22 +115,30 @@ html[data-theme="dark"] .ui-device--mobile { background: #2e3033; box-shadow: 0 
    and rails travel with their page during a transition; the screen clips everything. */
 .ui-pages { position: absolute; inset: 0; z-index: 0; }
 .ui-page { position: absolute; inset: 0; contain: layout; background: var(--ui-bg, var(--bg)); }
+.ui-page__inner { position: absolute; inset: 0; }
 .ui-page:focus { outline: none; }
 .ui-page.is-hidden { visibility: hidden; }
 .ui-page.is-entering { box-shadow: -10px 0 32px rgb(0 0 0 / .16); }
-.ui-page.is-zooming { overflow: hidden; border-radius: 28px; box-shadow: 0 18px 48px rgb(0 0 0 / .22); }
+.ui-page.is-zooming { overflow: hidden; }
 .ui-page__dim { position: absolute; inset: 0; z-index: 80; background: rgb(10 12 14 / .14); opacity: 0; pointer-events: none; }
 html[data-theme="dark"] .ui-page__dim { background: rgb(0 0 0 / .45); }
-/* the simulated load: a skeleton of the screen on top of it, removed (faded) once the screen has mounted */
-.ui-skel-layer { position: absolute; inset: 0; z-index: 70; overflow: hidden; background: var(--ui-bg, var(--bg)); pointer-events: none; }
-.ui-screen[data-viewport="mobile"] .ui-page:not(.is-overlay) > .ui-skel-layer { top: var(--ui-status-h, 44px); }
+/* the simulated load: a skeleton over the CONTENT (z 10), under the screen's own tab bar / rail / top bar (z 20+) */
+.ui-skel-layer { position: absolute; inset: 0; z-index: 10; overflow: hidden; background: var(--ui-bg, var(--bg)); pointer-events: auto; }
+/* persistent chrome during a transition: one static copy above every page; the pages' own chrome is hidden meanwhile */
+.ui-chrome { position: absolute; inset: 0; z-index: 50; pointer-events: none; contain: layout; }
+.ui-chrome > .uk-app { position: absolute; inset: 0; min-height: 0; padding: 0; background: none; }
+.ui-screen.is-navigating .ui-pages .uk-app > .uk-tabs, .ui-screen.is-navigating .ui-pages .uk-app > .uk-rail,
+.ui-screen.is-navigating .ui-pages .uk-app > .uk-top { visibility: hidden; }
+.ui-screen[data-viewport="mobile"] .ui-page:not(.is-overlay) .ui-skel-layer { top: var(--ui-status-h, 44px); }
 /* phone: the left-edge strip that starts a drag-back (taps pass through to what's under it) */
 .ui-edge { position: absolute; z-index: 85; top: 0; bottom: 0; left: 0; width: 16px; touch-action: none; cursor: grab; }
 /* desktop progress bar (accent line, top of the viewport) */
 .ui-progress { position: absolute; z-index: 95; top: 0; left: 0; right: 0; height: 3px; opacity: 0; pointer-events: none; }
 .ui-progress.is-on { opacity: 1; }
 .ui-progress.is-done { opacity: 0; transition: opacity 300ms ease-out; }
-.ui-progress i { display: block; height: 100%; background: var(--ui-primary, var(--lime)); transform-origin: 0 50%; transform: scaleX(0); transition: transform 240ms ease-out; box-shadow: 0 0 10px color-mix(in srgb, var(--ui-primary, var(--lime)) 60%, transparent); border-radius: 0 2px 2px 0; }
+/* the line uses --ui-progress (the accent when it reads ≥ 3:1 on the top bar, else ink); the accent glows at its tip */
+.ui-progress i { position: relative; display: block; height: 100%; background: var(--ui-progress, var(--ink)); transform-origin: 0 50%; transform: scaleX(0); transition: transform 240ms ease-out; border-radius: 0 2px 2px 0; }
+.ui-progress i::after { content: ""; position: absolute; right: 0; top: -2px; width: 72px; height: 7px; border-radius: 4px; background: radial-gradient(closest-side, color-mix(in srgb, var(--lime) 85%, transparent), transparent); }
 .ui-progress.is-snap i { transition: none; }
 html[data-reduced-motion] .ui-progress, html[data-reduced-motion] .ui-progress i { transition: none !important; }
 
@@ -141,7 +149,7 @@ html[data-reduced-motion] .ui-progress, html[data-reduced-motion] .ui-progress i
   font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none;
 }
 .ui-screen.is-overlay .ui-statusbar { background: transparent; }
-.ui-screen.is-overlay.is-light .ui-statusbar { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .5); }
+.ui-screen.is-overlay.is-light .ui-statusbar { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .5); height: 64px; align-items: flex-start; padding-top: 14px; background: linear-gradient(rgb(0 0 0 / .38), rgb(0 0 0 / 0)); } /* scrim: white status text stays legible over a light photo */
 .ui-statusbar__island { position: absolute; left: 50%; top: 10px; width: 112px; height: 30px; margin-left: -56px; border-radius: 999px; background: #000; }
 .ui-statusbar__icons { display: flex; align-items: center; gap: 6px; }
 .ui-statusbar__icons svg { display: block; fill: currentColor; }

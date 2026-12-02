@@ -20,6 +20,8 @@
   const h = LAB.h;
   const core = LAB.core;
   const A = LAB.app;
+  // the mock clock = the data's as-of (Nov 1, 2026): no date in the app is later than the "as of" line
+  if (A && A.setNow) A.setNow(new Date(2026, 10, 1, 9, 30));
   const $ = (sel, root) => (root || doc).querySelector(sel);
   const params = new URLSearchParams(location.search);
   const QA = params.has("qa");
@@ -125,6 +127,8 @@
     store.palette = palette.id; store.theme = theme;
     if (user) save();
     core.setVars(html, palette[theme]);
+    const tok = palette[theme];
+    html.style.setProperty("--ui-progress", contrast(tok["--lime"], tok["--surface"]) >= 3 ? "var(--lime)" : "var(--ink)");
     html.dataset.palette = palette.id;
     html.dataset.theme = theme;
     html.style.colorScheme = theme;
@@ -132,6 +136,13 @@
     $("#ctl-theme").value = theme;
     if (user && built) remountAll();
   }
+  function lum(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return 0;
+    const c = [0, 2, 4].map((i) => { const v = parseInt(m[1].slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
   function fontsReady(t) {
     if (!doc.fonts || !doc.fonts.load) return Promise.resolve();
     const faces = [t.display, t.body].filter((f) => f && f.family).map((f) => doc.fonts.load("400 16px \"" + f.family + "\"").catch(() => null));
@@ -202,7 +213,7 @@
     const fit = h("div", { class: "ui-fit" }, device);
     const cap = h("figcaption", { class: "ui-frame__cap" });
     const fig = h("figure", { class: "ui-frame ui-frame--" + kind, "data-frame": kind }, cap, fit);
-    const fr = { kind, fig, fit, device, screen, pages, url, cap, stack: [], tr: null, scale: 1, progress: null };
+    const fr = { kind, fig, fit, device, screen, pages, url, cap, stack: [], tr: null, scale: 1, progress: null, visited: new Set(), chrome: null };
     Object.defineProperty(fr, "top", { get: () => fr.stack[fr.stack.length - 1] || null });
     Object.defineProperty(fr, "scroller", { get: () => (fr.top ? fr.top.scroller : null) });
     if (desktop) fr.progress = makeProgress(screen);
@@ -296,15 +307,17 @@
 
   const EASE_IOS = "cubic-bezier(0.32, 0.72, 0, 1)";
   const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
-  const MS = { push: 380, zoom: 440, unzoom: 400, tab: 180, fade: 220, rise: 320, reveal: 180 };
+  const MS = { push: 380, zoom: 460, unzoom: 420, tab: 180, tabOut: 110, fade: 220, fadeOut: 120, rise: 320, reveal: 180 };
   const MAX_STACK = 10;
   const SKEL_KIND = { "home-a": "feed", "home-b": "map", "home-c": "list", nearby: "map", search: "list", "restaurant-a": "detail", "restaurant-b": "map",
-    "restaurant-c": "detail", following: "list", insights: "grid", account: "form", home: "feed", restaurant: "detail" };
+    "restaurant-c": "record", following: "list", insights: "grid", account: "form", home: "feed", restaurant: "detail" };
   let fixedLoad = null;
   /** a simulated load: 350–700 ms, different every time (QA can pin it with UI.qa.setLoad) */
   UI.loadMs = () => (fixedLoad != null ? fixedLoad : Math.round(350 + Math.random() * 350));
   let uidSeq = 0, pageSeq = 0, mountingPage = null;
   const frameLabel = (fr) => (fr.kind === "desktop" ? "desktop frame, " + DESKTOP.w + " by " + DESKTOP.h : "phone frame, " + phone.w + " by " + phone.h);
+  /* first visit per frame shows the skeleton; coming back to a page you've seen is instant (Instagram-like cache) */
+  const visitKey = (sl) => sl.id + (sl.screen === "restaurant" && A && A.current ? ":" + A.current.id : "");
 
   /* Pages stop hearing LAB.app's "open" (the open place changed) while they aren't the live top page: a
      restaurant page under the stack keeps showing its own place when another one opens on top of it. */
@@ -317,16 +330,19 @@
     };
   }
 
+  /* .ui-page (the clip box for zooms, contains its fixed chrome) > .ui-page__inner (counter-scaled in zooms) > scroller */
   function newPage(fr, sl) {
     const root = h("div", { class: "ui-root" });
     const scroller = h("div", { class: "ui-scroll", tabindex: "0", role: "region", "aria-label": titleOf(sl) + ", " + frameLabel(fr) }, root);
-    const el = h("div", { class: "ui-page", tabindex: "-1", "data-slot": sl.id }, scroller);
+    const inner = h("div", { class: "ui-page__inner" }, scroller);
+    const el = h("div", { class: "ui-page", tabindex: "-1", "data-slot": sl.id }, inner);
     fr.pages.append(el);
-    return { id: ++pageSeq, fr, el, scroller, root, slot: sl, place: A ? A.current : null, live: false, m: null, status: "solid", url: "/",
-      originId: null, originLicense: null, activeEl: null, zoomed: false, loading: false, ready: Promise.resolve(null), settled: Promise.resolve(null) };
+    return { id: ++pageSeq, fr, el, inner, scroller, root, slot: sl, place: A ? A.current : null, live: false, m: null, status: "solid", url: "/",
+      tab: null, params: null, from: null, originId: null, originLicense: null, activeEl: null, zoomed: false, loading: false,
+      ready: Promise.resolve(null), settled: Promise.resolve(null) };
   }
 
-  function makeCtx(pg, m) {
+  function makeCtx(pg, m, loading) {
     const fr = pg.fr, desktop = fr.kind === "desktop", sz = sizeOf(fr.kind);
     return {
       viewport: fr.kind, isMobile: !desktop, isDesktop: desktop,
@@ -336,6 +352,15 @@
       scroller: pg.scroller, frame: pg.el, page: pg.el, signal: m.ab.signal,
       slot: { id: pg.slot.id, screen: pg.slot.screen, option: pg.slot.option },
       kit: UI.kit,
+      /** the tab this page lives in (inherited from the page it was pushed from); K.app uses it over its own `active` */
+      tab: pg.tab,
+      setTab(id) { if (id) { pg.tab = id; pg.el.dataset.tab = id; } },
+      /** navigation params (e.g. "See all" → { preset: "recent" }); {} when none */
+      params: pg.params || {},
+      /** where this page was opened from: { slot, screen, label, tab } | null (for breadcrumbs / Back labels) */
+      from: pg.from,
+      /** true while the shell shows this page's skeleton (the first visit): render data at once, don't add a second load */
+      loading: !!loading,
       /** gsap tweens/timelines made after mount (in handlers, timers) — reverted on unmount */
       add(fn) { if (!m.gctx) return fn(); let out; m.gctx.add(() => { out = fn(); }); return out; },
       /** unique id per instance (desktop and phone mount the same screen side by side) */
@@ -346,14 +371,14 @@
       statusBar(mode) { pg.status = mode || "solid"; applyStatus(pg); },
       href: (screen, option) => UI.href(screen, option),
       /**
-       * go(target, { origin, replace, place, option, trigger }): open a screen ("restaurant") or slot ("restaurant-b")
-       * in this frame with motion (phone: slide; zoom from `origin` for a restaurant; desktop: cross-fade + rise);
-       * the other frame follows silently. place: LAB.app's open place first. replace: swap the top page (no back).
+       * go(target, { origin, replace, place, option, params, trigger }): open a screen ("restaurant") or slot ("restaurant-b")
+       * in this frame with motion; the other frame follows silently. place: LAB.app's open place first.
+       * replace: swap the top page (no back). params: handed to the next screen as ctx.params.
        */
       go(target, opts) {
         opts = opts || {};
         const sl = slotById(String(target).toLowerCase()) || resolve(target, opts.option);
-        if (sl) navigate(fr.kind, sl, { kind: opts.replace ? "replace" : "push", origin: opts.origin || null, place: opts.place || null, trigger: opts.trigger || null, activeEl: doc.activeElement });
+        if (sl) navigate(fr.kind, sl, { kind: opts.replace ? "replace" : "push", origin: opts.origin || null, place: opts.place || null, params: opts.params || null, trigger: opts.trigger || null, activeEl: doc.activeElement });
       },
       /** back(): pop this frame's stack (slide back, or zoom back into the card it opened from); false if nothing to pop */
       back() { return goBack(fr.kind); },
@@ -366,7 +391,11 @@
     };
   }
 
-  /* mount a page's screen, after a short simulated load with its skeleton on top (o.load: ms, 0 = none) */
+  /*
+   * Mount a page's screen at once (its chrome is real from the first frame), then cover the CONTENT area with a
+   * skeleton for a short simulated load (o.load ms; 0 = none). The skeleton sits under the screen's tab bar / rail /
+   * top bar, so only the content shimmers. o.seed = { src, name } puts the tapped card's photo in the skeleton hero.
+   */
   function mountPage(pg, o) {
     o = o || {};
     const fr = pg.fr, sl = pg.slot;
@@ -374,64 +403,58 @@
     const gctx = window.gsap ? gsap.context(() => {}, pg.root) : null;
     const m = { def: sl.def, pg, ab, gctx, inst: null, dead: false };
     pg.m = m;
-    const ctx = makeCtx(pg, m);
-    m.ctx = ctx;
     const ms = o.load == null ? UI.loadMs() : o.load;
-    let skel = null;
-    if (ms > 0 && UI.kit) {
-      skel = h("div", { class: "ui-skel-layer", "aria-hidden": "true" });
-      skel.inert = true;
-      try {
-        const want = sl.def && sl.def.skeleton;
-        if (typeof want === "function") want(skel, ctx);
-        else skel.append(UI.kit.skeleton.page(ctx, typeof want === "string" ? want : SKEL_KIND[sl.id] || SKEL_KIND[sl.screen] || "feed"));
-      } catch (e) { console.error("[ui] skeleton for " + sl.id + " threw:", e); }
-      pg.el.append(skel);
-      pg.el.setAttribute("aria-busy", "true");
-      pg.loading = true;
-      requestAnimationFrame(() => UI.kit.skeleton.sync(skel));
-    }
-    const done = fr.progress && o.progress !== false ? fr.progress.start(o.trigger || null) : null;
+    const ctx = makeCtx(pg, m, ms > 0);
+    m.ctx = ctx;
     let settle;
     pg.settled = new Promise((r) => { settle = r; });
-    pg.ready = new Promise((resolve) => {
-      const finish = (inst) => {
-        if (done) done();
-        pg.loading = false;
-        pg.el.removeAttribute("aria-busy");
-        syncScrollbar(pg);
-        resolve(inst);
-        if (o.onReady) o.onReady(pg);
-        if (!skel) { settle(inst); return; }
-        // the real screen replaces the skeleton: skeleton fades out; on desktop the content also rises a few px
-        if (reduced || !o.reveal) { skel.remove(); settle(inst); return; }
-        const parts = [skel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.reveal, easing: "ease-out", fill: "forwards" })];
-        const main = fr.kind === "desktop" ? pg.root.querySelector(".uk-main") : null;
-        if (main) parts.push(main.animate([{ transform: "translateY(8px)" }, { transform: "none" }], { duration: MS.rise, easing: EASE_OUT }));
-        Promise.all(parts.map((a) => a.finished.catch(() => null))).then(() => { skel.remove(); settle(inst); });
-      };
-      const run = () => {
-        if (m.dead) { if (done) done(); resolve(null); settle(null); return; }
-        if (!sl.def) { placeholder(pg, sl); m.inst = {}; finish(m.inst); return; }
+    let inst = null;
+    if (!sl.def) { placeholder(pg, sl); m.inst = {}; }
+    else {
+      mountingPage = pg;
+      try {
         let ret;
-        mountingPage = pg;
-        try {
-          if (gctx) gctx.add(() => { ret = sl.def.mount(pg.root, ctx); }); else ret = sl.def.mount(pg.root, ctx);
-        } catch (e) {
-          mountingPage = null;
-          failed(m, e);
-          finish(null);
-          return;
-        }
-        mountingPage = null;
-        Promise.resolve(ret).then((inst) => {
-          if (m.dead) { try { inst && inst.destroy && inst.destroy(); } catch (e) { /* ignore */ } resolve(null); settle(null); return; }
-          m.inst = inst || {};
-          finish(m.inst);
-        }, (e) => { failed(m, e); finish(null); });
-      };
-      if (ms > 0) pg.loadT = setTimeout(run, ms); else run();
-    });
+        if (gctx) gctx.add(() => { ret = sl.def.mount(pg.root, ctx); }); else ret = sl.def.mount(pg.root, ctx);
+        if (ret && typeof ret.then === "function") ret.then((x) => { if (!m.dead) m.inst = x || {}; else if (x && x.destroy) { try { x.destroy(); } catch (e) { /* ignore */ } } }, (e) => failed(m, e));
+        else { m.inst = ret || {}; inst = m.inst; }
+      } catch (e) { failed(m, e); }
+      mountingPage = null;
+    }
+    pg.ready = Promise.resolve(inst);
+    syncScrollbar(pg);
+    const done = fr.progress && o.progress !== false ? fr.progress.start(o.trigger || null) : null;
+    if (!(ms > 0) || !UI.kit) {
+      if (done) setTimeout(done, 160);
+      if (o.onReady) o.onReady(pg);
+      settle(inst);
+      return pg.ready;
+    }
+    const skel = h("div", { class: "ui-skel-layer", "aria-hidden": "true" });
+    skel.inert = true;
+    try {
+      const want = sl.def && sl.def.skeleton;
+      if (typeof want === "function") want(skel, ctx);
+      else skel.append(UI.kit.skeleton.page(ctx, typeof want === "string" ? want : SKEL_KIND[sl.id] || SKEL_KIND[sl.screen] || "feed", { seed: o.seed }));
+    } catch (e) { console.error("[ui] skeleton for " + sl.id + " threw:", e); }
+    pg.inner.append(skel);
+    pg.el.setAttribute("aria-busy", "true");
+    pg.loading = true;
+    const main = pg.root.querySelector(".uk-main");
+    if (main) main.inert = true; // the content waits under the skeleton; the chrome stays usable
+    requestAnimationFrame(() => UI.kit.skeleton.sync(skel));
+    pg.loadT = setTimeout(() => {
+      if (done) done();
+      if (m.dead) { settle(null); return; }
+      pg.loading = false;
+      pg.el.removeAttribute("aria-busy");
+      if (main) main.inert = false;
+      if (o.onReady) o.onReady(pg);
+      if (reduced || !o.reveal) { skel.remove(); settle(inst); return; }
+      // the skeleton fades off the content; on desktop the content also rises a few px
+      const parts = [skel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.reveal, easing: "ease-out", fill: "forwards" })];
+      if (main && fr.kind === "desktop") parts.push(main.animate([{ transform: "translateY(8px)" }, { transform: "none" }], { duration: MS.rise, easing: EASE_OUT }));
+      Promise.all(parts.map((a) => a.finished.catch(() => null))).then(() => { skel.remove(); settle(inst); });
+    }, ms);
     return pg.ready;
   }
   function failed(m, e) {
@@ -478,12 +501,13 @@
       const top = pg === fr.top;
       pg.el.classList.toggle("is-hidden", !top);
       pg.el.classList.toggle("is-active", top);
-      pg.el.classList.remove("is-entering", "is-zooming", "is-under");
+      pg.el.classList.remove("is-entering", "is-zooming");
       pg.el.inert = !top;
       pg.el.style.transform = "";
       pg.el.style.transformOrigin = "";
       pg.el.style.zIndex = "";
-      pg.el.querySelectorAll(".uk-tabs").forEach((t) => { t.style.transform = ""; });
+      pg.el.style.opacity = "";
+      pg.inner.style.transform = "";
       const dim = pg.el.querySelector(":scope > .ui-page__dim");
       if (dim) dim.style.opacity = "";
     });
@@ -491,6 +515,7 @@
       applyStatus(fr.top);
       if (fr.url) fr.url.textContent = fr.top.url;
     }
+    chromeOff(fr);
     edge(fr);
   }
   function dimOf(pg) {
@@ -503,8 +528,33 @@
     const S = fr.screen.getBoundingClientRect(), s = S.width / fr.screen.offsetWidth || 1, r = el.getBoundingClientRect();
     return { x: (r.left - S.left) / s, y: (r.top - S.top) / s, w: r.width / s, h: r.height / s };
   }
-  const contentOf = (pg) => pg.el.querySelector(".ui-root .uk-main") || pg.el.querySelector(".uk-sk-main") || pg.root;
-  const counterTabs = (pg) => Array.from(pg.el.querySelectorAll(".uk-tabs, .uk-skel-tabbar"));
+  const contentOf = (pg) => pg.root.querySelector(".uk-main") || pg.root;
+
+  /*
+   * Persistent chrome: while a transition runs, the frame shows ONE static copy of the destination page's tab bar /
+   * rail / top bar above every page (aria-hidden, inert), and every page's own chrome is hidden. Only the content
+   * moves; the tapped tab is already active; nothing double-exposes. Removed when the transition settles.
+   */
+  const CHROME_SEL = ":scope > .uk-tabs, :scope > .uk-rail, :scope > .uk-top";
+  function chromeOn(fr, srcPg) {
+    chromeOff(fr);
+    const app = srcPg && srcPg.root.querySelector(".uk-app");
+    const parts = app ? Array.from(app.querySelectorAll(CHROME_SEL)) : [];
+    if (!parts.length) return;
+    const wrap = h("div", { class: app.className.replace(/\bis-rail-anim\b/, "") + " ui-chrome__app" });
+    parts.forEach((p) => wrap.append(p.cloneNode(true)));
+    wrap.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); // a picture of the chrome: no duplicate ids
+    const layer = h("div", { class: "ui-chrome", "aria-hidden": "true" }, wrap);
+    layer.inert = true;
+    layer.style.setProperty("--ui-sbw", srcPg.el.style.getPropertyValue("--ui-sbw") || "0px");
+    fr.pages.after(layer);
+    fr.screen.classList.add("is-navigating");
+    fr.chrome = layer;
+  }
+  function chromeOff(fr) {
+    if (fr.chrome) { fr.chrome.remove(); fr.chrome = null; }
+    fr.screen.classList.remove("is-navigating");
+  }
 
   /* ------------------------------------------------------------------ transitions (Web Animations: transform + opacity only) */
 
@@ -525,7 +575,19 @@
   }
   const finishTransition = (fr) => { if (fr.tr) fr.tr.end(); };
 
-  /* iOS-style push: new page in from the right; the old one drifts to −30 % under a slight dim; tab bars stay put */
+  /* cubic-bezier(x1, y1, x2, y2) as a function of time (for zoom keyframes sampled densely with linear easing) */
+  function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const X = (t) => ((ax * t + bx) * t + cx) * t, Y = (t) => ((ay * t + by) * t + cy) * t, dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+    return (x) => {
+      let t = x;
+      for (let i = 0; i < 8; i++) { const d = X(t) - x; if (Math.abs(d) < 1e-5) break; const s = dX(t); if (Math.abs(s) < 1e-6) break; t -= d / s; }
+      return Y(Math.max(0, Math.min(1, t)));
+    };
+  }
+  const iosCurve = bezier(0.32, 0.72, 0, 1);
+
+  /* iOS-style push: the new CONTENT in from the right; the old drifts to −30 % under a slight dim */
   function pushParts(inPg, outPg) {
     inPg.el.classList.add("is-entering");
     const t = { duration: MS.push, easing: EASE_IOS };
@@ -533,7 +595,6 @@
       [inPg.el, [{ transform: "translateX(100%)" }, { transform: "translateX(0)" }], t],
       [outPg.el, [{ transform: "translateX(0)" }, { transform: "translateX(-30%)" }], t],
       [dimOf(outPg), [{ opacity: 0 }, { opacity: 1 }], t],
-      ...counterTabs(inPg).map((el) => [el, [{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], t]),
     ];
   }
   /* pop = the push reversed; `drag` continues from where an edge swipe let go */
@@ -546,54 +607,78 @@
       [topPg.el, [{ transform: "translateX(" + (drag || 0) + "px)" }, { transform: "translateX(100%)" }], t],
       [underPg.el, [{ transform: "translateX(" + (-30 * (1 - p0)) + "%)" }, { transform: "translateX(0)" }], t],
       [dimOf(underPg), [{ opacity: 1 - p0 }, { opacity: 0 }], t],
-      ...counterTabs(topPg).map((el) => [el, [{ transform: "translateX(" + -(drag || 0) + "px)" }, { transform: "translateX(-100%)" }], t]),
     ];
   }
-  /* card → detail (phone): the new page grows out of the tapped card; the page behind sinks a little */
+  /*
+   * Card ↔ detail (phone): the page is a clip box scaled to the card's rect on BOTH axes (k = 0) up to the full
+   * screen (k = 1); its inner layer is counter-scaled so the content keeps a uniform scale (no stretch). The
+   * detail's hero holds the tapped card's photo, so the photo itself grows into the hero. Sampled densely on the
+   * iOS curve with linear easing, so the counter-scale stays exact at every step.
+   */
+  function clipFrames(fr, r, from, to) {
+    const W = fr.screen.offsetWidth, H = fr.screen.offsetHeight, sx0 = r.w / W, sy0 = r.h / H, N = 18;
+    const outer = [], inner = [];
+    for (let i = 0; i <= N; i++) {
+      const p = i / N, e = iosCurve(p), k = from + (to - from) * e;
+      const sx = sx0 + (1 - sx0) * k, sy = sy0 + (1 - sy0) * k;
+      outer.push({ offset: p, transform: "translate(" + (r.x * (1 - k)).toFixed(2) + "px, " + (r.y * (1 - k)).toFixed(2) + "px) scale(" + sx.toFixed(4) + ", " + sy.toFixed(4) + ")" });
+      inner.push({ offset: p, transform: "scale(1, " + (sx / sy).toFixed(4) + ")" });
+    }
+    return { outer, inner };
+  }
   function zoomParts(fr, inPg, outPg, r) {
-    const s = r.w / fr.screen.offsetWidth;
+    const f = clipFrames(fr, r, 0, 1);
     inPg.el.classList.add("is-zooming");
     inPg.el.style.transformOrigin = "0 0";
+    inPg.inner.style.transformOrigin = "0 0";
     outPg.el.style.transformOrigin = (r.x + r.w / 2) + "px " + (r.y + r.h / 2) + "px";
-    const t = { duration: MS.zoom, easing: EASE_IOS };
+    const t = { duration: MS.zoom, easing: "linear" };
     return [
-      [inPg.el, [{ transform: "translate(" + r.x + "px, " + r.y + "px) scale(" + s + ")", opacity: 0 }, { opacity: 1, offset: 0.28 }, { transform: "translate(0px, 0px) scale(1)", opacity: 1 }], t],
-      [outPg.el, [{ transform: "scale(1)" }, { transform: "scale(0.94)" }], t],
-      [dimOf(outPg), [{ opacity: 0 }, { opacity: 1 }], t],
+      [inPg.el, f.outer, t],
+      [inPg.inner, f.inner, t],
+      [outPg.el, [{ transform: "scale(1)" }, { transform: "scale(0.95)" }], { duration: MS.zoom, easing: EASE_IOS }],
+      [dimOf(outPg), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.zoom, easing: EASE_IOS }],
     ];
   }
-  /* close a zoomed page: it shrinks back into the card it came from and fades as it lands */
+  /* close a zoomed page: it shrinks uniformly into the card's rect, opaque until ~85 %, then fades onto the card */
   function unzoomParts(fr, topPg, underPg, r) {
-    const s = r.w / fr.screen.offsetWidth;
+    const f = clipFrames(fr, r, 1, 0);
+    f.outer.forEach((k) => { k.opacity = k.offset < 0.85 ? 1 : 1 - (k.offset - 0.85) / 0.15; });
     topPg.el.classList.add("is-zooming");
     topPg.el.style.transformOrigin = "0 0";
+    topPg.inner.style.transformOrigin = "0 0";
     underPg.el.style.transformOrigin = (r.x + r.w / 2) + "px " + (r.y + r.h / 2) + "px";
-    const t = { duration: MS.unzoom, easing: EASE_IOS };
+    const t = { duration: MS.unzoom, easing: "linear" };
     return [
-      [topPg.el, [{ transform: "translate(0px, 0px) scale(1)", opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: "translate(" + r.x + "px, " + r.y + "px) scale(" + s + ")", opacity: 0 }], t],
-      [underPg.el, [{ transform: "scale(0.94)" }, { transform: "scale(1)" }], t],
-      [dimOf(underPg), [{ opacity: 1 }, { opacity: 0 }], t],
+      [topPg.el, f.outer, t],
+      [topPg.inner, f.inner, t],
+      [underPg.el, [{ transform: "scale(0.95)" }, { transform: "scale(1)" }], { duration: MS.unzoom, easing: EASE_IOS }],
+      [dimOf(underPg), [{ opacity: 1 }, { opacity: 0 }], { duration: MS.unzoom, easing: EASE_IOS }],
     ];
   }
-  /* bottom tabs / rail / page tabs: soft cross-fade with a tiny scale, no slide */
-  function tabParts(inPg) {
-    return [[inPg.el, [{ opacity: 0, transform: "scale(0.985)" }, { opacity: 1, transform: "scale(1)" }], { duration: MS.tab, easing: "ease-out" }]];
+  /* bottom tabs / rail / page tabs: the old content leaves fast, the new fades in with a tiny scale; no slide */
+  function tabParts(inPg, outPg) {
+    return [
+      [inPg.el, [{ opacity: 0, transform: "scale(0.985)" }, { opacity: 1, transform: "scale(1)" }], { duration: MS.tab, easing: "ease-out" }],
+      outPg ? [outPg.el, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.tabOut, easing: "ease-in" }] : null,
+    ];
   }
-  /* desktop page change: cross-fade, content rising ~10 px */
-  function fadeParts(inPg) {
+  /* desktop page change: the old content exits fast (120 ms), the new fades in (220 ms) rising ~10 px */
+  function fadeParts(inPg, outPg) {
     return [
       [inPg.el, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.fade, easing: "ease-out" }],
       [contentOf(inPg), [{ transform: "translateY(10px)" }, { transform: "none" }], { duration: MS.rise, easing: EASE_OUT }],
+      outPg ? [outPg.el, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.fadeOut, easing: "ease-in" }] : null,
     ];
   }
   function fadeOutParts(topPg, underPg) {
     return [
-      [topPg.el, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.fade, easing: "ease-out" }],
+      [topPg.el, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.fadeOut, easing: "ease-in" }],
+      [underPg.el, [{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], { duration: MS.fade + 40, easing: "ease-out" }],
       [contentOf(underPg), [{ transform: "translateY(10px)" }, { transform: "none" }], { duration: MS.rise, easing: EASE_OUT }],
     ];
   }
-  /* "back" with nothing under it (e.g. a Back link on a page opened from the Screen tabs): the new page slides in
-     from the left under the old one, which leaves to the right */
+  /* "back" with nothing under it: the new page slides in from the left under the old one, which leaves to the right */
   function backNewParts(inPg, outPg) {
     outPg.el.style.zIndex = "2";
     outPg.el.classList.add("is-entering");
@@ -607,7 +692,12 @@
 
   /* ------------------------------------------------------------------ navigation */
 
-  /** open `sl` in frame `fr`. o.kind: "push" | "replace" | "tab" | "reset" | "back-new"; o.animate; o.origin; o.load */
+  const originPhoto = (origin) => {
+    const img = origin && origin.querySelector("img");
+    return img && img.complete && img.naturalWidth ? { src: img.currentSrc || img.src } : null;
+  };
+
+  /** open `sl` in frame `fr`. o.kind: "push" | "replace" | "tab" | "reset" | "back-new"; o.animate; o.origin; o.load; o.params */
   function openIn(fr, sl, o) {
     o = o || {};
     finishTransition(fr);
@@ -620,6 +710,12 @@
       if (o.activeEl && from.el.contains(o.activeEl)) from.activeEl = o.activeEl;
     }
     const pg = newPage(fr, sl);
+    // which tab this page lives in: a pushed page keeps its stack's tab; a tab tap sets it; a reset lets the screen choose
+    // always one of NAV_TABS, so screens (restaurant back links, breadcrumbs) can rely on ctx.tab
+    const own = NAV_TABS.indexOf(sl.screen) !== -1 ? sl.screen : null;
+    pg.tab = (kind === "push" || kind === "replace") && from && from.tab ? from.tab : own || (from && from.tab) || "home";
+    pg.params = o.params || null;
+    pg.from = from ? { slot: from.slot.id, screen: from.slot.screen, label: from.slot.screenLabel, tab: from.tab } : null;
     const keepOld = kind === "push";
     const old = keepOld ? [] : kind === "replace" ? [from].filter(Boolean) : fr.stack.slice();
     if (kind === "replace" && from) fr.stack.pop();
@@ -629,16 +725,13 @@
     if (o.origin && from && from.el.contains(o.origin)) {
       pg.originId = "o" + pg.id;
       o.origin.setAttribute("data-ui-origin-id", pg.originId);
-      const lic = o.origin.getAttribute("data-license") || (o.origin.querySelector("[data-license]") || { getAttribute: () => null }).getAttribute("data-license");
-      pg.originLicense = lic;
+      pg.originLicense = o.origin.getAttribute("data-license") || (o.origin.querySelector("[data-license]") || { getAttribute: () => null }).getAttribute("data-license");
     }
     pg.live = true;
     pg.el.classList.add("is-active");
-    applyStatus(pg);
     if (fr.url) fr.url.textContent = "/";
     const animate = !!(o.animate && !reduced && from);
-    let type = null;
-    let originRect = null;
+    let type = null, originRect = null;
     if (animate) {
       if (!mobile) type = kind === "tab" ? "tab" : "fade";
       else if (kind === "tab" || kind === "reset") type = "tab";
@@ -649,13 +742,20 @@
       } else type = "push";
     }
     pg.zoomed = type === "zoom";
+    // a page seen before in this frame comes back instantly; the first visit shows its skeleton
+    const key = visitKey(sl);
+    const load = o.load != null ? o.load : fr.visited.has(key) ? 0 : undefined;
+    fr.visited.add(key);
+    const seed = type === "zoom" ? Object.assign({ name: A && A.current ? A.current.name : null }, originPhoto(o.origin) || {}) : null;
     if (o.focus) pg.el.focus({ preventScroll: true });
-    mountPage(pg, { load: o.load, trigger: o.trigger, reveal: !reduced, onReady: o.focus ? () => focusHeading(pg) : null });
+    mountPage(pg, { load, trigger: o.trigger, reveal: !reduced, seed, onReady: o.focus ? () => focusHeading(pg) : null });
+    applyStatus(pg);
     const cleanup = () => { old.forEach(unmountPage); settleFrame(fr); };
     if (!animate) { cleanup(); return; }
+    chromeOn(fr, pg);
     if (from) { from.el.classList.remove("is-hidden"); from.el.inert = true; }
     const parts = type === "zoom" ? zoomParts(fr, pg, from, originRect) : type === "push" ? pushParts(pg, from) : type === "back-new" ? backNewParts(pg, from)
-      : type === "tab" ? tabParts(pg) : fadeParts(pg);
+      : type === "tab" ? tabParts(pg, from) : fadeParts(pg, from);
     runTransition(fr, parts, cleanup);
   }
 
@@ -678,6 +778,7 @@
       if (o.focus) focusBack(under, top);
     };
     if (!o.animate || reduced) { after(); return true; }
+    chromeOn(fr, under);
     let parts;
     if (fr.kind === "mobile") {
       const origin = top.zoomed && !o.drag ? findOrigin(under, top) : null;
@@ -724,7 +825,7 @@
 
   /**
    * One navigation. `from` = the frame it started in ("desktop" | "mobile"), or null for the page's own Screen/Option
-   * tabs and the URL hash. The source frame animates; the other one follows silently (same skeleton, no motion).
+   * tabs and the URL hash. The source frame animates; the other one follows silently (no motion).
    */
   function navigate(from, sl, o) {
     o = o || {};
@@ -737,7 +838,7 @@
       if (!from) kind = "reset";
       if (!own && from && kind === "back-new") kind = "reset";
       openIn(fr, sl, {
-        kind, animate: own || !from, origin: own ? o.origin : null, trigger: own ? o.trigger : null,
+        kind, animate: own || !from, origin: own ? o.origin : null, trigger: own ? o.trigger : null, params: o.params || null,
         activeEl: own ? o.activeEl : null, focus: own && o.focus !== false, load: o.load,
       });
     }
@@ -763,7 +864,9 @@
 
   /* ------------------------------------------------------------------ in-frame links, edge swipe, action feedback */
 
-  const ACTIONS = ".uk-chip, .uk-pill, .uk-cat, .uk-follow, .uk-follow-text, [role=menuitemradio], [role=option], [role=menuitem], [data-ui-action]";
+  const NAV_TABS = ["home", "nearby", "search", "following", "insights", "account"];
+  // actions that stand for a real API call (follow, filter/sort choices, mark read), not for opening a panel
+  const ACTIONS = ".uk-chip, .uk-pill, .uk-cat, .uk-follow, .uk-follow-text, [role=menuitemradio], [role=option], [data-ui-action]";
   let lastAction = null;
   function wireFrame(fr) {
     let pending = null;
@@ -783,22 +886,25 @@
         return;
       }
       quiet();
+      let params = null;
+      try { params = a.dataset.uiParams ? JSON.parse(a.dataset.uiParams) : null; } catch (err) { params = null; }
       const origin = !tab && !back ? a.closest("[data-ui-origin]") || a.closest("article, li, tr") : null;
       const run = () => {
         if (back && fr.stack.length > 1) { goBack(fr.kind); return; }
-        navigate(fr.kind, sl, { kind: tab ? "tab" : back ? "back-new" : "push", origin, activeEl: a, trigger: a });
+        navigate(fr.kind, sl, { kind: tab ? "tab" : back ? "back-new" : "push", origin, activeEl: a, trigger: a, params });
       };
       pending = run;
       setTimeout(() => { if (pending === run) { pending = null; run(); } }, 0); // if a handler stopped propagation
     }, true);
     fr.screen.addEventListener("click", () => { if (pending) { const r = pending; pending = null; r(); } });
-    // desktop: filter / sort / follow / menu choices pulse the progress bar and stay subtly pressed meanwhile
+    // desktop: filter / sort / follow choices pulse the progress bar and stay subtly pressed meanwhile (not panel openers)
     if (fr.kind === "desktop") {
       fr.screen.addEventListener("click", (e) => {
-        const b = e.target.closest && e.target.closest("button, [role=menuitemradio], [role=option], [role=menuitem]");
+        const b = e.target.closest && e.target.closest("button, [role=menuitemradio], [role=option]");
         if (!b || !fr.screen.contains(b) || b.closest("[data-rail-toggle]")) return;
         lastAction = { el: b, t: performance.now() };
-        if (b.matches(ACTIONS) && fr.progress && !fr.progress.running) fr.progress.pulse(b);
+        const opener = b.hasAttribute("aria-haspopup") || (b.hasAttribute("aria-expanded") && !b.matches(".uk-follow, .uk-follow-text"));
+        if (!opener && b.matches(ACTIONS) && fr.progress && !fr.progress.running) fr.progress.pulse(b);
       });
     }
   }
@@ -849,6 +955,7 @@
   const underOf = (fr) => fr.stack[fr.stack.length - 2];
   function dragBegin(fr) {
     const top = fr.top, under = underOf(fr);
+    chromeOn(fr, under);
     under.el.classList.remove("is-hidden");
     under.el.inert = true;
     top.el.classList.add("is-entering");
@@ -857,12 +964,11 @@
   function dragMove(fr, dx) {
     const top = fr.top, under = underOf(fr), p = Math.min(1, dx / fr.screen.offsetWidth);
     top.el.style.transform = "translateX(" + dx + "px)";
-    counterTabs(top).forEach((t) => { t.style.transform = "translateX(" + -dx + "px)"; });
     under.el.style.transform = "translateX(" + -30 * (1 - p) + "%)";
     dimOf(under).style.opacity = String(1 - p);
   }
   function dragClear(fr) {
-    [fr.top, underOf(fr)].forEach((pg) => { if (!pg) return; pg.el.style.transform = ""; pg.el.querySelectorAll(".uk-tabs").forEach((t) => { t.style.transform = ""; }); });
+    [fr.top, underOf(fr)].forEach((pg) => { if (pg) pg.el.style.transform = ""; });
   }
   function dragCancel(fr, dx) {
     const top = fr.top, under = underOf(fr), p = Math.min(1, dx / fr.screen.offsetWidth);
@@ -872,7 +978,6 @@
       [top.el, [{ transform: "translateX(" + dx + "px)" }, { transform: "translateX(0)" }], t],
       [under.el, [{ transform: "translateX(" + -30 * (1 - p) + "%)" }, { transform: "translateX(-30%)" }], t],
       [dimOf(under), [{ opacity: 1 - p }, { opacity: 1 }], t],
-      ...counterTabs(top).map((el) => [el, [{ transform: "translateX(" + -dx + "px)" }, { transform: "translateX(0)" }], t]),
     ], () => settleFrame(fr));
   }
   /* a tap on the edge strip (no drag) goes to whatever is under it */
