@@ -125,3 +125,5 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   product's core task, so it gets its own tab, not a Home sub-view. The app-ui page uses a drawn SVG map of
   Boston (abstract streets/river/parks, pins from roster lat/lng) because OSM tiles refuse file:// requests; the
   real app uses Leaflet + OpenStreetMap (ADR-011) with the same pin design and list equivalent.
+- 2026-12-01 · Repo pushed to a private GitHub repo (rafay-malik24/safeplate-boston) after a scan of every branch:
+  no secrets, .env, raw data or research captures tracked; the only font file is Sprat (OFL-1.1, OFL.txt alongside).
