@@ -106,6 +106,18 @@ there in core mode (`window.LAB_CORE_ONLY`: h, copy, roster, media, icons, statu
   `carousel`, `grid`, `chips`/`chip`/`pill`/`chipRow`, `categories`, `sectionHead`, `textLink`, `risk`, `status`,
   `followButton`, `button`/`iconButton`, `empty`, `skeleton.{card,lines,carousel}`, `credit`, `photo`, `css(id, text)`,
   `data.{nearby, recent, following, improved, neighborhoods, distanceLabel, detail, alerts, unread}`.
+- Motion (shell, every screen): each frame keeps a page stack; in-frame `<a href="#slot">` links are intercepted.
+  Phone: push = iOS slide (380 ms, cubic-bezier(0.32, 0.72, 0, 1)), Back reverses, left-edge drag-back; a link inside a
+  `[data-ui-origin]` element (store cards, place previews; else the closest article/li/tr) zooms the Restaurant page out
+  of it and back into it on Back; tab bar / rail links = 180 ms cross-fade + tiny scale; desktop = cross-fade + 10 px rise.
+  Back intent: `data-ui-back` (kit back button), a class with "back", or aria-label "Back…". Pages under the top stay
+  mounted (hidden, inert) and stop hearing LAB.app "open" until shown again. Every navigation shows the screen's
+  skeleton for 350–700 ms (`UI.register({ skeleton: "feed" | "list" | "map" | "detail" | "grid" | "form" })` or
+  `skeleton(root, ctx)`); desktop shows the progress bar. Reduced motion: instant, static skeletons, static bar.
+- New ctx (backward-compatible): `go(target, { origin, replace, place, option })`, `back()`, `canGoBack`,
+  `progress.start(trigger) → done` / `progress.pulse(trigger)` (desktop only), `page` (= `frame`, now the page box).
+  Kit: `K.load(ctx, el, { skeleton, render, trigger })` (filter/sort loads), `K.skeleton.page/rows/tiles/sync`,
+  `K.icon(c, { filled: true })` (Phosphor regular + fill default; I6 Fluent added), `K.setRail` / rail toggle (remembered).
 - Both frames live in one document: ids via `ctx.uid`, landmark names via `K.label(ctx, name)`, never name a
   `<section>` (it becomes a duplicate region), screen title is an `<h2>` (the page owns the h1, sections h3, cards h4).
   Nothing on `<body>`; popovers stay inside `root`. Extra app glyphs: `node design-lab/qa/ui-icons.mjs` → ui/icons.js.
@@ -120,4 +132,5 @@ there in core mode (`window.LAB_CORE_ONLY`: h, copy, roster, media, icons, statu
   sort, scrollIntoFrame, nearestArea}` (filter pills + Cuisine / Sort menus over one model; Home B/C and Nearby use them).
 - QA: `node design-lab/qa/ui-shoot.mjs [--ids=home-a] [--palette=A1 --theme=dark]` → qa/out/ui-…/ (page, desktop
   1:1 and phone 1:1 top/mid/end, phone 320) + report.json; fails on console errors, overflow at 390/320 in the
-  phone frame, anything cut by a frame edge, `<body>` additions, axe violations.
+  phone frame, anything cut by a frame edge, `<body>` additions, axe violations. `node design-lab/qa/ui-motion.mjs
+  [--theme=dark]` freezes transitions mid-flight (push, back, zoom, zoom-out, tab, drag, progress, rail) → qa/out/ui-motion…/.

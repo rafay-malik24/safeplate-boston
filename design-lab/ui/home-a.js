@@ -36,6 +36,7 @@
     screen: "home",
     option: "a",
     name: "Feed",
+    skeleton: "feed",
     note: "Food-delivery style home: location and search, cuisine tiles, a filter + neighborhood chip row, then carousels of store cards with the dated result and risk estimate. First pass; refine against the pattern study.",
     mount(root, ctx) {
       K.css("home-a", CSS);
@@ -61,11 +62,11 @@
       const cats = K.categories(ctx, {
         label: "Cuisines",
         items: K.data.cuisineGroups.map((g) => ({ id: g.id, label: g.label })),
-        onChange: (v) => { f.group = v; render(true); },
+        onChange: (v) => { f.group = v; reload(); },
       });
       cats.classList.add("ha-cats");
 
-      const passPill = K.pill({ label: "Pass only", icon: "pass", pressed: false, onClick: () => { f.pass = !f.pass; passPill.setAttribute("aria-pressed", String(f.pass)); render(true); } });
+      const passPill = K.pill({ label: "Pass only", icon: "pass", pressed: false, onClick: () => { f.pass = !f.pass; passPill.setAttribute("aria-pressed", String(f.pass)); reload(passPill); } });
       const hoods = [{ id: "near", label: "Near you" }].concat(K.data.neighborhoods(7).map((n) => ({ id: n.id, label: n.label })));
       const chipRow = K.chips(ctx, {
         label: "Filters and neighborhood",
@@ -73,7 +74,7 @@
         items: hoods,
         value: "near",
         lead: [K.pill({ label: "Filters", icon: "sliders", href: ctx.href("search"), srLabel: "(opens Search)" }), passPill, h("span", { class: "uk-chiprow__sep", "aria-hidden": "true" })],
-        onChange: (v) => { f.hood = v; render(true); },
+        onChange: (v) => { f.hood = v; reload(); },
       });
       const count = h("p", { class: "ha-count", hidden: true });
       main.append(cats, chipRow, count);
@@ -91,6 +92,12 @@
       }
 
       const rows = h("div", { class: "ha-rows" });
+      // a filter change is a short simulated fetch: skeleton carousels + the desktop progress bar, then the rows
+      const reload = (trigger) => K.load(ctx, rows, {
+        trigger,
+        skeleton: () => h("div", null, K.skeleton.carousel(ctx, { title: "Recently inspected", n: mobile ? 2 : 5 }), K.skeleton.carousel(ctx, { title: "Places you follow", n: mobile ? 2 : 5 })),
+        render: () => render(true),
+      });
       main.append(rows);
       let shown = mobile ? 6 : 8;
 
@@ -101,7 +108,7 @@
         cats.set(null);
         passPill.setAttribute("aria-pressed", "false");
         chipRow.set("near");
-        render(true);
+        reload();
       }
       const noMatch = (what) => K.empty({ icon: "search", title: "No " + what + " match these filters", body: "Try another cuisine or neighborhood.", action: clearAction, compact: true });
 

@@ -19,11 +19,12 @@
   }
   const h = LAB.h;
   const core = LAB.core;
+  const A = LAB.app;
   const $ = (sel, root) => (root || doc).querySelector(sel);
   const params = new URLSearchParams(location.search);
   const QA = params.has("qa");
   const UI = (window.UI = window.UI || {});
-  UI.version = "1D-shell-1";
+  UI.version = "1D-shell-2";
   if (window.UI_ICONS && window.UI_ICONS.base) core.addGlyphs(window.UI_ICONS.base);
 
   const SCREENS = window.UI_SCREENS || [];
@@ -36,10 +37,11 @@
   /* ------------------------------------------------------------------ storage */
 
   const KEY = "safeplate-ui-v1";
-  const store = { picks: {}, notes: {}, palette: "A1", theme: "light", type: "T5", icons: "I2", viewport: "both", options: {} };
+  const store = { picks: {}, notes: {}, palette: "A1", theme: "light", type: "T5", icons: "I1", viewport: "both", options: {}, v: 2 };
   if (!QA) {
     try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* storage blocked */ }
   }
+  if (store.v !== 2) { store.icons = "I1"; store.v = 2; } // Phosphor (regular + fill) became the default icon set
   if (params.get("palette")) store.palette = params.get("palette");
   if (params.get("theme")) store.theme = params.get("theme") === "dark" ? "dark" : "light";
   if (params.get("view")) store.viewport = params.get("view");
@@ -170,11 +172,16 @@
   const BATTERY = '<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="19" height="9" rx="2"/><path d="M24.5 4.5v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2Z" opacity=".5"/></svg>';
   function svgFrom(markup) { return new DOMParser().parseFromString(markup, "image/svg+xml").documentElement; }
 
+  /*
+   * A frame = a device (browser window or phone) whose screen holds a STACK of pages. Each page is one mounted
+   * screen with its own scroller (.ui-page > .ui-scroll > .ui-root); pages below the top stay mounted but hidden,
+   * so Back returns to them as they were (scroll position, open sheets, the card you tapped). The page box contains
+   * its fixed chrome (contain: layout), so tab bars, top bars and rails move with their page during a transition.
+   */
   function buildFrame(kind) {
     const desktop = kind === "desktop";
-    const root = h("div", { class: "ui-root" });
-    const scroller = h("div", { class: "ui-scroll", tabindex: "0", role: "region" }, root);
-    const screen = h("div", { class: "ui-screen", "data-viewport": kind }, scroller);
+    const pages = h("div", { class: "ui-pages" });
+    const screen = h("div", { class: "ui-screen", "data-viewport": kind }, pages);
     let url = null, chrome = null;
     if (desktop) {
       url = h("span", { class: "ui-url__path" }, "/");
@@ -195,8 +202,58 @@
     const fit = h("div", { class: "ui-fit" }, device);
     const cap = h("figcaption", { class: "ui-frame__cap" });
     const fig = h("figure", { class: "ui-frame ui-frame--" + kind, "data-frame": kind }, cap, fit);
-    return { kind, fig, fit, device, screen, scroller, root, url, cap, m: null, scale: 1 };
+    const fr = { kind, fig, fit, device, screen, pages, url, cap, stack: [], tr: null, scale: 1, progress: null };
+    Object.defineProperty(fr, "top", { get: () => fr.stack[fr.stack.length - 1] || null });
+    Object.defineProperty(fr, "scroller", { get: () => (fr.top ? fr.top.scroller : null) });
+    if (desktop) fr.progress = makeProgress(screen);
+    wireFrame(fr);
+    return fr;
   }
+
+  /* ---------------- desktop progress bar (NProgress-like): accent line, trickles toward ~82 %, completes, fades */
+  function makeProgress(screen) {
+    const bar = h("i");
+    const el = h("div", { class: "ui-progress", "aria-hidden": "true" }, bar);
+    screen.append(el);
+    let n = 0, value = 0, timer = 0, hideT = 0;
+    const pending = new Set();
+    const set = (v) => { value = Math.min(1, v); bar.style.transform = "scaleX(" + value.toFixed(3) + ")"; };
+    const snap = (v) => { el.classList.add("is-snap"); set(v); void el.offsetWidth; el.classList.remove("is-snap"); };
+    function finish() {
+      n = Math.max(0, n - 1);
+      if (n) return;
+      clearInterval(timer);
+      set(1);
+      pending.forEach((t) => t.classList.remove("is-pending"));
+      pending.clear();
+      hideT = setTimeout(() => {
+        el.classList.add("is-done");
+        hideT = setTimeout(() => { el.classList.remove("is-on", "is-done"); snap(0); }, reduced ? 0 : 320);
+      }, reduced ? 80 : 200);
+    }
+    /** start(trigger?) → done(): the bar runs until every start has called its done */
+    function start(trigger) {
+      n++;
+      if (trigger && trigger.classList) { trigger.classList.add("is-pending"); pending.add(trigger); }
+      clearTimeout(hideT);
+      if (n === 1 || !el.classList.contains("is-on")) {
+        el.classList.remove("is-done");
+        el.classList.add("is-on");
+        clearInterval(timer);
+        if (reduced) snap(1); // reduced motion: a static full line while busy, no movement
+        else {
+          if (value >= 1) snap(0);
+          set(Math.max(value, 0.14));
+          timer = setInterval(() => set(value + (0.82 - value) * 0.16), 240);
+        }
+      }
+      let called = false;
+      return () => { if (!called) { called = true; finish(); } };
+    }
+    function pulse(trigger, ms) { const d = start(trigger); setTimeout(d, ms || 280 + Math.random() * 240); }
+    return { el, start, pulse, get running() { return n > 0; }, get value() { return value; } };
+  }
+
   const frames = { desktop: buildFrame("desktop"), mobile: buildFrame("mobile") };
   const shown = () => (store.viewport === "desktop" ? ["desktop"] : store.viewport === "mobile" ? ["mobile"] : ["desktop", "mobile"]);
 
@@ -235,104 +292,609 @@
     }
   }
 
-  /* ------------------------------------------------------------------ mounting */
+  /* ------------------------------------------------------------------ pages: mount, skeleton, unmount */
 
-  let uidSeq = 0;
-  function mountFrame(fr) {
-    unmountFrame(fr);
-    const sl = current;
-    const desktop = fr.kind === "desktop";
-    fr.scroller.scrollTop = 0;
-    fr.scroller.scrollLeft = 0;
-    fr.screen.classList.remove("is-overlay", "is-light");
-    fr.scroller.setAttribute("aria-label", titleOf(sl) + ", " + (desktop ? "desktop frame, " + DESKTOP.w + " by " + DESKTOP.h : "phone frame, " + phone.w + " by " + phone.h));
-    if (fr.url) fr.url.textContent = "/";
-    fr.root.replaceChildren();
-    if (!sl.def) { placeholder(fr, sl); return; }
+  const EASE_IOS = "cubic-bezier(0.32, 0.72, 0, 1)";
+  const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const MS = { push: 380, zoom: 440, unzoom: 400, tab: 180, fade: 220, rise: 320, reveal: 180 };
+  const MAX_STACK = 10;
+  const SKEL_KIND = { "home-a": "feed", "home-b": "map", "home-c": "list", nearby: "map", search: "list", "restaurant-a": "detail", "restaurant-b": "map",
+    "restaurant-c": "detail", following: "list", insights: "grid", account: "form", home: "feed", restaurant: "detail" };
+  let fixedLoad = null;
+  /** a simulated load: 350–700 ms, different every time (QA can pin it with UI.qa.setLoad) */
+  UI.loadMs = () => (fixedLoad != null ? fixedLoad : Math.round(350 + Math.random() * 350));
+  let uidSeq = 0, pageSeq = 0, mountingPage = null;
+  const frameLabel = (fr) => (fr.kind === "desktop" ? "desktop frame, " + DESKTOP.w + " by " + DESKTOP.h : "phone frame, " + phone.w + " by " + phone.h);
 
-    const ab = new AbortController();
-    const gctx = window.gsap ? gsap.context(() => {}, fr.root) : null;
-    const m = { def: sl.def, fr, ab, gctx, inst: null, dead: false };
-    const sz = sizeOf(fr.kind);
-    const ctx = {
+  /* Pages stop hearing LAB.app's "open" (the open place changed) while they aren't the live top page: a
+     restaurant page under the stack keeps showing its own place when another one opens on top of it. */
+  if (A && A.on) {
+    const rawOn = A.on;
+    A.on = function (name, fn, signal) {
+      const pg = mountingPage;
+      if (name === "open" && pg) return rawOn.call(A, name, (d) => { if (pg.live) fn(d); }, signal);
+      return rawOn.call(A, name, fn, signal);
+    };
+  }
+
+  function newPage(fr, sl) {
+    const root = h("div", { class: "ui-root" });
+    const scroller = h("div", { class: "ui-scroll", tabindex: "0", role: "region", "aria-label": titleOf(sl) + ", " + frameLabel(fr) }, root);
+    const el = h("div", { class: "ui-page", tabindex: "-1", "data-slot": sl.id }, scroller);
+    fr.pages.append(el);
+    return { id: ++pageSeq, fr, el, scroller, root, slot: sl, place: A ? A.current : null, live: false, m: null, status: "solid", url: "/",
+      originId: null, originLicense: null, activeEl: null, zoomed: false, loading: false, ready: Promise.resolve(null), settled: Promise.resolve(null) };
+  }
+
+  function makeCtx(pg, m) {
+    const fr = pg.fr, desktop = fr.kind === "desktop", sz = sizeOf(fr.kind);
+    return {
       viewport: fr.kind, isMobile: !desktop, isDesktop: desktop,
       label: desktop ? "desktop" : "phone",
       width: sz.w, height: sz.h,
       reducedMotion: reduced,
-      scroller: fr.scroller, frame: fr.screen, signal: ab.signal,
-      slot: { id: sl.id, screen: sl.screen, option: sl.option },
+      scroller: pg.scroller, frame: pg.el, page: pg.el, signal: m.ab.signal,
+      slot: { id: pg.slot.id, screen: pg.slot.screen, option: pg.slot.option },
       kit: UI.kit,
       /** gsap tweens/timelines made after mount (in handlers, timers) — reverted on unmount */
-      add(fn) { if (!gctx) return fn(); let out; gctx.add(() => { out = fn(); }); return out; },
+      add(fn) { if (!m.gctx) return fn(); let out; m.gctx.add(() => { out = fn(); }); return out; },
       /** unique id per instance (desktop and phone mount the same screen side by side) */
       uid(name) { return "u" + fr.kind[0] + (++uidSeq) + "-" + (name || "id"); },
       /** path shown in the desktop browser bar */
-      setUrl(path) { if (fr.url) fr.url.textContent = path || "/"; },
+      setUrl(path) { pg.url = path || "/"; if (fr.top === pg && fr.url) fr.url.textContent = pg.url; },
       /** phone status bar: "solid" (default, content starts below it) | "overlay" (content under it, dark text) | "overlay-light" (white text over a photo) */
-      statusBar(mode) {
-        const over = mode === "overlay" || mode === "overlay-light";
-        fr.screen.classList.toggle("is-overlay", over);
-        fr.screen.classList.toggle("is-light", mode === "overlay-light");
-      },
+      statusBar(mode) { pg.status = mode || "solid"; applyStatus(pg); },
       href: (screen, option) => UI.href(screen, option),
-      /** open another screen (switches the tabs; both frames remount). opts.place sets LAB.app's open place first. */
-      go(screen, opts) {
-        if (opts && opts.place && LAB.app) LAB.app.open(opts.place);
-        const target = resolve(screen, opts && opts.option);
-        if (target) navigate(target.id, fr.kind);
+      /**
+       * go(target, { origin, replace, place, option, trigger }): open a screen ("restaurant") or slot ("restaurant-b")
+       * in this frame with motion (phone: slide; zoom from `origin` for a restaurant; desktop: cross-fade + rise);
+       * the other frame follows silently. place: LAB.app's open place first. replace: swap the top page (no back).
+       */
+      go(target, opts) {
+        opts = opts || {};
+        const sl = slotById(String(target).toLowerCase()) || resolve(target, opts.option);
+        if (sl) navigate(fr.kind, sl, { kind: opts.replace ? "replace" : "push", origin: opts.origin || null, place: opts.place || null, trigger: opts.trigger || null, activeEl: doc.activeElement });
+      },
+      /** back(): pop this frame's stack (slide back, or zoom back into the card it opened from); false if nothing to pop */
+      back() { return goBack(fr.kind); },
+      get canGoBack() { return fr.stack.length > 1 && fr.stack.indexOf(pg) > 0; },
+      /** desktop progress bar: start(trigger?) → done(); pulse(trigger?, ms). No-ops in the phone frame. */
+      progress: {
+        start: (t) => (fr.progress ? fr.progress.start(t) : () => {}),
+        pulse: (t, ms) => { if (fr.progress) fr.progress.pulse(t, ms); },
       },
     };
+  }
+
+  /* mount a page's screen, after a short simulated load with its skeleton on top (o.load: ms, 0 = none) */
+  function mountPage(pg, o) {
+    o = o || {};
+    const fr = pg.fr, sl = pg.slot;
+    const ab = new AbortController();
+    const gctx = window.gsap ? gsap.context(() => {}, pg.root) : null;
+    const m = { def: sl.def, pg, ab, gctx, inst: null, dead: false };
+    pg.m = m;
+    const ctx = makeCtx(pg, m);
     m.ctx = ctx;
-    fr.m = m;
-    let ret;
-    try {
-      if (gctx) gctx.add(() => { ret = sl.def.mount(fr.root, ctx); }); else ret = sl.def.mount(fr.root, ctx);
-    } catch (e) {
-      failed(m, e);
-      m.ready = Promise.resolve(null);
-      return;
+    const ms = o.load == null ? UI.loadMs() : o.load;
+    let skel = null;
+    if (ms > 0 && UI.kit) {
+      skel = h("div", { class: "ui-skel-layer", "aria-hidden": "true" });
+      skel.inert = true;
+      try {
+        const want = sl.def && sl.def.skeleton;
+        if (typeof want === "function") want(skel, ctx);
+        else skel.append(UI.kit.skeleton.page(ctx, typeof want === "string" ? want : SKEL_KIND[sl.id] || SKEL_KIND[sl.screen] || "feed"));
+      } catch (e) { console.error("[ui] skeleton for " + sl.id + " threw:", e); }
+      pg.el.append(skel);
+      pg.el.setAttribute("aria-busy", "true");
+      pg.loading = true;
+      requestAnimationFrame(() => UI.kit.skeleton.sync(skel));
     }
-    m.ready = Promise.resolve(ret).then((inst) => {
-      if (m.dead) { try { inst && inst.destroy && inst.destroy(); } catch (e) { /* ignore */ } return null; }
-      m.inst = inst || {};
-      syncScrollbar(fr);
-      return m.inst;
-    }, (e) => { failed(m, e); return null; });
+    const done = fr.progress && o.progress !== false ? fr.progress.start(o.trigger || null) : null;
+    let settle;
+    pg.settled = new Promise((r) => { settle = r; });
+    pg.ready = new Promise((resolve) => {
+      const finish = (inst) => {
+        if (done) done();
+        pg.loading = false;
+        pg.el.removeAttribute("aria-busy");
+        syncScrollbar(pg);
+        resolve(inst);
+        if (o.onReady) o.onReady(pg);
+        if (!skel) { settle(inst); return; }
+        // the real screen replaces the skeleton: skeleton fades out; on desktop the content also rises a few px
+        if (reduced || !o.reveal) { skel.remove(); settle(inst); return; }
+        const parts = [skel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.reveal, easing: "ease-out", fill: "forwards" })];
+        const main = fr.kind === "desktop" ? pg.root.querySelector(".uk-main") : null;
+        if (main) parts.push(main.animate([{ transform: "translateY(8px)" }, { transform: "none" }], { duration: MS.rise, easing: EASE_OUT }));
+        Promise.all(parts.map((a) => a.finished.catch(() => null))).then(() => { skel.remove(); settle(inst); });
+      };
+      const run = () => {
+        if (m.dead) { if (done) done(); resolve(null); settle(null); return; }
+        if (!sl.def) { placeholder(pg, sl); m.inst = {}; finish(m.inst); return; }
+        let ret;
+        mountingPage = pg;
+        try {
+          if (gctx) gctx.add(() => { ret = sl.def.mount(pg.root, ctx); }); else ret = sl.def.mount(pg.root, ctx);
+        } catch (e) {
+          mountingPage = null;
+          failed(m, e);
+          finish(null);
+          return;
+        }
+        mountingPage = null;
+        Promise.resolve(ret).then((inst) => {
+          if (m.dead) { try { inst && inst.destroy && inst.destroy(); } catch (e) { /* ignore */ } resolve(null); settle(null); return; }
+          m.inst = inst || {};
+          finish(m.inst);
+        }, (e) => { failed(m, e); finish(null); });
+      };
+      if (ms > 0) pg.loadT = setTimeout(run, ms); else run();
+    });
+    return pg.ready;
   }
   function failed(m, e) {
-    console.error("[ui] screen " + m.def.id + " (" + m.fr.kind + ") failed to mount:", e);
-    m.fr.root.append(h("p", { class: "ui-error" }, "Screen " + m.def.id + " didn't mount: " + (e && e.message ? e.message : e)));
+    console.error("[ui] screen " + m.def.id + " (" + m.pg.fr.kind + ") failed to mount:", e);
+    m.pg.root.append(h("p", { class: "ui-error" }, "Screen " + m.def.id + " didn't mount: " + (e && e.message ? e.message : e)));
   }
-  function unmountFrame(fr) {
-    const m = fr.m;
-    fr.m = null;
-    if (!m || m.dead) return;
-    m.dead = true;
-    try { m.ab.abort(); } catch (e) { /* ignore */ }
-    try { if (m.inst && m.inst.destroy) m.inst.destroy(); } catch (e) { console.error("[ui] screen " + m.def.id + " destroy() threw:", e); }
-    try { if (m.gctx) m.gctx.revert(); } catch (e) { /* ignore */ }
-    fr.root.querySelectorAll("video").forEach((v) => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) { /* ignore */ } });
-    fr.root.replaceChildren();
+  function unmountPage(pg) {
+    clearTimeout(pg.loadT);
+    pg.live = false;
+    const m = pg.m;
+    pg.m = null;
+    if (m && !m.dead) {
+      m.dead = true;
+      try { m.ab.abort(); } catch (e) { /* ignore */ }
+      try { if (m.inst && m.inst.destroy) m.inst.destroy(); } catch (e) { console.error("[ui] screen " + m.def.id + " destroy() threw:", e); }
+      try { if (m.gctx) m.gctx.revert(); } catch (e) { /* ignore */ }
+      pg.root.querySelectorAll("video").forEach((v) => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) { /* ignore */ } });
+    }
+    pg.el.remove();
   }
-  /* fixed bars inside the frame stop at the scroller's scrollbar, as they do in a real browser */
-  function syncScrollbar(fr) {
-    requestAnimationFrame(() => fr.screen.style.setProperty("--ui-sbw", Math.max(0, fr.scroller.offsetWidth - fr.scroller.clientWidth) + "px"));
+  /* fixed bars inside the page stop at the scroller's scrollbar, as they do in a real browser */
+  function syncScrollbar(pg) {
+    requestAnimationFrame(() => pg.el.style.setProperty("--ui-sbw", Math.max(0, pg.scroller.offsetWidth - pg.scroller.clientWidth) + "px"));
   }
-  function placeholder(fr, sl) {
-    fr.root.append(h("div", { class: "ui-missing" },
+  function placeholder(pg, sl) {
+    pg.root.append(h("div", { class: "ui-missing" },
       h("span", { class: "ui-missing__ring" }, LAB.icon("kitchen")),
       h("h3", null, "Not built yet"),
       h("p", null, titleOf(sl) + ". " + (sl.plan || "")),
       h("p", { class: "lab-mono" }, "design-lab/ui/" + sl.id + ".js")));
   }
-  function mountShown() {
-    layout();
-    for (const kind of ["desktop", "mobile"]) {
-      if (shown().indexOf(kind) !== -1) mountFrame(frames[kind]);
-      else unmountFrame(frames[kind]);
+  function applyStatus(pg) {
+    if (!pg) return;
+    const over = pg.status === "overlay" || pg.status === "overlay-light";
+    pg.el.classList.toggle("is-overlay", over);
+    if (pg.fr.top === pg) {
+      pg.fr.screen.classList.toggle("is-overlay", over);
+      pg.fr.screen.classList.toggle("is-light", pg.status === "overlay-light");
     }
   }
-  function remountAll() { mountShown(); }
+  /* after a transition: only the top page is visible and interactive */
+  function settleFrame(fr) {
+    fr.stack.forEach((pg) => {
+      const top = pg === fr.top;
+      pg.el.classList.toggle("is-hidden", !top);
+      pg.el.classList.toggle("is-active", top);
+      pg.el.classList.remove("is-entering", "is-zooming", "is-under");
+      pg.el.inert = !top;
+      pg.el.style.transform = "";
+      pg.el.style.transformOrigin = "";
+      pg.el.style.zIndex = "";
+      pg.el.querySelectorAll(".uk-tabs").forEach((t) => { t.style.transform = ""; });
+      const dim = pg.el.querySelector(":scope > .ui-page__dim");
+      if (dim) dim.style.opacity = "";
+    });
+    if (fr.top) {
+      applyStatus(fr.top);
+      if (fr.url) fr.url.textContent = fr.top.url;
+    }
+    edge(fr);
+  }
+  function dimOf(pg) {
+    let d = pg.el.querySelector(":scope > .ui-page__dim");
+    if (!d) { d = h("div", { class: "ui-page__dim", "aria-hidden": "true" }); pg.el.append(d); }
+    return d;
+  }
+  /* rect of `el` in the screen's own (unscaled) px */
+  function rectIn(fr, el) {
+    const S = fr.screen.getBoundingClientRect(), s = S.width / fr.screen.offsetWidth || 1, r = el.getBoundingClientRect();
+    return { x: (r.left - S.left) / s, y: (r.top - S.top) / s, w: r.width / s, h: r.height / s };
+  }
+  const contentOf = (pg) => pg.el.querySelector(".ui-root .uk-main") || pg.el.querySelector(".uk-sk-main") || pg.root;
+  const counterTabs = (pg) => Array.from(pg.el.querySelectorAll(".uk-tabs, .uk-skel-tabbar"));
+
+  /* ------------------------------------------------------------------ transitions (Web Animations: transform + opacity only) */
+
+  function runTransition(fr, parts, cleanup) {
+    const anims = [];
+    for (const p of parts) if (p && p[0]) anims.push(p[0].animate(p[1], Object.assign({ fill: "both" }, p[2])));
+    let ended = false;
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      fr.tr = null;
+      anims.forEach((a) => { try { a.cancel(); } catch (e) { /* ignore */ } });
+      cleanup();
+    };
+    fr.tr = { end, anims };
+    if (!anims.length) { end(); return; }
+    Promise.all(anims.map((a) => a.finished)).then(end, () => {});
+  }
+  const finishTransition = (fr) => { if (fr.tr) fr.tr.end(); };
+
+  /* iOS-style push: new page in from the right; the old one drifts to −30 % under a slight dim; tab bars stay put */
+  function pushParts(inPg, outPg) {
+    inPg.el.classList.add("is-entering");
+    const t = { duration: MS.push, easing: EASE_IOS };
+    return [
+      [inPg.el, [{ transform: "translateX(100%)" }, { transform: "translateX(0)" }], t],
+      [outPg.el, [{ transform: "translateX(0)" }, { transform: "translateX(-30%)" }], t],
+      [dimOf(outPg), [{ opacity: 0 }, { opacity: 1 }], t],
+      ...counterTabs(inPg).map((el) => [el, [{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], t]),
+    ];
+  }
+  /* pop = the push reversed; `drag` continues from where an edge swipe let go */
+  function popParts(fr, topPg, underPg, drag) {
+    const W = fr.screen.offsetWidth;
+    const p0 = drag ? Math.min(1, drag / W) : 0;
+    const t = { duration: drag ? Math.max(140, MS.push * (1 - p0)) : MS.push, easing: drag ? EASE_OUT : EASE_IOS };
+    topPg.el.classList.add("is-entering");
+    return [
+      [topPg.el, [{ transform: "translateX(" + (drag || 0) + "px)" }, { transform: "translateX(100%)" }], t],
+      [underPg.el, [{ transform: "translateX(" + (-30 * (1 - p0)) + "%)" }, { transform: "translateX(0)" }], t],
+      [dimOf(underPg), [{ opacity: 1 - p0 }, { opacity: 0 }], t],
+      ...counterTabs(topPg).map((el) => [el, [{ transform: "translateX(" + -(drag || 0) + "px)" }, { transform: "translateX(-100%)" }], t]),
+    ];
+  }
+  /* card → detail (phone): the new page grows out of the tapped card; the page behind sinks a little */
+  function zoomParts(fr, inPg, outPg, r) {
+    const s = r.w / fr.screen.offsetWidth;
+    inPg.el.classList.add("is-zooming");
+    inPg.el.style.transformOrigin = "0 0";
+    outPg.el.style.transformOrigin = (r.x + r.w / 2) + "px " + (r.y + r.h / 2) + "px";
+    const t = { duration: MS.zoom, easing: EASE_IOS };
+    return [
+      [inPg.el, [{ transform: "translate(" + r.x + "px, " + r.y + "px) scale(" + s + ")", opacity: 0 }, { opacity: 1, offset: 0.28 }, { transform: "translate(0px, 0px) scale(1)", opacity: 1 }], t],
+      [outPg.el, [{ transform: "scale(1)" }, { transform: "scale(0.94)" }], t],
+      [dimOf(outPg), [{ opacity: 0 }, { opacity: 1 }], t],
+    ];
+  }
+  /* close a zoomed page: it shrinks back into the card it came from and fades as it lands */
+  function unzoomParts(fr, topPg, underPg, r) {
+    const s = r.w / fr.screen.offsetWidth;
+    topPg.el.classList.add("is-zooming");
+    topPg.el.style.transformOrigin = "0 0";
+    underPg.el.style.transformOrigin = (r.x + r.w / 2) + "px " + (r.y + r.h / 2) + "px";
+    const t = { duration: MS.unzoom, easing: EASE_IOS };
+    return [
+      [topPg.el, [{ transform: "translate(0px, 0px) scale(1)", opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: "translate(" + r.x + "px, " + r.y + "px) scale(" + s + ")", opacity: 0 }], t],
+      [underPg.el, [{ transform: "scale(0.94)" }, { transform: "scale(1)" }], t],
+      [dimOf(underPg), [{ opacity: 1 }, { opacity: 0 }], t],
+    ];
+  }
+  /* bottom tabs / rail / page tabs: soft cross-fade with a tiny scale, no slide */
+  function tabParts(inPg) {
+    return [[inPg.el, [{ opacity: 0, transform: "scale(0.985)" }, { opacity: 1, transform: "scale(1)" }], { duration: MS.tab, easing: "ease-out" }]];
+  }
+  /* desktop page change: cross-fade, content rising ~10 px */
+  function fadeParts(inPg) {
+    return [
+      [inPg.el, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.fade, easing: "ease-out" }],
+      [contentOf(inPg), [{ transform: "translateY(10px)" }, { transform: "none" }], { duration: MS.rise, easing: EASE_OUT }],
+    ];
+  }
+  function fadeOutParts(topPg, underPg) {
+    return [
+      [topPg.el, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.fade, easing: "ease-out" }],
+      [contentOf(underPg), [{ transform: "translateY(10px)" }, { transform: "none" }], { duration: MS.rise, easing: EASE_OUT }],
+    ];
+  }
+  /* "back" with nothing under it (e.g. a Back link on a page opened from the Screen tabs): the new page slides in
+     from the left under the old one, which leaves to the right */
+  function backNewParts(inPg, outPg) {
+    outPg.el.style.zIndex = "2";
+    outPg.el.classList.add("is-entering");
+    const t = { duration: MS.push, easing: EASE_IOS };
+    return [
+      [outPg.el, [{ transform: "translateX(0)" }, { transform: "translateX(100%)" }], t],
+      [inPg.el, [{ transform: "translateX(-30%)" }, { transform: "translateX(0)" }], t],
+      [dimOf(inPg), [{ opacity: 1 }, { opacity: 0 }], t],
+    ];
+  }
+
+  /* ------------------------------------------------------------------ navigation */
+
+  /** open `sl` in frame `fr`. o.kind: "push" | "replace" | "tab" | "reset" | "back-new"; o.animate; o.origin; o.load */
+  function openIn(fr, sl, o) {
+    o = o || {};
+    finishTransition(fr);
+    const kind = o.kind || "push";
+    const mobile = fr.kind === "mobile";
+    const from = fr.top;
+    if (from) {
+      from.live = false;
+      from.scrollY = from.scroller.scrollTop;
+      if (o.activeEl && from.el.contains(o.activeEl)) from.activeEl = o.activeEl;
+    }
+    const pg = newPage(fr, sl);
+    const keepOld = kind === "push";
+    const old = keepOld ? [] : kind === "replace" ? [from].filter(Boolean) : fr.stack.slice();
+    if (kind === "replace" && from) fr.stack.pop();
+    if (!keepOld && kind !== "replace") fr.stack = [];
+    fr.stack.push(pg);
+    while (fr.stack.length > MAX_STACK) unmountPage(fr.stack.shift());
+    if (o.origin && from && from.el.contains(o.origin)) {
+      pg.originId = "o" + pg.id;
+      o.origin.setAttribute("data-ui-origin-id", pg.originId);
+      const lic = o.origin.getAttribute("data-license") || (o.origin.querySelector("[data-license]") || { getAttribute: () => null }).getAttribute("data-license");
+      pg.originLicense = lic;
+    }
+    pg.live = true;
+    pg.el.classList.add("is-active");
+    applyStatus(pg);
+    if (fr.url) fr.url.textContent = "/";
+    const animate = !!(o.animate && !reduced && from);
+    let type = null;
+    let originRect = null;
+    if (animate) {
+      if (!mobile) type = kind === "tab" ? "tab" : "fade";
+      else if (kind === "tab" || kind === "reset") type = "tab";
+      else if (kind === "back-new") type = "back-new";
+      else if (kind === "push" && o.origin && sl.screen === "restaurant" && from.el.contains(o.origin)) {
+        originRect = rectIn(fr, o.origin);
+        type = originRect.w > 40 && originRect.h > 24 ? "zoom" : "push";
+      } else type = "push";
+    }
+    pg.zoomed = type === "zoom";
+    if (o.focus) pg.el.focus({ preventScroll: true });
+    mountPage(pg, { load: o.load, trigger: o.trigger, reveal: !reduced, onReady: o.focus ? () => focusHeading(pg) : null });
+    const cleanup = () => { old.forEach(unmountPage); settleFrame(fr); };
+    if (!animate) { cleanup(); return; }
+    if (from) { from.el.classList.remove("is-hidden"); from.el.inert = true; }
+    const parts = type === "zoom" ? zoomParts(fr, pg, from, originRect) : type === "push" ? pushParts(pg, from) : type === "back-new" ? backNewParts(pg, from)
+      : type === "tab" ? tabParts(pg) : fadeParts(pg);
+    runTransition(fr, parts, cleanup);
+  }
+
+  /** pop frame `fr`: slide back, or zoom back into the origin card; o.drag = px already dragged by an edge swipe */
+  function popIn(fr, o) {
+    o = o || {};
+    finishTransition(fr);
+    if (fr.stack.length < 2) return false;
+    const top = fr.stack.pop();
+    const under = fr.top;
+    top.live = false;
+    under.live = true;
+    under.el.classList.remove("is-hidden");
+    under.el.classList.add("is-active");
+    applyStatus(under);
+    if (fr.url) fr.url.textContent = under.url;
+    const after = () => {
+      unmountPage(top);
+      settleFrame(fr);
+      if (o.focus) focusBack(under, top);
+    };
+    if (!o.animate || reduced) { after(); return true; }
+    let parts;
+    if (fr.kind === "mobile") {
+      const origin = top.zoomed && !o.drag ? findOrigin(under, top) : null;
+      const r = origin ? rectIn(fr, origin) : null;
+      const visible = r && r.y + r.h > 40 && r.y < fr.screen.offsetHeight - 60 && r.w > 40;
+      parts = visible ? unzoomParts(fr, top, under, r) : popParts(fr, top, under, o.drag);
+    } else parts = fadeOutParts(top, under);
+    top.el.inert = true;
+    top.el.style.zIndex = "2";
+    runTransition(fr, parts, after);
+    return true;
+  }
+  function findOrigin(under, top) {
+    let el = top.originId ? under.el.querySelector('[data-ui-origin-id="' + top.originId + '"]') : null;
+    if (!el && top.originLicense) el = under.el.querySelector('[data-ui-origin][data-license="' + top.originLicense + '"]') || under.el.querySelector('[data-license="' + top.originLicense + '"]');
+    return el && el.isConnected ? el : null;
+  }
+
+  /* focus: the new screen's heading after a navigation; the card/link you came from after Back */
+  function focusHeading(pg) {
+    if (!pg.el.isConnected || pg.fr.top !== pg) return;
+    const a = doc.activeElement;
+    if (a && a !== doc.body && a !== pg.el && !(a.classList && a.classList.contains("ui-page"))) return; // the user already moved on
+    const hd = pg.root.querySelector("h1, h2");
+    if (!hd) { pg.scroller.focus({ preventScroll: true }); return; }
+    if (!hd.hasAttribute("tabindex")) hd.setAttribute("tabindex", "-1");
+    hd.focus({ preventScroll: true });
+  }
+  function focusBack(under, top) {
+    let el = under.activeEl && under.activeEl.isConnected && under.el.contains(under.activeEl) ? under.activeEl : null;
+    if (!el) { const o = findOrigin(under, top); el = o ? o.querySelector("a[href], button") || o : null; }
+    if (el) { el.focus({ preventScroll: true }); return; }
+    under.el.focus({ preventScroll: true });
+    focusHeading(under);
+  }
+
+  function setCurrent(sl) {
+    current = sl;
+    if (sl.option) { store.options[sl.screen] = sl.option; save(); }
+    try { history.replaceState(null, "", "#" + sl.id); } catch (e) { /* file:// quirk */ }
+    renderPanel();
+  }
+  const quiet = () => shown().forEach((k) => { const t = frames[k].top; if (t) t.live = false; });
+
+  /**
+   * One navigation. `from` = the frame it started in ("desktop" | "mobile"), or null for the page's own Screen/Option
+   * tabs and the URL hash. The source frame animates; the other one follows silently (same skeleton, no motion).
+   */
+  function navigate(from, sl, o) {
+    o = o || {};
+    quiet(); // pages that are leaving ignore LAB.app's "open"
+    if (o.place) A.open(o.place);
+    setCurrent(sl);
+    for (const k of shown()) {
+      const fr = frames[k], own = k === from;
+      let kind = o.kind || "push";
+      if (!from) kind = "reset";
+      if (!own && from && kind === "back-new") kind = "reset";
+      openIn(fr, sl, {
+        kind, animate: own || !from, origin: own ? o.origin : null, trigger: own ? o.trigger : null,
+        activeEl: own ? o.activeEl : null, focus: own && o.focus !== false, load: o.load,
+      });
+    }
+  }
+  /** Back in frame `from`: it pops with motion; the other frame pops silently (or opens the same screen) */
+  function goBack(from, o) {
+    o = o || {};
+    const fr = frames[from];
+    if (!fr || fr.stack.length < 2) return false;
+    const target = fr.stack[fr.stack.length - 2];
+    quiet();
+    // the page we return to shows its own place again; nobody is live, so no page re-renders
+    if (target.place && A.current !== target.place) A.open(target.place);
+    setCurrent(target.slot);
+    for (const k of shown()) {
+      const f = frames[k];
+      if (k === from) popIn(f, { animate: true, drag: o.drag, focus: o.focus !== false });
+      else if (f.stack.length > 1 && f.stack[f.stack.length - 2].slot === target.slot) popIn(f, { animate: false });
+      else openIn(f, target.slot, { kind: "reset", animate: false });
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ in-frame links, edge swipe, action feedback */
+
+  const ACTIONS = ".uk-chip, .uk-pill, .uk-cat, .uk-follow, .uk-follow-text, [role=menuitemradio], [role=option], [role=menuitem], [data-ui-action]";
+  let lastAction = null;
+  function wireFrame(fr) {
+    let pending = null;
+    // capture: decide before the link's own handlers run (they may call LAB.app.open), so leaving pages stop listening
+    fr.screen.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest && e.target.closest("a[href^='#']");
+      if (!a || !fr.screen.contains(a)) return;
+      const raw = decodeURIComponent(a.getAttribute("href").slice(1)).toLowerCase();
+      const sl = slotById(raw) || (SCREENS.some((s) => s.id === raw) ? resolve(raw) : null);
+      if (!sl) return; // an in-page anchor
+      e.preventDefault();
+      const tab = !!a.closest(".uk-tabs, .uk-rail, [data-ui-nav='tab']");
+      const back = !tab && (a.hasAttribute("data-ui-back") || /(^|[\s_-])back\b/i.test(a.className) || /^back\b/i.test(a.getAttribute("aria-label") || ""));
+      if (tab && sl === current && fr.stack.length === 1) { // the tab you're on: back to the top
+        fr.scroller.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        return;
+      }
+      quiet();
+      const origin = !tab && !back ? a.closest("[data-ui-origin]") || a.closest("article, li, tr") : null;
+      const run = () => {
+        if (back && fr.stack.length > 1) { goBack(fr.kind); return; }
+        navigate(fr.kind, sl, { kind: tab ? "tab" : back ? "back-new" : "push", origin, activeEl: a, trigger: a });
+      };
+      pending = run;
+      setTimeout(() => { if (pending === run) { pending = null; run(); } }, 0); // if a handler stopped propagation
+    }, true);
+    fr.screen.addEventListener("click", () => { if (pending) { const r = pending; pending = null; r(); } });
+    // desktop: filter / sort / follow / menu choices pulse the progress bar and stay subtly pressed meanwhile
+    if (fr.kind === "desktop") {
+      fr.screen.addEventListener("click", (e) => {
+        const b = e.target.closest && e.target.closest("button, [role=menuitemradio], [role=option], [role=menuitem]");
+        if (!b || !fr.screen.contains(b) || b.closest("[data-rail-toggle]")) return;
+        lastAction = { el: b, t: performance.now() };
+        if (b.matches(ACTIONS) && fr.progress && !fr.progress.running) fr.progress.pulse(b);
+      });
+    }
+  }
+  /* follow / unfollow and mark-read change shared state: the desktop bar acknowledges it (pressed state on the control) */
+  if (A && A.on) {
+    const ack = () => {
+      const fr = frames.desktop;
+      if (!fr.progress || shown().indexOf("desktop") === -1 || fr.progress.running) return;
+      const el = lastAction && performance.now() - lastAction.t < 600 && fr.screen.contains(lastAction.el) ? lastAction.el : null;
+      fr.progress.pulse(el);
+    };
+    A.on("follows", ack);
+    A.on("alerts", ack);
+  }
+
+  /* phone: drag from the left edge to go back (the back button does the same; this is the touch shortcut) */
+  function edge(fr) {
+    fr.screen.querySelectorAll(".ui-edge").forEach((x) => x.remove());
+    if (fr.kind !== "mobile" || fr.stack.length < 2 || !fr.top) return;
+    const strip = h("div", { class: "ui-edge", "aria-hidden": "true" });
+    fr.top.el.append(strip);
+    let st = null;
+    strip.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || fr.tr) return;
+      st = { id: e.pointerId, x: e.clientX, lastX: e.clientX, lastT: performance.now(), v: 0, dx: 0, drag: false };
+      try { strip.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    strip.addEventListener("pointermove", (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const s = fr.scale || 1, now = performance.now();
+      st.dx = Math.max(0, (e.clientX - st.x) / s);
+      st.v = (e.clientX - st.lastX) / s / Math.max(1, now - st.lastT);
+      st.lastX = e.clientX; st.lastT = now;
+      if (!st.drag && st.dx > 8) { st.drag = true; dragBegin(fr); }
+      if (st.drag) dragMove(fr, st.dx);
+    });
+    const up = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const s0 = st;
+      st = null;
+      if (!s0.drag) { passClick(strip, e); return; }
+      if (s0.dx > fr.screen.offsetWidth * 0.35 || s0.v > 0.45) { dragClear(fr); goBack(fr.kind, { drag: s0.dx }); }
+      else dragCancel(fr, s0.dx);
+    };
+    strip.addEventListener("pointerup", up);
+    strip.addEventListener("pointercancel", (e) => { if (st && st.drag) dragCancel(fr, st.dx); st = null; });
+  }
+  const underOf = (fr) => fr.stack[fr.stack.length - 2];
+  function dragBegin(fr) {
+    const top = fr.top, under = underOf(fr);
+    under.el.classList.remove("is-hidden");
+    under.el.inert = true;
+    top.el.classList.add("is-entering");
+    top.el.style.zIndex = "2";
+  }
+  function dragMove(fr, dx) {
+    const top = fr.top, under = underOf(fr), p = Math.min(1, dx / fr.screen.offsetWidth);
+    top.el.style.transform = "translateX(" + dx + "px)";
+    counterTabs(top).forEach((t) => { t.style.transform = "translateX(" + -dx + "px)"; });
+    under.el.style.transform = "translateX(" + -30 * (1 - p) + "%)";
+    dimOf(under).style.opacity = String(1 - p);
+  }
+  function dragClear(fr) {
+    [fr.top, underOf(fr)].forEach((pg) => { if (!pg) return; pg.el.style.transform = ""; pg.el.querySelectorAll(".uk-tabs").forEach((t) => { t.style.transform = ""; }); });
+  }
+  function dragCancel(fr, dx) {
+    const top = fr.top, under = underOf(fr), p = Math.min(1, dx / fr.screen.offsetWidth);
+    dragClear(fr);
+    const t = { duration: 260, easing: EASE_OUT };
+    runTransition(fr, [
+      [top.el, [{ transform: "translateX(" + dx + "px)" }, { transform: "translateX(0)" }], t],
+      [under.el, [{ transform: "translateX(" + -30 * (1 - p) + "%)" }, { transform: "translateX(-30%)" }], t],
+      [dimOf(under), [{ opacity: 1 - p }, { opacity: 1 }], t],
+      ...counterTabs(top).map((el) => [el, [{ transform: "translateX(" + -dx + "px)" }, { transform: "translateX(0)" }], t]),
+    ], () => settleFrame(fr));
+  }
+  /* a tap on the edge strip (no drag) goes to whatever is under it */
+  function passClick(strip, e) {
+    strip.style.pointerEvents = "none";
+    const el = doc.elementFromPoint(e.clientX, e.clientY);
+    strip.style.pointerEvents = "";
+    const target = el && el.closest ? el.closest("a, button, input, select, textarea, label, [role=button], [tabindex]") || el : null;
+    if (target && target !== strip && target.click) target.click();
+  }
+
+  /** settings changes (palette, type, motion, viewport, phone size): every shown frame restarts on the current screen, instantly */
+  function remountAll() {
+    layout();
+    for (const k of ["desktop", "mobile"]) {
+      const fr = frames[k];
+      finishTransition(fr);
+      if (shown().indexOf(k) === -1) { fr.stack.forEach(unmountPage); fr.stack = []; continue; }
+      openIn(fr, current, { kind: "reset", animate: false, load: 0 });
+    }
+  }
+  const mountShown = remountAll;
 
   /* ------------------------------------------------------------------ tabs + panel */
 
@@ -401,23 +963,8 @@
     updatePicks();
   }
 
-  /** select a slot: update tabs + panel, remount the frames, write the hash */
-  function select(sl, opts) {
-    if (!sl) return;
-    opts = opts || {};
-    current = sl;
-    if (sl.option) { store.options[sl.screen] = sl.option; save(); }
-    if (!opts.fromHash) { try { history.replaceState(null, "", "#" + sl.id); } catch (e) { /* file:// quirk */ } }
-    renderPanel();
-    mountShown();
-    if (opts.focusFrame && frames[opts.focusFrame].fig.hidden === false) frames[opts.focusFrame].scroller.focus({ preventScroll: true });
-  }
-  /* in-frame links (href="#search") and ctx.go(): keep keyboard focus in the frame that was used */
-  function navigate(id, fromKind) {
-    const sl = slotById(id) || resolve(id);
-    if (!sl) return;
-    select(sl, { focusFrame: fromKind });
-  }
+  /** the page's own Screen / Option tabs and the URL hash: both frames cross-fade to the slot (stacks reset) */
+  function select(sl) { if (sl) navigate(null, sl, { kind: "reset" }); }
   function fromHash() {
     const raw = decodeURIComponent(location.hash.slice(1)).toLowerCase();
     return slotById(raw) || (SCREENS.some((s) => s.id === raw) ? resolve(raw) : null);
@@ -513,8 +1060,29 @@
       select(sl);
       return UI.qa.ready();
     },
-    ready() { return Promise.all(shown().map((k) => (frames[k].m ? frames[k].m.ready : Promise.resolve(null)))).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))); },
+    /** resolves when every shown frame's top page has mounted, its skeleton is gone and no transition runs */
+    ready() {
+      const idle = () => new Promise((r) => { const t0 = performance.now(); (function poll() { if (shown().every((k) => !frames[k].tr) || performance.now() - t0 > 3000) r(); else setTimeout(poll, 30); })(); });
+      return Promise.all(shown().map((k) => (frames[k].top ? frames[k].top.settled : null))).then(idle).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
+    },
     frames: () => shown(),
+    /** navigation from inside frame `kind` (as a tap would): go(kind, "restaurant", { origin }) / back(kind) */
+    go(kind, target, opts) { const sl = slotById(target) || resolve(target); if (sl) navigate(kind, sl, Object.assign({ kind: "push" }, opts || {})); },
+    back: (kind) => goBack(kind),
+    stack: (kind) => frames[kind].stack.map((p) => p.slot.id),
+    /** pin the simulated load (ms; null = the varied 350–700 ms) */
+    setLoad(ms) { fixedLoad = ms == null ? null : +ms; },
+    /** pause every running frame transition at fraction t (0–1) for a mid-transition screenshot; release() resumes */
+    freeze(t) {
+      const list = doc.getAnimations().filter((a) => { const el = a.effect && a.effect.target; const tm = a.effect && a.effect.getTiming(); return el && el.closest && el.closest(".ui-screen") && tm && isFinite(tm.duration) && tm.iterations !== Infinity && a.playState !== "finished"; });
+      // the transitions of one navigation start together: freeze them all at the same elapsed time
+      const end = (a) => (a.effect.getTiming().delay || 0) + a.effect.getTiming().duration;
+      const total = Math.max(0, ...list.map(end));
+      list.forEach((a) => { a.pause(); a.currentTime = Math.min(end(a), total * t); });
+      return list.length;
+    },
+    release() { doc.getAnimations().forEach((a) => { if (a.playState === "paused") a.play(); }); },
+    progress: () => ({ running: !!(frames.desktop.progress && frames.desktop.progress.running), value: frames.desktop.progress ? frames.desktop.progress.value : 0 }),
     /** scroll frame `kind` to p (0–1 of its range, or "end"); returns { top, max } */
     scroll(kind, p) {
       const sc = frames[kind].scroller, max = Math.max(0, sc.scrollHeight - sc.clientHeight);
@@ -537,7 +1105,7 @@
     store.viewport = v === "desktop" || v === "mobile" ? v : "both";
     save();
     doc.querySelectorAll("#ui-viewport [data-viewport]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.viewport === store.viewport)));
-    if (built) mountShown();
+    if (built) remountAll();
   }
 
   function buildControls() {
@@ -565,21 +1133,20 @@
     buildControls();
     applyPalette(palette.id, theme, false);
     applyType(type.id, false);
-    applyIcons(store.icons || "I2", false);
+    applyIcons(store.icons || "I1", false);
     setReduced(reduced, false);
     buildScreenTabs();
     doc.querySelectorAll("#ui-viewport [data-viewport]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.viewport === store.viewport)));
     current = fromHash() || resolve(SCREENS[0].id);
     renderPanel();
     built = true;
-    mountShown();
-    try { history.replaceState(null, "", "#" + current.id); } catch (e) { /* file:// quirk */ }
+    layout();
+    navigate(null, current, { kind: "reset" });
 
     window.addEventListener("hashchange", () => {
       const sl = fromHash();
       if (!sl || sl === current) return;
-      const inFrame = ["desktop", "mobile"].find((k) => frames[k].fig.contains(doc.activeElement));
-      select(sl, { fromHash: true, focusFrame: inFrame });
+      select(sl);
     });
     let rt = 0;
     new ResizeObserver(() => { cancelAnimationFrame(rt); rt = requestAnimationFrame(layout); }).observe(stg);

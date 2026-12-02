@@ -36,9 +36,10 @@ function frameCheck(kind) {
   const out = { overflowX: 0, cut: [], bodyExtras: [], error: null, mounted: true };
   const screen = document.querySelector(`.ui-screen[data-viewport="${kind}"]`);
   if (!screen || screen.closest("[hidden]")) { out.mounted = false; return out; }
-  const sc = screen.querySelector(".ui-scroll");
+  const page = screen.querySelector(".ui-page.is-active") || screen;
+  const sc = page.querySelector(".ui-scroll");
   out.overflowX = Math.max(0, sc.scrollWidth - sc.clientWidth);
-  const err = screen.querySelector(".ui-error");
+  const err = page.querySelector(".ui-error");
   if (err) out.error = err.textContent;
   const F = screen.getBoundingClientRect();
   const s = F.width / screen.offsetWidth || 1; // frame scale (desktop is scaled to fit)
@@ -61,7 +62,7 @@ function frameCheck(kind) {
   };
   const hasText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   const interactive = (el) => /^(BUTTON|A|INPUT|SELECT|TEXTAREA|LABEL|IMG)$/.test(el.tagName);
-  for (const el of screen.querySelectorAll(".ui-root *")) {
+  for (const el of page.querySelectorAll(".ui-root *")) {
     if (!(hasText(el) || interactive(el)) || hidden(el)) continue;
     const r = visible(el);
     if (!r) continue;
@@ -70,6 +71,8 @@ function frameCheck(kind) {
     }
   }
   out.cut = out.cut.slice(0, 6);
+  out.pages = screen.querySelectorAll(".ui-page").length;
+  out.skeleton = !!screen.querySelector(".ui-skel-layer");
   const known = window.__qaBody || [];
   out.bodyExtras = [...document.body.children].filter((c) => !known.includes(c) && c.tagName !== "SCRIPT").map((c) => c.tagName.toLowerCase() + "." + (c.className || ""));
   return out;
@@ -82,6 +85,7 @@ function absorb(id, label, c) {
   if (c.overflowX > 0) e.problems.push(`${label}: horizontal overflow ${c.overflowX}px inside the frame`);
   for (const s of c.cut) e.problems.push(`${label}: cut by the frame edge: ${s}`);
   for (const s of c.bodyExtras) e.problems.push(`${label}: element appended to <body>: ${s}`);
+  if (c.skeleton) e.problems.push(`${label}: skeleton still showing after ready`);
 }
 
 async function openPage(browser, { viewport, dsf = 1, view = "both", hash = "", mobile = false }) {
@@ -121,7 +125,7 @@ const settle = async (page, ms = 500) => {
   });
   await wait(ms);
 };
-const hideBar = (page) => page.addStyleTag({ content: ".bar{display:none!important}" });
+const hideBar = (page) => page.addStyleTag({ content: ".bar{display:none!important}.ui-nav{position:static!important}" });
 
 /* Pass A: 1440 × 900, both frames side by side: page shot, checks top/mid/end, axe */
 async function overview(browser, ids) {

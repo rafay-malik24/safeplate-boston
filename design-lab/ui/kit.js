@@ -14,7 +14,9 @@
 
   K.h = h;
   /** K.icon("home", { size, label }) — LAB.icon; follows the Icons switcher (app glyphs from ui/icons.js) */
-  K.icon = (concept, opts) => LAB.icon(concept, opts);
+  K.icon = (concept, opts) => LAB.icon(opts && opts.filled && FILLED.indexOf(concept) !== -1 ? concept + ".fill" : concept, opts);
+  /** concepts with a filled twin ("home.fill", from ui/icons.js): K.icon(c, { filled: true }) for the active tab / rail item */
+  const FILLED = ["home", "map", "search", "follow", "chart", "user", "bell"];
   /** K.status("pass" | "conditional" | "fail", "2026-11-12", { size: "sm" | "lg" }) — icon + label + date sticker */
   K.status = (kind, date, opts) => { const el = LAB.status(kind, date, opts); el.classList.add("uk-status"); return el; };
   K.formatDate = LAB.formatDate;
@@ -177,14 +179,65 @@
       h("span", { class: "uk-brand__word" }, "SafePlate"), opts.city === false ? null : h("span", { class: "uk-brand__city" }, "Boston"));
   };
 
-  /** K.rail(ctx, { active }) — desktop left rail: brand, the six destinations, data credit */
+  /* ---- rail collapse (desktop): remembered in localStorage; every desktop app shell follows it ---- */
+  const RAIL_KEY = "safeplate-ui-rail";
+  let railCollapsed = false;
+  try { railCollapsed = localStorage.getItem(RAIL_KEY) === "collapsed"; } catch (e) { /* storage blocked */ }
+  K.railCollapsed = () => railCollapsed;
+  /** a hover/focus tooltip for an icon-only control (the control keeps its aria-label) */
+  const tip = (text) => h("span", { class: "uk-tip", "aria-hidden": "true" }, text);
+  /**
+   * K.setRail(collapsed, { app, focus }) — slide the rail out/in (transform, ~300 ms) while the content area
+   * widens (FLIP: final layout at once, content glides from its old x). Other open shells switch instantly.
+   */
+  K.setRail = function (collapsed, o) {
+    o = o || {};
+    railCollapsed = !!collapsed;
+    try { localStorage.setItem(RAIL_KEY, railCollapsed ? "collapsed" : "open"); } catch (e) { /* storage blocked */ }
+    const app = o.app;
+    const reduced = UI.reducedMotion;
+    const movers = app ? [app.querySelector(".uk-main"), ...app.querySelectorAll(".uk-top > :not(.uk-top__end):not(.uk-top__menu)")].filter(Boolean) : [];
+    const before = movers.map((el) => el.getBoundingClientRect().left);
+    const scale = app ? (app.getBoundingClientRect().width / app.offsetWidth) || 1 : 1;
+    document.querySelectorAll(".uk-app.is-desktop").forEach((el) => {
+      el.classList.toggle("is-rail-collapsed", railCollapsed);
+      el.classList.toggle("is-rail-anim", el === app && !reduced);
+      el.querySelectorAll("[data-rail-toggle]").forEach((b) => b.setAttribute("aria-expanded", String(!railCollapsed)));
+    });
+    if (app && !reduced) {
+      movers.forEach((el, i) => {
+        const dx = (before[i] - el.getBoundingClientRect().left) / scale;
+        if (Math.abs(dx) > 0.5) el.animate([{ transform: "translateX(" + dx + "px)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      });
+      const rail = app.querySelector(".uk-rail");
+      let t = 0;
+      const off = () => { clearTimeout(t); app.classList.remove("is-rail-anim"); if (rail) rail.removeEventListener("transitionend", onEnd); };
+      const onEnd = (e) => { if (e.target === rail && e.propertyName === "transform") off(); };
+      if (rail) rail.addEventListener("transitionend", onEnd);
+      t = setTimeout(off, 1200);
+    }
+    if (app && o.focus) {
+      const target = app.querySelector(railCollapsed ? ".uk-top__menu" : ".uk-rail__toggle");
+      if (target) setTimeout(() => target.focus({ preventScroll: true }), reduced ? 0 : 60);
+    }
+    document.dispatchEvent(new CustomEvent("ui:rail", { detail: { collapsed: railCollapsed } }));
+  };
+  const railToggle = (ctx, railId, cls, label) => {
+    const b = h("button", { type: "button", class: "uk-ib uk-ib--plain " + cls, "aria-label": label, "aria-controls": railId, "aria-expanded": String(!railCollapsed), "data-rail-toggle": "" },
+      K.icon("sidebar"), tip(label));
+    b.addEventListener("click", () => K.setRail(!railCollapsed, { app: b.closest(".uk-app"), focus: true }));
+    return b;
+  };
+
+  /** K.rail(ctx, { active, id }) — desktop left rail: brand + collapse button, the six destinations (active = filled icon), data credit */
   K.rail = function (ctx, opts) {
     opts = opts || {};
-    return h("nav", { class: "uk-rail", "aria-label": K.label(ctx, "SafePlate") },
-      K.brand(ctx),
+    const id = opts.id || ctx.uid("rail");
+    return h("nav", { class: "uk-rail", id, "aria-label": K.label(ctx, "SafePlate") },
+      h("div", { class: "uk-rail__head" }, K.brand(ctx, { city: false }), railToggle(ctx, id, "uk-rail__toggle", "Collapse sidebar")),
       h("ul", { class: "uk-rail__list" }, NAV.map((n) => h("li", null,
         h("a", { class: "uk-rail__a", href: ctx.href(n.id), "aria-current": n.id === opts.active ? "page" : null },
-          K.icon(n.icon), h("span", { class: "uk-rail__label" }, n.label), n.badge ? unreadBadge(ctx, "uk-rail__count") : null)))),
+          K.icon(n.icon, { filled: n.id === opts.active }), h("span", { class: "uk-rail__label" }, n.label), n.badge ? unreadBadge(ctx, "uk-rail__count") : null)))),
       h("p", { class: "uk-rail__foot" }, "Data: City of Boston, Analyze Boston", h("br"), "Results as of " + K.data.asOfLabel));
   };
 
@@ -245,6 +298,7 @@
   K.topBar = function (ctx, opts) {
     opts = opts || {};
     return h("header", { class: "uk-top" },
+      opts.railId ? railToggle(ctx, opts.railId, "uk-top__menu", "Open sidebar") : null,
       opts.location === false ? null : K.location(ctx, opts.locationOpts),
       opts.search === false ? h("span", { class: "uk-top__grow" }) : K.searchField(ctx, Object.assign({ class: "uk-top__search" }, opts.searchOpts)),
       h("div", { class: "uk-top__end" },
@@ -257,7 +311,7 @@
   K.mobileHeader = function (ctx, opts) {
     opts = opts || {};
     const start = opts.back
-      ? h("a", { class: "uk-ib uk-ib--plain uk-mhead__back", href: opts.back.href, "aria-label": opts.back.label || "Back" }, K.icon("chevron-left"))
+      ? h("a", { class: "uk-ib uk-ib--plain uk-mhead__back", href: opts.back.href, "aria-label": opts.back.label || "Back", "data-ui-back": "" }, K.icon("chevron-left"))
       : opts.location !== false ? K.location(ctx, opts.locationOpts) : null;
     return h("header", { class: "uk-mhead" },
       start,
@@ -273,7 +327,7 @@
       h("ul", null, TABS.map((tid) => {
         const n = NAV.find((x) => x.id === tid);
         return h("li", null, h("a", { class: "uk-tab", href: ctx.href(n.id), "aria-current": n.id === opts.active ? "page" : null },
-          h("span", { class: "uk-tab__icon" }, K.icon(n.icon), n.badge ? unreadBadge(ctx, "uk-badge uk-tab__badge") : null),
+          h("span", { class: "uk-tab__icon" }, K.icon(n.icon, { filled: n.id === opts.active }), n.badge ? unreadBadge(ctx, "uk-badge uk-tab__badge") : null),
           h("span", { class: "uk-tab__label" }, n.label)));
       })));
   };
@@ -288,14 +342,15 @@
     opts = opts || {};
     const mobile = ctx.viewport === "mobile";
     const main = h("div", { class: "uk-main" });
-    const el = h("div", { class: "uk-app " + (mobile ? "is-mobile" : "is-desktop") });
+    const el = h("div", { class: "uk-app " + (mobile ? "is-mobile" : "is-desktop" + (railCollapsed ? " is-rail-collapsed" : "")) });
     const out = { el, main, rail: null, top: null, tabs: null };
     if (mobile) {
       out.tabs = K.tabBar(ctx, { active: opts.active });
       el.append(main, out.tabs);
     } else {
-      out.rail = K.rail(ctx, { active: opts.active });
-      out.top = K.topBar(ctx, opts);
+      const railId = ctx.uid("rail");
+      out.rail = K.rail(ctx, { active: opts.active, id: railId });
+      out.top = K.topBar(ctx, Object.assign({}, opts, { railId }));
       el.append(out.rail, out.top, main);
     }
     out.live = h("p", { class: "sr-only", "aria-live": "polite", role: "status" });
@@ -433,7 +488,7 @@
       h("p", { class: "uk-card__meta" }, meta.filter(Boolean).join(" · ")),
       facts,
       o.extra ? (typeof o.extra === "string" ? h("p", { class: "uk-card__extra" }, o.extra) : o.extra) : null);
-    return h("article", { class: cx("uk-card", "uk-card--" + layout, o.class), "data-license": p.id }, media, body,
+    return h("article", { class: cx("uk-card", "uk-card--" + layout, o.class), "data-license": p.id, "data-ui-origin": "" }, media, body,
       o.follow !== false && layout === "row" ? h("div", { class: "uk-card__end" }, K.followButton(ctx, p)) : null);
   };
 
@@ -513,6 +568,87 @@
         h("p", { class: "sr-only" }, "Loading " + (o.title || "places")),
         h("ul", { class: "uk-hscroll uk-track", role: "list" }, Array.from({ length: o.n || 5 }, () => h("li", { class: "uk-track__item" }, K.skeleton.card()))));
     },
+    /** n list rows (thumb + lines + chips), the phone-list / compact-list shape */
+    rows(n) { return h("div", { class: "uk-skel-rows", "aria-hidden": "true" }, Array.from({ length: n || 6 }, () => K.skeleton.card({ layout: "row" }))); },
+    /** a grid of n card tiles */
+    tiles(n, min) { return h("div", { class: "uk-grid uk-skel-tiles", "aria-hidden": "true", style: { "--uk-min": (min || 240) + "px" } }, Array.from({ length: n || 8 }, () => K.skeleton.card())); },
+    /**
+     * K.skeleton.page(ctx, kind) — a whole screen of grey blocks shaped like a screen kind, chrome included
+     * (rail + top bar on desktop, header + tab bar on the phone): "feed" | "list" | "map" | "detail" | "grid" | "form".
+     * The shell shows it during every navigation's simulated load; a screen can declare its own with
+     * UI.register({ skeleton: "list" }) or skeleton(root, ctx) { root.append(…) }.
+     */
+    page(ctx, kind) {
+      const m = ctx.isMobile;
+      const b = (w, hgt, r, extra) => h("span", { class: "uk-skel" + (extra ? " " + extra : ""), style: { width: typeof w === "number" ? w + "px" : w, height: hgt + "px", borderRadius: (r == null ? 8 : r) + "px" } });
+      const row = (...kids) => h("div", { class: "uk-sk-row" }, kids);
+      const head = (w) => h("div", { class: "uk-sk-head" }, b(w || 220, 22, 6), b(w ? w * 0.7 : 160, 14, 6));
+      const carousel = (n) => h("div", { class: "uk-sk-sec" }, head(), h("div", { class: "uk-sk-track" }, Array.from({ length: n }, () => K.skeleton.card())));
+      let content;
+      if (kind === "map") {
+        content = m
+          ? h("div", { class: "uk-sk-map uk-sk-map--m" }, b("100%", 420, 0, "uk-sk-mapblock"), h("div", { class: "uk-sk-sheet" }, b(40, 5, 3, "uk-sk-handle"), head(180), K.skeleton.rows(3)))
+          : h("div", { class: "uk-sk-map" }, h("div", { class: "uk-sk-maplist" }, head(200), row(b(84, 40, 999), b(96, 40, 999), b(110, 40, 999)), K.skeleton.rows(5)), b("100%", 836, 0, "uk-sk-mapblock"));
+      } else if (kind === "detail") {
+        content = h("div", { class: "uk-sk-detail" }, b("100%", m ? 260 : 300, m ? 0 : 16, "uk-sk-hero"),
+          h("div", { class: "uk-sk-pad" }, b("62%", m ? 30 : 38, 8), b("46%", 16, 6), row(b(170, 26, 999), b(76, 26, 999)),
+            row(b(96, 40, 999), b(110, 40, 999), b(96, 40, 999), b(96, 40, 999)),
+            h("div", { class: "uk-sk-sec" }, head(200), b("100%", 120, 16), b("100%", 120, 16))));
+      } else if (kind === "grid") {
+        content = h("div", { class: "uk-sk-pad" }, head(260), h("div", { class: "uk-sk-stats" }, Array.from({ length: 4 }, () => b("100%", 112, 16))), b("100%", 260, 16), b("100%", 200, 16));
+      } else if (kind === "form") {
+        content = h("div", { class: "uk-sk-form" }, b(64, 64, 999), b("60%", 28, 8), b("80%", 14, 6), b("100%", 48, 12), b("100%", 48, 12), b("100%", 48, 999));
+      } else if (kind === "list") {
+        content = h("div", { class: "uk-sk-pad" }, m ? b("100%", 48, 999) : null, row(b(88, 40, 999), b(112, 40, 999), b(96, 40, 999), b(124, 40, 999), b(80, 40, 999)), b(180, 22, 6),
+          m ? K.skeleton.rows(6) : K.skeleton.tiles(8, 250));
+      } else { // feed
+        content = h("div", { class: "uk-sk-pad" }, m ? b("100%", 48, 999) : null,
+          h("div", { class: "uk-sk-cats" }, Array.from({ length: m ? 5 : 8 }, () => h("span", { class: "uk-sk-cat" }, b(64, 64, 999), b(52, 12, 6)))),
+          row(b(92, 40, 999), b(108, 40, 999), b(96, 40, 999), b(86, 40, 999), b(104, 40, 999)), b("100%", m ? 112 : 82, 16), carousel(m ? 2 : 5), carousel(m ? 2 : 5));
+      }
+      const chrome = m
+        ? [kind === "map" || kind === "detail" ? null : h("div", { class: "uk-sk-mhead" }, b(140, 22, 999), b(28, 28, 999)),
+          content,
+          h("div", { class: "uk-skel-tabbar" }, Array.from({ length: TABS.length }, () => h("span", { class: "uk-sk-tab" }, b(24, 24, 7), b(40, 10, 5))))]
+        : [h("div", { class: "uk-sk-rail" }, h("div", { class: "uk-sk-brand" }, b(28, 28, 999), b(110, 18, 6)), NAV.map(() => h("div", { class: "uk-sk-railrow" }, b(22, 22, 6), b(96, 14, 6)))),
+          h("div", { class: "uk-sk-top" }, b(150, 20, 999), b("min(640px, 46%)", 48, 999, "uk-sk-search"), h("span", { class: "uk-sk-topend" }, b(44, 44, 999), b(44, 44, 999))),
+          h("div", { class: "uk-sk-main" }, content)];
+      return h("div", { class: "uk-sk-page " + (m ? "is-mobile" : "is-desktop" + (railCollapsed ? " is-rail-collapsed" : "")) + " uk-sk--" + (kind || "feed"), "aria-hidden": "true" }, chrome);
+    },
+    /** line every .uk-skel's sweep up with the screen, so one highlight crosses all blocks together (Instagram-like) */
+    sync(container) {
+      if (!container) return;
+      const box = (container.closest(".ui-screen") || container).getBoundingClientRect();
+      const s = box.width / ((container.closest(".ui-screen") || container).offsetWidth || 1) || 1;
+      container.querySelectorAll(".uk-skel").forEach((el) => el.style.setProperty("--skx", (el.getBoundingClientRect().left - box.left) / s + "px"));
+    },
+  };
+
+  /**
+   * K.load(ctx, target, { skeleton: () => node, render: () => void, ms, trigger }) → Promise<boolean>
+   * A short simulated load for filter / sort / "show more": puts the skeleton in `target` (aria-busy), runs the
+   * desktop progress bar (pressed state on `trigger`), waits ~350–700 ms (varied), then calls render().
+   * A newer load on the same target supersedes an older one (the older resolves false and never renders).
+   */
+  K.load = function (ctx, target, o) {
+    o = o || {};
+    const token = {};
+    target.__ukLoad = token;
+    const ms = o.ms != null ? o.ms : UI.loadMs ? UI.loadMs() : 450;
+    const done = ctx.progress ? ctx.progress.start(o.trigger || null) : () => {};
+    const skel = o.skeleton ? o.skeleton() : null;
+    if (skel) { target.replaceChildren(skel); requestAnimationFrame(() => K.skeleton.sync(target)); }
+    target.setAttribute("aria-busy", "true");
+    return new Promise((resolve) => {
+      const t = setTimeout(() => {
+        done();
+        if (target.__ukLoad !== token || ctx.signal.aborted) { resolve(false); return; }
+        target.removeAttribute("aria-busy");
+        if (o.render) o.render();
+        resolve(true);
+      }, ms);
+      ctx.signal.addEventListener("abort", () => { clearTimeout(t); done(); resolve(false); });
+    });
   };
 
   /** K.credit(ctx) — the data credit line every screen ends with */

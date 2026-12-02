@@ -271,7 +271,7 @@
     const Hn = "h" + (o.heading || 4);
     const link = h("a", { href: ctx.href("restaurant") }, p.name);
     link.addEventListener("click", () => A.open(p));
-    return h("article", { class: "up-prev", "data-license": p.id },
+    return h("article", { class: "up-prev", "data-license": p.id, "data-ui-origin": "" },
       h("div", { class: "up-prev__media" }, K.photo(p, { sizes: "112px" })),
       h("div", { class: "up-prev__body" },
         h(Hn, { class: "up-prev__title" }, link),

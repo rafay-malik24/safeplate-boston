@@ -44,7 +44,7 @@
 .ov-pop__foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--ui-line)}
 .ov-pop__foot:empty{display:none}
 
-.ov-snackhost{position:fixed;z-index:55;left:var(--ui-rail-w);right:var(--ui-sbw);bottom:24px;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
+.ov-snackhost{position:fixed;z-index:55;left:var(--ui-rail-x,var(--ui-rail-w));right:var(--ui-sbw);bottom:24px;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
 .uk-app.is-mobile .ov-snackhost{left:0;right:0;bottom:calc(var(--ui-tabs-h) + var(--ui-safe-bottom) + 12px);padding:0 12px}
 .ov-snack{pointer-events:auto;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(560px,100%);min-height:52px;padding:4px 6px 4px 16px;border-radius:var(--ui-r-md);background:var(--ui-inverse);color:var(--ui-on-inverse);box-shadow:var(--ui-shadow-2);font-size:var(--ui-fs-sm);line-height:var(--ui-lh-sm);font-weight:500;opacity:0;transform:translateY(12px);transition:opacity var(--ui-dur-ui) var(--ui-ease),transform var(--ui-dur-sheet) var(--ui-ease)}
 .uk-app.is-mobile .ov-snack{width:100%}

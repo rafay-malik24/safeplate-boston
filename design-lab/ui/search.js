@@ -571,11 +571,12 @@
         const top = (countH.getBoundingClientRect().top - sc.getBoundingClientRect().top) / s + sc.scrollTop - (mobile ? 132 : 150);
         if (sc.scrollTop > top + 4) sc.scrollTop = Math.max(0, top);
       }
+      // filter / sort changes are a short simulated fetch too: skeleton rows + the desktop progress bar (shell)
       function change() {
         limit = PAGE;
         if (!loading) toResults();
-        const res = render(!loading);
-        announce(res);
+        first = false;
+        load(UI.loadMs ? UI.loadMs() : 400);
       }
       function clearAll() { FACETS.forEach((f) => clearFacet(f.id)); change(); }
       function showMore() {
@@ -589,12 +590,16 @@
 
       /* loading: a short simulated fetch (first paint, and after each submitted search) */
       let loadT = 0, first = true;
+      let loadDone = null;
       function load(delay) {
         loading = true;
         limit = PAGE;
         render(false);
+        if (UI.kit && UI.kit.skeleton.sync) requestAnimationFrame(() => UI.kit.skeleton.sync(skel));
         clearTimeout(loadT);
+        if (!loadDone && ctx.progress) loadDone = ctx.progress.start(document.activeElement && ctx.page && ctx.page.contains(document.activeElement) ? document.activeElement : null);
         loadT = setTimeout(() => {
+          if (loadDone) { loadDone(); loadDone = null; }
           if (ctx.signal.aborted) return;
           loading = false;
           const res = render(true);
@@ -602,7 +607,7 @@
           first = false;
         }, delay);
       }
-      ctx.signal.addEventListener("abort", () => clearTimeout(loadT));
+      ctx.signal.addEventListener("abort", () => { clearTimeout(loadT); if (loadDone) { loadDone(); loadDone = null; } });
 
       /* ---------------------------------------------------------------- search field + suggestions */
       const lbId = ctx.uid("sug");
