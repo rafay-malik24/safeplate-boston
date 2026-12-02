@@ -114,6 +114,7 @@ Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default,
 - [x] Nearby map · [x] Search + filters · [x] Following + alerts · [x] Insights · [x] Account / Sign in
 - [x] Motion layer (Rafay): slide push/pop, card zoom in/out, tab cross-fade, shimmer skeletons, desktop progress bar, collapsible rail, Phosphor fill-active icons (+ Fluent option)
 - [x] Critique 1 + fix pass (motion, map/home-b/c/nearby, restaurant a/b/c)
+- [x] Options D Timeline rows, E Guide, F My Places (other restaurant apps; Rafay 2026-12-02)
 - [ ] Rafay picks options (Rafay, 2026-12-02: decide first; full QA + polish of Search/Following/Insights/Account after the picks)
 - [ ] Full QA (1440 + 390, axe, overflow, motion) after picks
 - Lab follow-ups: [x] accent-ground pass (09, 11–15, 23, 25, 29, 32: ≤ 6 % bright lime); critique-4 (26–32) fixes deferred; lab S4–S6 superseded by this page
