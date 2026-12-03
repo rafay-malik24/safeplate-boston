@@ -6,13 +6,13 @@
  *   mock keeps only name, email and role. The mock's session flag and accounts live in sessionStorage only.
  *   Demo sign-in: sam@example.com (diner) or admin@example.com (admin) with any password of 12+ characters.
  * - useGeolocation(): the device location on request only (a button press), held in this component's state, never
- *   stored or logged; until then (or if it is refused or outside Boston) a labelled demo point, Copley Square.
+ *   stored or logged; until then (or if it is refused or outside Boston) a labelled demo point near Northeastern.
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { Latitude, LoginBody, Longitude, Password, RegisterBody, type User } from "@safeplate/shared";
 import { isApiError } from "./api";
 import { useLogin, useLogout, useMe, useRegister } from "./hooks";
-import { COPLEY_SQUARE, type LatLng } from "./places";
+import { DEMO_POINT, type LatLng } from "./places";
 
 /* ------------------------------------------------------------------ session */
 
@@ -122,14 +122,14 @@ export function useSession(): SessionValue {
 /* ------------------------------------------------------------------ location */
 
 export interface Origin extends LatLng {
-  /** for copy: "Your location" or "Copley Square (demo location)" */
+  /** for copy: "Your location" or "Near Northeastern (demo location)" */
   label: string;
   /** true while the point is the demo point, not the device's */
   isDemo: boolean;
 }
 
 /** The demo point (design-lab/fx/21-re-rank.js). Clearly labelled wherever it is used. */
-export const DEMO_ORIGIN: Origin = { ...COPLEY_SQUARE, label: "Copley Square (demo location)", isDemo: true };
+export const DEMO_ORIGIN: Origin = { ...DEMO_POINT, label: "Near Northeastern (demo location)", isDemo: true };
 
 export type GeoStatus = "idle" | "locating" | "located" | "denied" | "unavailable" | "outside" | "error";
 
@@ -176,10 +176,10 @@ export function useGeolocation(): Geolocation {
   const useDemo = useCallback(() => setState({ origin: DEMO_ORIGIN, status: "idle" }), []);
 
   const message =
-    state.status === "denied" ? "Location is off for this site, so we're showing places near Copley Square (demo location)."
-    : state.status === "unavailable" ? "Your device couldn't share a location, so we're showing places near Copley Square (demo location)."
-    : state.status === "outside" ? "You seem to be outside Boston, so we're showing places near Copley Square (demo location)."
-    : state.status === "error" ? "We couldn't get your location in time, so we're showing places near Copley Square (demo location)."
+    state.status === "denied" ? "Location is off for this site, so we're showing places near Northeastern (demo location)."
+    : state.status === "unavailable" ? "Your device couldn't share a location, so we're showing places near Northeastern (demo location)."
+    : state.status === "outside" ? "You seem to be outside Boston, so we're showing places near Northeastern (demo location)."
+    : state.status === "error" ? "We couldn't get your location in time, so we're showing places near Northeastern (demo location)."
     : null;
 
   return { origin: state.origin, status: state.status, message, locate, useDemo };

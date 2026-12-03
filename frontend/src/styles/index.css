@@ -38,7 +38,51 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* App tokens (A1 Stainless, src/styles/tokens.generated.css + app.css): the lab's --ui-* roles as Tailwind
+     theme vars, e.g. bg-ui-surface, text-ui-muted, border-ui-line-strong, rounded-ui-md, font-ui-head, ease-ios. */
+  --color-ui-bg: var(--ui-bg);
+  --color-ui-surface: var(--ui-surface);
+  --color-ui-surface-2: var(--ui-surface-2);
+  --color-ui-text: var(--ui-text);
+  --color-ui-muted: var(--ui-muted);
+  --color-ui-line: var(--ui-line);
+  --color-ui-line-strong: var(--ui-line-strong);
+  --color-ui-primary: var(--ui-primary);
+  --color-ui-on-primary: var(--ui-on-primary);
+  --color-ui-primary-text: var(--ui-primary-text);
+  --color-ui-primary-ground: var(--ui-primary-ground);
+  --color-ui-on-primary-ground: var(--ui-on-primary-ground);
+  --color-ui-inverse: var(--ui-inverse);
+  --color-ui-on-inverse: var(--ui-on-inverse);
+  --color-ui-focus: var(--ui-focus);
+  --color-ui-tint: var(--ui-tint);
+  --color-ui-pass: var(--ui-pass);
+  --color-ui-pass-bg: var(--ui-pass-bg);
+  --color-ui-pass-fg: var(--ui-pass-fg);
+  --color-ui-cond: var(--ui-cond);
+  --color-ui-cond-bg: var(--ui-cond-bg);
+  --color-ui-cond-fg: var(--ui-cond-fg);
+  --color-ui-fail: var(--ui-fail);
+  --color-ui-fail-bg: var(--ui-fail-bg);
+  --color-ui-fail-fg: var(--ui-fail-fg);
+  --font-ui: var(--ui-font);
+  --font-ui-head: var(--ui-font-head);
+  --font-ui-mono: var(--ui-font-mono);
+  --radius-ui-sm: var(--ui-r-sm);
+  --radius-ui-md: var(--ui-r-md);
+  --radius-ui-lg: var(--ui-r-lg);
+  --radius-ui-xl: var(--ui-r-xl);
+  --shadow-ui-1: var(--ui-shadow-1);
+  --shadow-ui-2: var(--ui-shadow-2);
+  --ease-ui: var(--ui-ease);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
 }
+/* Scan the app folders too (screens are added often; classes compile in dev at once). */
+@source "../app";
+@source "../ui";
+@source "../screens";
+@source "../dev";
 
 @layer base {
   :root {

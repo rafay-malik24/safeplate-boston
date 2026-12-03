@@ -7,8 +7,8 @@
  * Status colors (pass / conditional / fail) are a separate small system that appears only on
  * result badges, always with icon + label, and is kept clearly apart from each brand accent.
  */
-import { contrast, mix, mixForContrast } from "./color";
-import { STATUS_BY_PALETTE } from "./status.generated";
+import { contrast, mix, mixForContrast } from "./color.ts";
+import { STATUS_BY_PALETTE } from "./status.generated.ts";
 
 export type PaletteId = "D1" | "D2" | "D3" | "A1" | "A2" | "A3" | "A4" | "L1" | "L2" | "L3";
 export const PALETTE_IDS: PaletteId[] = ["D1", "D2", "D3", "A1", "A2", "A3", "A4", "L1", "L2", "L3"];

@@ -15,7 +15,7 @@ import { historyOf } from "../src/data/mock/history";
 import { CENTERS, roster } from "../src/data/mock/roster";
 import { seedReviews } from "../src/data/mock/seed";
 import { DATA_AS_OF } from "../src/data/mock/time";
-import { COPLEY_SQUARE, distanceM, mostImproved } from "../src/data/places";
+import { DEMO_POINT, distanceM, mostImproved } from "../src/data/places";
 
 const failures: string[] = [];
 const covered = new Set<RouteName>();
@@ -48,10 +48,10 @@ const meta = parse("meta", await api.meta());
 ok(meta.asOf === "2026-11-01" && meta.stats?.inspections === 9412 && meta.stats.passRate === 0.71 && meta.stats.establishments === 3184 && meta.stats.neighborhoods === 23, "meta: canonical numbers");
 parse("health", await api.health());
 
-const near = parse("nearby", await api.nearby({ lat: COPLEY_SQUARE.lat, lng: COPLEY_SQUARE.lng }));
+const near = parse("nearby", await api.nearby({ lat: DEMO_POINT.lat, lng: DEMO_POINT.lng }));
 ok(near.items.length > 0 && near.items.length <= 25, "nearby: default limit 25");
 ok(near.items.every((x, i, a) => x.distanceM <= 800 && (i === 0 || a[i - 1]!.distanceM <= x.distanceM)), "nearby: within 800 m, nearest first");
-const wide = parse("nearby", await api.nearby({ lat: COPLEY_SQUARE.lat, lng: COPLEY_SQUARE.lng, radius: 5000, limit: 50 }));
+const wide = parse("nearby", await api.nearby({ lat: DEMO_POINT.lat, lng: DEMO_POINT.lng, radius: 5000, limit: 50 }));
 ok(wide.items.length === 50, "nearby: radius 5000 fills limit 50");
 await expectError("nearby: outside Boston", 400, () => api.nearby({ lat: 40.7, lng: -74 }));
 
@@ -64,8 +64,8 @@ const filtered = parse("search", await api.search({ results: ["fail", "condition
 ok(filtered.items.every((x, i, a) => x.latestResult?.category !== "pass" && (x.riskScore ?? 0) <= 70 && x.cuisineGroup === "noodles" && (i === 0 || (a[i - 1]!.riskScore ?? 0) <= (x.riskScore ?? 0))), "search: multi filters + risk sort");
 const csv = parse("search", await api.search({ results: "pass,fail" as never, neighborhoods: "2,11" as never }));
 ok(csv.total > 0 && csv.items.every((x) => (x.neighborhood === "Back Bay" || x.neighborhood === "Fenway") && x.latestResult?.category !== "conditional"), "search: comma-separated lists (URL form)");
-const nearest = parse("search", await api.search({ lat: COPLEY_SQUARE.lat, lng: COPLEY_SQUARE.lng, limit: 10 }));
-const dists = nearest.items.map((x) => distanceM(COPLEY_SQUARE, { lat: x.latitude!, lng: x.longitude! }));
+const nearest = parse("search", await api.search({ lat: DEMO_POINT.lat, lng: DEMO_POINT.lng, limit: 10 }));
+const dists = nearest.items.map((x) => distanceM(DEMO_POINT, { lat: x.latitude!, lng: x.longitude! }));
 ok(dists.every((d, i) => i === 0 || dists[i - 1]! <= d), "search: relevance with a point = nearest first");
 const page2 = parse("search", await api.search({ limit: 20, offset: 20 }));
 ok(page2.offset === 20 && page2.items[0]?.licenseNo !== all.items[0]?.licenseNo, "search: offset pages");

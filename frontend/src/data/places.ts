@@ -12,8 +12,8 @@ export interface LatLng {
   lng: number;
 }
 
-/** Copley Square, the demo "you are here" (design-lab/fx/21-re-rank.js YOU). Never a real user's location. */
-export const COPLEY_SQUARE: LatLng = { lat: 42.3499, lng: -71.0775 };
+/** The demo "you are here": Huntington Ave near Northeastern, Fenway (design-lab/ui/kit.js HERE). Never a real user's location. */
+export const DEMO_POINT: LatLng = { lat: 42.3398, lng: -71.0892 };
 
 /** Great-circle meters, like MySQL ST_Distance_Sphere (sphere radius 6,370,986 m). */
 export function distanceM(a: LatLng, b: LatLng): number {
