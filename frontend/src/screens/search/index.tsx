@@ -1,12 +1,360 @@
-/** Search: placeholder (foundation). The screen builder replaces this file; keep the default export. */
-import { MobileHeader, Screen } from "../../app";
+/**
+ * Search `/search` (design-lab/ui/search.js): a search field with suggestions (recent searches kept on this device
+ * only, cuisines, neighborhoods; restaurants with their dated result as you type), filter pills (Result, Risk,
+ * Neighborhood, Cuisine, Inspected) + Sort — desktop pills open popovers and "All filters" a side panel; on the phone
+ * every pill opens a bottom sheet — a live result count (announced politely), results as cards (desktop grid) or
+ * rows (phone) loaded a page at a time (useSearch, "Show more kitchens"), and empty / error states.
+ *
+ * The query and filters live in the URL (see ./params.ts for every parameter: q, result, hood, cuisine, inspected,
+ * risk, sort, preset, focus; the API-style names Home writes are accepted and rewritten), written with
+ * setSearchParams(…, { replace: true }) so the page updates in place, Back leaves Search, and Home's "See all" links
+ * (/search?…) open pre-filtered. `preset` shows a Home row's list ("Recently inspected", "Most improved") as a
+ * removable pill and the heading. The field takes focus on arrival only from a search entry (?focus=1 or router
+ * state { focusSearch: true }).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import type { EstablishmentSummary } from "@safeplate/shared";
+import { Credit, Screen, useAnnounce, useArea, useIsDesktop, useLayer, useReduceMotion, useUnreadAlerts } from "../../app";
+import { getApi, mostImproved, placeDistanceM, qk, useNeighborhoods, useSearch } from "../../data";
+import {
+  Button, Chip, ErrorState, FilterPill, Icon, IconButton, PlaceCard, PlaceRow, Sheet, SkeletonCard, cx, formatDate, formatDistance, plural, AS_OF_LABEL,
+} from "../../ui";
+import { slug } from "../restaurant/facts";
+import { useFollowActions } from "../restaurant/follow";
+import { cardPhoto } from "../restaurant/photo";
+import { FacetUI, SortFacet, groupLabel, orderHoods, pillText, type FacetCtx } from "./Facets";
+import { Field, type Choice, type FieldHandle } from "./Field";
+import { improvedSearch } from "./improved";
+import { activeFacets, ALIASES, clearAll, clearFacet, FACETS, parseFilters, PRESET_META, SORTS, toQuery, writeFilters, type FacetId, type Filters } from "./params";
+import { Popover } from "./Popover";
+import { useRecents } from "./recents";
+import "./search.css";
+
+type Panel = FacetId | "sort" | "all";
 
 export default function SearchScreen() {
+  const [sp, setSp] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const desktop = useIsDesktop();
+  const mobile = !desktop;
+  const area = useArea();
+  const announce = useAnnounce();
+  const layer = useLayer();
+  const reduce = useReduceMotion();
+  const follow = useFollowActions();
+  const recents = useRecents();
+  const unread = useUnreadAlerts();
+
+  const f = useMemo(() => parseFilters(sp), [sp]);
+  const hoodsQ = useNeighborhoods();
+  const hoods = useMemo(() => hoodsQ.data?.items ?? [], [hoodsQ.data]);
+  const hoodIds = useMemo(() => f.hoods.map((tk) => hoods.find((n) => String(n.id) === tk || slug(n.name) === tk)?.id).filter((x): x is number => x != null), [f.hoods, hoods]);
+  const PAGE = desktop ? 12 : 10;
+  const query = useMemo(() => toQuery(f, hoodIds, area.origin, PAGE), [f, hoodIds, area.origin, PAGE]);
+  const waitHoods = f.hoods.length > 0 && !hoodsQ.data && !hoodsQ.isError;
+  const improved = f.preset === "improved";
+  const sq = useSearch(query, { enabled: !waitHoods && !improved });
+  // preset=improved: the "passed again after a fail" list (the search route can't filter by it), filtered here
+  const rq = useQuery({ queryKey: qk.recovery(), queryFn: () => getApi().recovery(), enabled: improved, staleTime: 60 * 60_000, select: (d) => mostImproved(d.items) });
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => { setShown(PAGE); }, [sp, PAGE]);
+  const local = useMemo(() => (improved && rq.data ? improvedSearch(rq.data, f, hoods, area.origin) : null), [improved, rq.data, f, hoods, area.origin]);
+  const q = improved ? {
+    data: local ? { items: local.items.slice(0, shown), total: local.total, facets: local.facets } : undefined,
+    isPending: rq.isPending, isError: rq.isError, isPlaceholderData: false, isFetching: rq.isFetching, isFetchingNextPage: false,
+    isFetchNextPageError: false, hasNextPage: !!local && shown < local.total,
+    fetchNextPage: async () => { setShown((n) => n + PAGE); }, refetch: () => rq.refetch(),
+  } : sq;
+  const data = q.data;
+  const busy = q.isPlaceholderData || (q.isFetching && !q.isFetchingNextPage && !data);
+  const total = data && !q.isPlaceholderData ? data.total : null;
+
+  /* ---- URL updates (in place) ---- */
+  const set = useCallback((next: Filters) => {
+    setSp(writeFilters(next), { replace: true });
+  }, [setSp]);
+  const setKeepFocus = useCallback((next: Filters) => { toResults(); set(next); }, [set]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // a search entry: ?focus=1 (removed once used) or router state { focusSearch: true }
+  const field = useRef<FieldHandle>(null);
+  const [autoFocus] = useState(() => sp.get("focus") === "1" || !!(location.state as { focusSearch?: boolean } | null)?.focusSearch);
+  // one URL for one search: drop ?focus, rewrite the API-style names (results, cuisines, neighborhoods, withinDays,
+  // riskMin / riskMax) to ours, and neighborhood ids to their slugs once the list is here
+  useEffect(() => {
+    const ids = f.hoods.some((tk) => /^\d+$/.test(tk));
+    if (ids && !hoodsQ.data) return;
+    if (sp.get("focus") == null && !ALIASES.some((k) => sp.has(k)) && !ids) return;
+    const hoodSlugs = f.hoods.map((tk) => { const n = hoods.find((x) => String(x.id) === tk); return n ? slug(n.name) : tk; });
+    setSp(writeFilters({ ...f, hoods: [...new Set(hoodSlugs)] }), { replace: true });
+  }, [sp, hoodsQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ---- the count, announced politely once results settle ---- */
+  const firstAnnounce = useRef(true);
+  const sortOf = SORTS.find((s) => s.id === f.sort)!;
+  const on = activeFacets(f);
+  useEffect(() => {
+    if (total == null) return;
+    if (firstAnnounce.current) { firstAnnounce.current = false; return; }
+    const t = window.setTimeout(() => {
+      announce(total
+        ? `${plural(total, "kitchen")} ${total === 1 ? "matches" : "match"}${f.q ? ` “${f.q}”` : ""}${on.length ? ` with ${plural(on.length, "filter")}` : ""}, ${sortOf.short}.`
+        : `No kitchens match${f.q ? ` “${f.q}”` : " these filters"}. Clear filters to see more.`);
+    }, 500);
+    return () => window.clearTimeout(t);
+  }, [total, sp.toString()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ---- keep the results in view when a change happens far down the list ---- */
+  const countEl = useRef<HTMLHeadingElement>(null);
+  function toResults() {
+    const sc = layer.scroller.current, c = countEl.current;
+    if (!sc || !c) return;
+    const top = c.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (mobile ? 132 : 90);
+    if (sc.scrollTop > top + 4) sc.scrollTop = Math.max(0, top);
+  }
+
+  // focus never hides under the sticky bars (WCAG 2.4.11)
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sc = layer.scroller.current, b = bar.current;
+    if (!sc || !b) return;
+    const pad = () => sc.style.setProperty("--sp-scroll-pad-top", `${b.offsetHeight + 16}px`);
+    pad();
+    const ro = new ResizeObserver(pad);
+    ro.observe(b);
+    return () => { ro.disconnect(); sc.style.removeProperty("--sp-scroll-pad-top"); };
+  }, [layer.scroller, desktop]);
+
+  /* ---- field choices ---- */
+  const [sugOpen, setSugOpen] = useState(false);
+  const [sugHost, setSugHost] = useState<HTMLDivElement | null>(null);
+  const choose = (c: Choice) => {
+    if (c.kind === "query") { if (c.value) recents.add({ kind: "q", value: c.value.toLowerCase(), label: c.value }); set({ ...f, q: c.value }); return; }
+    if (c.kind === "place") { recents.add({ kind: "place", value: c.place.licenseNo, label: c.place.dbaName || c.place.businessName }); navigate(`/r/${encodeURIComponent(c.place.licenseNo)}`); return; }
+    if (c.kind === "hood") { recents.add({ kind: "hood", value: c.slug, label: c.label }); set({ ...clearAll(f), q: "", hoods: [c.slug] }); return; }
+    if (c.kind === "cuisine") { recents.add({ kind: "cuisine", value: c.id, label: groupLabel(c.id) }); set({ ...clearAll(f), q: "", cuisines: [c.id] }); return; }
+    const r = c.recent;
+    if (r.kind === "q") choose({ kind: "query", value: r.label });
+    else if (r.kind === "place") { recents.add(r); navigate(`/r/${encodeURIComponent(r.value)}`); }
+    else if (r.kind === "hood") choose({ kind: "hood", slug: r.value, label: r.label });
+    else choose({ kind: "cuisine", id: r.value });
+  };
+
+  /* ---- panels: desktop popovers + "All filters" sheet; phone sheets ---- */
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const pillEl = (id: Panel) => root.current?.querySelector<HTMLButtonElement>(`[data-panel="${id}"]`) ?? null;
+  const ctx: FacetCtx = { f, facets: data?.facets, hoods, set: setKeepFocus };
+  const showLabel = total == null ? "Show results" : total ? `Show ${plural(total, "kitchen")}` : "No matches";
+  // sheets give focus back to their pill themselves; a popover does it here
+  const closePanel = () => { const p = panel; setPanel(null); if (p && desktop && p !== "all") pillEl(p)?.focus({ preventScroll: true }); };
+  const togglePop = (id: Panel) => setPanel((cur) => (cur === id ? null : id));
+
+  const pill = (id: Panel, label: ReactNode, extra: { icon?: "sliders"; set?: boolean; ariaLabel?: string }) => {
+    const popup = mobile || id === "all";
+    return (
+      <FilterPill
+        key={id}
+        data-panel={id}
+        menu={id !== "all"}
+        expanded={panel === id}
+        set={extra.set}
+        icon={extra.icon}
+        aria-label={extra.ariaLabel}
+        aria-haspopup={popup ? "dialog" : "true"}
+        aria-expanded={panel === id}
+        aria-controls={!popup ? `sr-pop-${id}` : undefined}
+        className="sr-pill"
+        onClick={() => (popup ? setPanel(id) : togglePop(id))}
+        onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === "Escape" && !popup && panel === id) { e.preventDefault(); setPanel(null); } }}
+      >
+        {label}
+      </FilterPill>
+    );
+  };
+  const nOn = on.length;
+  // the count is part of the visible name (WCAG 2.5.3): "All filters 2" reads "All filters, 2 on"
+  const allPill = pill("all", <>{mobile ? "Filters" : "All filters"}{nOn ? <><span className="sr-only">, </span><span className="uk-pill__n">{nOn}</span><span className="sr-only"> on</span></> : null}</>, { icon: "sliders", set: nOn > 0 });
+  const facetPills = FACETS.map((x) => {
+    const onX = on.includes(x.id), t = pillText(f, x.id, hoods);
+    return pill(x.id, t, { set: onX, ariaLabel: `${x.pill} filter${onX ? `: ${t}` : ""}` });
+  });
+  const sortPill = pill("sort", mobile ? sortOf.label : `Sort: ${sortOf.label}`, { ariaLabel: `Sort: ${sortOf.label}` });
+  const clearBtn = nOn ? <button type="button" className="sr-clear" onClick={() => { setKeepFocus(clearAll(f)); pillEl("all")?.focus({ preventScroll: true }); }}>Clear all</button> : null;
+
+  const near = area.neighborhood ?? "you";
+  const panelBody = (id: Panel, single: boolean): ReactNode =>
+    id === "sort" ? <SortFacet f={f} set={setKeepFocus} near={near} onPick={closePanel} />
+    : id === "all" ? <div className="sr-all">{FACETS.map((x) => <FacetUI key={x.id} id={x.id} ctx={ctx} single={false} total={total} />)}</div>
+    : <FacetUI id={id} ctx={ctx} single={single} total={total} />;
+  const panelTitle = (id: Panel) => (id === "sort" ? "Sort by" : id === "all" ? (mobile ? "Filters" : "All filters") : FACETS.find((x) => x.id === id)!.title);
+  const panelFoot = (id: Panel, size: "sm" | "lg") => id === "sort" ? null : (
+    <>
+      <Button variant="tertiary" size={size === "sm" ? "sm" : "md"} onClick={() => setKeepFocus(id === "all" ? clearAll(f) : clearFacet(f, id))}>{id === "all" ? "Clear all" : "Clear"}</Button>
+      <Button variant="primary" size={size} onClick={closePanel}>{showLabel}</Button>
+    </>
+  );
+  const sheetOpen = panel != null && (mobile || panel === "all");
+
+  /* ---- results ---- */
+  const items = data?.items ?? [];
+  // results fade in only after an in-page reload (the first paint has the Screen's own reveal)
+  const reloaded = useRef(false);
+  if (busy) reloaded.current = true;
+  const list = useRef<HTMLUListElement>(null);
+  const more = async () => {
+    const before = items.length;
+    await q.fetchNextPage();
+    window.requestAnimationFrame(() => list.current?.children[before]?.querySelector<HTMLAnchorElement>(".uk-card__link")?.focus());
+  };
+  const distOf = (p: EstablishmentSummary) => { const d = placeDistanceM(p, area.origin); return d == null ? null : formatDistance(d); };
+  const card = (p: EstablishmentSummary) => {
+    const why = local?.why.get(p.licenseNo);
+    const props = {
+      place: p, level: 3 as const, photo: cardPhoto(p), cuisine: p.cuisine, distance: distOf(p),
+      following: follow.isFollowing(p.licenseNo), onFollowChange: (v: boolean) => follow.set(p, v),
+      extra: why?.nextPassDate ? <><Icon name="history" size={16} /><span>Passed again {formatDate(why.nextPassDate)}{why.daysToRecover != null ? `, ${why.daysToRecover} days after a fail` : ""}</span></> : undefined,
+    };
+    return <li key={p.licenseNo} className="sr-item">{mobile ? <PlaceRow {...props} /> : <PlaceCard {...props} />}</li>;
+  };
+
+  const preset = f.preset ? PRESET_META[f.preset] : null;
+  const title = desktop && f.q ? `Results for “${f.q}”` : preset ? preset.title : "Search";
+  const presetChip = preset ? (
+    <button type="button" className="uk-chip sr-preset" aria-pressed="true" aria-label={`Showing ${preset.title}. Remove to search every kitchen`}
+      onClick={() => { set({ ...f, preset: null }); window.requestAnimationFrame(() => pillEl("all")?.focus({ preventScroll: true })); }}>
+      <span>{preset.title}</span><Icon name="close" size={18} />
+    </button>
+  ) : null;
+  const tryHoods = orderHoods(hoods).filter((n) => !f.hoods.includes(slug(n.name))).slice(0, 2);
+  const tryChip = (label: string, next: Filters) => <Chip key={label} onClick={() => set(next)}>{label}</Chip>;
+  const empty = (
+    <div className="sr-empty">
+      <span className="sr-empty__ic" aria-hidden="true"><Icon name="search" size={26} /></span>
+      <h3 className="sr-empty__t">{f.q ? `No kitchens match “${f.q}”` : "No kitchens match these filters"}</h3>
+      <p className="sr-empty__b">
+        {on.length ? `Filters on: ${on.map((id) => pillText(f, id, hoods)).join(", ")}. ` : ""}
+        {f.q ? "Check the spelling, or try a neighborhood or a cuisine." : "Widen the risk range or the time window, or clear a filter."}
+      </p>
+      <div className="sr-empty__acts">
+        {on.length ? <Button variant="primary" onClick={() => { set(clearAll(f)); pillEl("all")?.focus({ preventScroll: true }); }}>Clear filters</Button> : null}
+        {f.q ? <Button variant="secondary" onClick={() => { set({ ...f, q: "" }); field.current?.focus(); }}>Clear search</Button> : null}
+      </div>
+      <div className="sr-empty__try">
+        <span>Try</span>
+        {tryHoods.map((n) => tryChip(n.name, { ...clearAll(f), q: "", hoods: [slug(n.name)] }))}
+        {tryChip("Pizza", { ...clearAll(f), q: "", cuisines: ["pizza"] })}
+      </div>
+    </div>
+  );
+
+  const skel = (
+    <ul className={mobile ? "sr-rows" : "sr-grid"} aria-hidden="true">
+      {Array.from({ length: mobile ? 6 : 8 }, (_, i) => <li key={i}><SkeletonCard layout={mobile ? "row" : "tile"} /></li>)}
+    </ul>
+  );
+
+  const results = (
+    <div className="sr-results" aria-busy={busy || undefined}>
+      <h2 className="sr-count" ref={countEl}>
+        <span>{busy || total == null ? "Searching…" : plural(total, "kitchen")}</span>
+        <span className="sr-count__s">{busy || total == null ? "" : `· ${f.q ? `for “${f.q}” · ` : ""}${sortOf.short}`}</span>
+      </h2>
+      {q.isError && !data ? (
+        <ErrorState level={3} title="Results didn't load" body="We couldn't reach the City data just now. Check your connection and try again." onRetry={() => void q.refetch()} retrying={q.isFetching} />
+      ) : busy ? (
+        <>{skel}<p className="sr-only">Loading kitchens</p></>
+      ) : items.length ? (
+        <>
+          <ul ref={list} className={cx(mobile ? "sr-rows" : "sr-grid", reloaded.current && !reduce && "sr-in")} role="list">{items.map(card)}</ul>
+          {q.isFetchNextPageError ? (
+            <ErrorState compact level={3} title="More results didn't load" body="Check your connection and try again." onRetry={() => void q.fetchNextPage()} retrying={q.isFetchingNextPage} />
+          ) : q.hasNextPage ? (
+            <div className="sr-more">
+              <p className="sr-more__t">Showing {items.length} of {total ?? data!.total}</p>
+              <Button variant="secondary" loading={q.isFetchingNextPage} onClick={() => void more()}>Show more kitchens</Button>
+            </div>
+          ) : items.length > PAGE ? <p className="sr-more sr-more__t">All {plural(items.length, "kitchen")} shown</p> : null}
+        </>
+      ) : data ? empty : null}
+    </div>
+  );
+
+  const fieldEl = (
+    <Field
+      ref={field}
+      value={f.q}
+      mobile={mobile}
+      open={sugOpen}
+      setOpen={setSugOpen}
+      onChoose={choose}
+      recents={recents.list}
+      onClearRecents={recents.clear}
+      hoods={hoods}
+      base={query}
+      host={sugHost}
+      autoFocus={autoFocus}
+      announce={announce}
+    />
+  );
+
   return (
-    <Screen title="Search">
-      <MobileHeader />
-      <h1>Search</h1>
-      <p>Search restaurants by name, cuisine or neighborhood, with filters for result, risk and recent inspections.</p>
+    <Screen title="Search" skeleton="list" loading={(q.isPending && !q.isError && !waitHoods) || (waitHoods && hoodsQ.isPending)} credit={false}>
+      <div className="sr" ref={root}>
+        {mobile ? (
+          <>
+            <div className="sr-mhead">
+              <h1 className="sr-title">{title}</h1>
+              <IconButton icon="bell" label="Alerts" to="/following" badge={unread} badgeLabel={unread === 1 ? "new alert" : "new alerts"} />
+            </div>
+            <div ref={bar} className={cx("sr-mbar", sugOpen && "is-open")}>
+              {fieldEl}
+              <div role="group" aria-label="Filters and sort" className="uk-hscroll uk-chiprow sr-mpills" hidden={sugOpen}>
+                {presetChip}{allPill}{sortPill}{facetPills}
+              </div>
+            </div>
+            <div ref={setSugHost} className="sr-sughost" />
+            <div className="sr-body" hidden={sugOpen}>
+              {results}
+              <Credit />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="sr-head">
+              <div className="sr-head__t">
+                <h1 className="sr-title">{title}</h1>
+                <p className="sr-sub">{preset ? `${preset.sub} · City results as of ${AS_OF_LABEL}.` : `Find a kitchen by name, cuisine or neighborhood. City results as of ${AS_OF_LABEL}.`}</p>
+              </div>
+              {fieldEl}
+            </div>
+            <div ref={bar} className="sr-bar" role="group" aria-label="Filters and sort">
+              {presetChip}
+              {allPill}
+              <span className="sr-bar__sep" aria-hidden="true" />
+              {facetPills}
+              {clearBtn}
+              <div className="sr-bar__end">{sortPill}</div>
+              {([...FACETS.map((x) => x.id), "sort"] as Panel[]).map((id) => (
+                <Popover key={id} id={`sr-pop-${id}`} open={panel === id} anchor={() => pillEl(id)} host={bar}
+                  title={panelTitle(id)} width={id === "cuisine" ? 400 : id === "sort" ? 340 : 360}
+                  onClose={(back) => { setPanel(null); if (back) pillEl(id)?.focus({ preventScroll: true }); }}
+                  footer={panelFoot(id, "sm")}>
+                  {panel === id ? panelBody(id, true) : null}
+                </Popover>
+              ))}
+            </div>
+            {results}
+            <Credit />
+          </>
+        )}
+      </div>
+      <Sheet open={sheetOpen} onClose={() => setPanel(null)} title={panel ? panelTitle(panel) : ""} footer={panel && panel !== "sort" ? panelFoot(panel, mobile ? "lg" : "sm") : undefined} expandable={mobile && panel === "all"}>
+        {panel && sheetOpen ? panelBody(panel, panel !== "all") : null}
+      </Sheet>
+      {follow.prompt}
     </Screen>
   );
 }
