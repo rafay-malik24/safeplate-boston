@@ -121,12 +121,13 @@ Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default,
 
 ## Phase 2 + 5a: app frontend on mock data  ← current (brief docs/APP_BUILD_BRIEF.md)
 - [x] Deps: @tabler/icons-react 3.55.0, @fontsource-variable/geologica, @fontsource-variable/suse-mono
-- [ ] Foundation A: tokens (A1 light/dark), T5 fonts, Tabler Icon, app shell (rail, top bar, tab bar), nav motion, progress bar, skeletons, core ui/ components, routes
-- [ ] Foundation B: data/ (SafePlateApi mirroring shared/api.ts, canonical mock roster, latency, TanStack hooks, mock session)
-- [ ] Screens 1: Home (A + D slots), Nearby (F1a), Re-rank finder (/choose)
-- [ ] Screens 2: Restaurant (A + D timeline), Chain comparison, Search
-- [ ] Screens 3: Following + Alerts, Insights, Account / Login / Register, Privacy / About / Terms, Admin demo, 404
-- [ ] QA (1440 + 390: axe, overflow, motion, reduced motion) + critique + fix pass
+- [x] Foundation A: tokens (A1 light/dark), T5 fonts, Tabler Icon, app shell (rail, top bar, tab bar), nav motion, progress bar, skeletons, core ui/ components, routes
+- [x] Foundation B: data/ (SafePlateApi mirroring shared/api.ts, canonical mock roster, latency, TanStack hooks, mock session)
+- [x] Screens 1: Home (A + D slots), Nearby (F1a), Re-rank finder (/choose)
+- [x] Screens 2: Restaurant (A + D timeline), Chain comparison, Search
+- [x] Screens 3: Following + Alerts, Insights, Account / Login / Register, Privacy / About / Terms, Admin demo, 404
+- [ ] QA (1440 + 390: axe, overflow, motion, reduced motion) + critique (research/app-build/critique-1.md) + fix pass
+- Later (needs Phase 4): settings API for email-alert preference (in memory now), forgot/change password, download my data
 - [ ] docs/DESIGN_SYSTEM.md; typecheck, build, tests; commit + push
 
 ## Phase 2: apply picks
