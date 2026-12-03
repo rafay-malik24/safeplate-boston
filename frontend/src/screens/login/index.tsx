@@ -1,12 +1,6 @@
-/** Sign in: placeholder (foundation). The screen builder replaces this file; keep the default export. */
-import { MobileHeader, Screen } from "../../app";
+/** Sign in (/login): the account.js sign-in form beside "Why have an account?"; success returns to ?next=. */
+import { AuthPage } from "./auth";
 
 export default function LoginScreen() {
-  return (
-    <Screen title="Sign in">
-      <MobileHeader back />
-      <h1>Sign in</h1>
-      <p>Sign in to follow places and get alerts.</p>
-    </Screen>
-  );
+  return <AuthPage mode="signin" />;
 }

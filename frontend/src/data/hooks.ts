@@ -18,7 +18,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import type { EstablishmentDetail, EstablishmentSummary, Follow, ResponseOf, User } from "@safeplate/shared";
 import { isApiError, type BodyOf, type ParamsOf, type QueryOf } from "./api";
 import { getApi } from "./client";
@@ -397,14 +397,17 @@ export function useReadAlert() {
 /** "Mark all read": readAlert for every unread alert (there is no bulk route), applied at once, rolled back on error. */
 export function useReadAllAlerts() {
   const qc = useQueryClient();
+  // onMutate runs before mutationFn and marks everything read in the cache, so it hands over the unread ids it saw
+  const unreadIds = useRef<number[]>([]);
   return useMutation({
     mutationFn: async () => {
-      const unread = (qc.getQueryData<AlertsData>(qk.alerts())?.items ?? []).filter((a) => !a.isRead);
-      await Promise.all(unread.map((a) => getApi().readAlert({ id: a.alertId })));
+      const ids = unreadIds.current;
+      await Promise.all(ids.map((id) => getApi().readAlert({ id })));
       return { ok: true as const };
     },
     onMutate: async () => {
       const before = qc.getQueryData<AlertsData>(qk.alerts());
+      unreadIds.current = (before?.items ?? []).filter((a) => !a.isRead).map((a) => a.alertId);
       await qc.cancelQueries({ queryKey: qk.alerts() });
       markRead(qc, null);
       return { prev: before };

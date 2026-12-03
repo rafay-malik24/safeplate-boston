@@ -1,12 +1,6 @@
-/** Create account: placeholder (foundation). The screen builder replaces this file; keep the default export. */
-import { MobileHeader, Screen } from "../../app";
+/** Create account (/register): the account.js create form (shared schema rules shown up front); success returns to ?next=. */
+import { AuthPage } from "../login/auth";
 
 export default function RegisterScreen() {
-  return (
-    <Screen title="Create account">
-      <MobileHeader back />
-      <h1>Create account</h1>
-      <p>Create an account to follow places and get alerts.</p>
-    </Screen>
-  );
+  return <AuthPage mode="create" />;
 }
