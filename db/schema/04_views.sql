@@ -33,7 +33,7 @@ SELECT COALESCE((SELECT d.as_of_date FROM DATA_LOAD d ORDER BY d.load_id DESC LI
 --   R = 12 when there are 2+ failed or closed inspections in the window (repeat failure), else 0
 --   risk = ROUND(100 * (1 - EXP(-(V + F + R) / 40)))      saturating: approaches 100, never exceeds it
 -- K = 40 is calibrated on the real data (Nov 2026 load): the worst ~10% of active places score High (80+) and
--- the median is ~46. (K = 30 put 22% in High: Boston fails about half its inspections, often for minor items.)
+-- the median is ~50. (K = 30 put 22% in High: Boston fails about half its inspections, often for minor items.)
 -- This view is the only place the formula lives. It is set-based (one pass over the window for all places);
 -- a filter on license_no is pushed down into the grouped derived table, so one place is cheap too.
 CREATE OR REPLACE VIEW v_risk_score AS

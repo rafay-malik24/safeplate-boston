@@ -206,7 +206,7 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
     Bulk work (sort/filter by risk, medians, neighborhood averages) joins the view: the risk-filtered search
     went from 5.3 s to 2.5 s.
   - **Calibration.** Risk constant **K = 40** (was 30): the worst ~10% of active places score High (80+) and
-    the median is ~46. With K = 30, 22% were High, because Boston fails about half its inspections.
+    the median is ~50 (re-measured 2026-12-04: 11% High). With K = 30, 22% were High, because Boston fails about half its inspections.
   - **Search** stays ~0.9 s: the latest-result lookup sorts ~28 rows per place. A descending index and
     FORCE INDEX didn't help.
 - 2026-12-03 · **Wiring:**

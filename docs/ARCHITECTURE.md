@@ -5,7 +5,7 @@ records decisions in docs/decisions/architecture/ (ADR-xxx).
 
 Fixed by the course/team: MySQL 8, TypeScript on Node LTS for the API and frontend, React,
 Python + pandas for the ETL only. **Course constraint:** the SQL is graded, so every piece of
-database logic (tables, constraints, indexes, views, procedures, triggers) is handwritten SQL in
+database logic (tables, constraints, indexes, views, procedures, triggers) is plain SQL in
 db/. No ORM, no query builder that hides SQL, no generated schema. TypeScript never recomputes
 what a view or procedure computes.
 
@@ -81,7 +81,7 @@ flowchart LR
 | API framework | Fastify 5 | Fast, first-class TypeScript, plugin encapsulation per area, built-in pino. ADR-001 |
 | Validation | zod 4 + fastify-type-provider-zod | One schema validates the request and types the frontend. ADR-003 |
 | DB driver | mysql2/promise | Pool + real prepared statements (`execute`), MySQL 8 auth, typed rows. |
-| SQL | Handwritten files in db/ + one queries.ts | Graded SQL stays visible and reviewable. ADR-002 |
+| SQL | Plain SQL files in db/ + one queries.ts | Graded SQL stays visible and reviewable. ADR-002 |
 | Passwords | `bcrypt` (cost 12) | Proven adaptive hash; course-recognizable; 72-byte limit handled explicitly. |
 | Sessions | Own USER_SESSION table + @fastify/cookie | Server-side revocation, hashed tokens, SQL we write ourselves. |
 | CSRF | @fastify/csrf-protection + Origin check | Token per session plus Origin allowlist, on top of SameSite=Lax. |

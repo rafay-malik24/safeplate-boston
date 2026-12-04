@@ -149,7 +149,7 @@ flowchart LR
 Arrows show which way the data moves. The ETL loads the City's files into MySQL. The API calls stored procedures as
 a least-privilege MySQL user, and the app gets JSON.
 
-- **Database (`db/`).** Handwritten SQL, no ORM:
+- **Database (`db/`).** Plain SQL files, no ORM:
   - 14 tables in 3NF, following the ER diagram from our proposal;
   - views and a stored function for derived values (latest result, risk score, recovery);
   - stored procedures for every screen;
@@ -232,7 +232,7 @@ dated [decision log](docs/DECISIONS.md).
 
 | Decision | Why |
 |---|---|
-| **All data logic in handwritten MySQL**: tables, views, stored procedures and triggers, with no ORM ([ADR-002](docs/decisions/architecture/ADR-002-handwritten-sql.md)) | The SQL is the graded part of the course, and keeping every computation in one reviewable place means the API never re-implements it. |
+| **All data logic in MySQL itself**, as plain SQL files: tables, views, stored procedures and triggers, with no ORM ([ADR-002](docs/decisions/architecture/ADR-002-handwritten-sql.md)) | The SQL is the graded part of the course, and keeping every computation in one reviewable place means the API never re-implements it. |
 | **Derived values are computed when read, not stored**: latest result, risk score, recovery time | Stored copies go stale. Every time window is measured from the data's "as of" date, so scores don't drift between data loads. |
 | **Alerts come from a database trigger** | Any new failed inspection alerts its followers, whichever path inserted it. The loader turns the trigger off (`@disable_alerts`) so loading 20 years of history doesn't flood anyone's inbox. |
 | **TypeScript + Fastify instead of Flask** ([ADR-001](docs/decisions/architecture/ADR-001-typescript-fastify.md)) | One language across the app, the API and their shared types. Fastify's per-area plugins and schema validation fit the route table. |
@@ -245,7 +245,7 @@ dated [decision log](docs/DECISIONS.md).
 
 ## Database
 
-All database logic is handwritten SQL in `db/schema/`: tables, constraints, indexes, views, stored procedures and
+All database logic is plain SQL in `db/schema/`: tables, constraints, indexes, views, stored procedures and
 triggers. The API never recomputes in TypeScript what a view or procedure computes.
 
 ### Tables and keys

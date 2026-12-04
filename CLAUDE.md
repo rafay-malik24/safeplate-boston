@@ -8,7 +8,7 @@ Establishment Licenses datasets (Analyze Boston). Responsive web app (installabl
 Decisions: docs/DECISIONS.md (log + index of docs/decisions/{design,architecture}/).
 
 ## Stack
-MySQL 8 (all logic in handwritten SQL) · Node 24 LTS + TypeScript · Fastify API (/api/v1) ·
+MySQL 8 (all logic in plain SQL files, no ORM) · Node 24 LTS + TypeScript · Fastify API (/api/v1) ·
 zod schemas in shared/ · React + Vite + React Router + TanStack Query + Tailwind (CSS-variable
 tokens) + GSAP (`@gsap/react` useGSAP: Flip re-rank, preloader, name pop) + Motion (`motion/react`) +
 Leaflet/OSM (own thin wrapper) · Python + pandas + PyMySQL ETL.
@@ -45,7 +45,7 @@ never both on one element (ADR-012).
   docs/images/, which Rafay asked for).
 
 ## Non-negotiables (security, accessibility, licenses)
-- SQL is graded: tables, constraints, indexes, views, procedures, triggers are handwritten in db/.
+- SQL is graded: tables, constraints, indexes, views, procedures, triggers are plain SQL files in db/ (no ORM, query builder or generated schema).
   No ORM/query builder. Don't recompute in TS what a view/procedure computes.
 - Parameterized queries only (`?` + pool.execute; executemany in ETL); identifier whitelists;
   multipleStatements off. API connects only as safeplate_app; never widen its grants.

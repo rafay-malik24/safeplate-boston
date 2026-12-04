@@ -75,8 +75,8 @@ days". If we used today's date instead, every score would slowly change even tho
   - **risk** = `ROUND(100 × (1 − e^(−(V+F+R)/40)))`. This curve rises fast at first, then flattens, so it
     never passes 100.
   - **No inspections** in 24 months → NULL ("not enough recent data").
-- **Calibration:** K = 40 was chosen on the real data. The worst ~10% of active places score "High"
-  (80+) and the median is about 46. With K = 30, 22% of places were "High", because Boston fails about
+- **Calibration:** K = 40 was chosen on the real data. About the worst 11% of active places score "High"
+  (80+) and the median is about 50. With K = 30, 22% of places were "High", because Boston fails about
   half its inspections, often for minor things.
 - **Worked example:** one failed inspection 6 months ago with 2 minor + 1 critical violation.
   - r = 1 − 6/24 = 0.75
