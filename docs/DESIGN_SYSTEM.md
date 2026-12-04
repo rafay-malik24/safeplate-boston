@@ -173,6 +173,6 @@ announcement; push + Back keeps the page and returns focus; rail collapse rememb
 motion instant. `APP_ROUTES="/,/search"` filters. The fx lab (`fx.spec.ts`) and the contrast gate are unchanged.
 
 ## Known gaps
-- The lab's phone edge-swipe Back is not ported (iOS Safari has its own; the Back button and browser Back work).
+- Phone edge-swipe Back is ported from the lab (pushed screens only); every pushed screen also has a visible Back button.
 - Unread badge is a slot (0 until wired); the location chip's list is static (Fenway first, as the lab) while the data
   layer's demo origin is Copley Square: reconcile when Home / Nearby are built.

@@ -4,7 +4,9 @@ Read this first in every session. Each phase ends with a ≤10-line summary, upd
 its decision records (docs/decisions/), and a git commit. Rafay runs /clear between phases.
 
 ## Resume notes (update as you go)
-- Current phase: **2 + 5a (app frontend on mock data)**; brief docs/APP_BUILD_BRIEF.md. 1D (design-lab/app-ui.html) done; brief docs/APP_UI_BRIEF.md. The effects
+- Current phase: **6 (polish)**. Phases 3, 4, 5 done 2026-12-03: MySQL loaded (11,325 places, 220,100 inspections,
+  834,474 violations), API on the real DB, app wired (`npm run dev`). Query guide: docs/QUERIES.md. Landing page later (Rafay).
+- Previous: 2 + 5a (app frontend on mock data); brief docs/APP_BUILD_BRIEF.md. 1D (design-lab/app-ui.html) done; brief docs/APP_UI_BRIEF.md. The effects
   lab (1C, docs/LAB_BRIEF.md) is done apart from noted follow-ups. Landing page comes later.
 - FX lab: `npm run dev` then http://localhost:5173/fx (library) and http://localhost:5173/fx/composer.
   Tests: `npm run test:a11y` (axe + reduced motion + overflow per component; `FX_IDS=H01` filters),
@@ -126,9 +128,10 @@ Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default,
 - [x] Screens 1: Home (A + D slots), Nearby (F1a), Re-rank finder (/choose)
 - [x] Screens 2: Restaurant (A + D timeline), Chain comparison, Search
 - [x] Screens 3: Following + Alerts, Insights, Account / Login / Register, Privacy / About / Terms, Admin demo, 404
-- [ ] QA (1440 + 390: axe, overflow, motion, reduced motion) + critique (research/app-build/critique-1.md) + fix pass
+- [x] QA (1440 + 390: axe, overflow, motion, reduced motion) + critique (research/app-build/critique-1.md) + fix pass
+- [x] Proposal features restored: reviews on Restaurant, violation-type filter (cited / not cited), Insights recovery card
 - Later (needs Phase 4): settings API for email-alert preference (in memory now), forgot/change password, download my data
-- [ ] docs/DESIGN_SYSTEM.md; typecheck, build, tests; commit + push
+- [x] docs/DESIGN_SYSTEM.md; typecheck, build, tests; commit + push
 
 ## Phase 2: apply picks
 - [ ] Record the build line in DECISIONS.md; DDR-006..012 → Accepted (reasons, tweaks)
@@ -140,28 +143,31 @@ Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default,
 
 ## Phase 3: database + ETL (prereqs: MySQL running, 00_users.sql applied by Rafay, .env filled, CSVs in data/raw/)
 - [ ] Check the license line on both Analyze Boston dataset pages once; log in DECISIONS.md (proposal says PDDL)
-- [ ] db/setup/00_users.sql (safeplate_app, safeplate_migrator; Rafay runs as root)
-- [ ] Profile CSVs via Sonnet subagent (usage rules): columns, severity format, city vs ZIP, missing lat/lng, result codes
-- [ ] Reconcile field names with the ER PDF
-- [ ] db/schema 01_tables, 02_lookups, 03_indexes, 04_views, 05_procedures, 06_triggers
-- [ ] scripts/db-reset (option file from .env, gitignored)
-- [ ] etl/ (venv, pinned requirements, chunked executemany, idempotent, @disable_alerts, chain_overrides.csv, load summary)
-- [ ] db/queries/ showcase queries
-- [ ] ADR-005..008; pip-audit clean; commit
+- [x] db/setup/00_users.sql + `npm run setup:env` (random secrets) + `npm run db:users` (gitignored .local.sql) · [x] Rafay ran it as root (2026-12-03)
+- [x] Profile CSVs (pandas summaries): 907,582 rows, 20 result codes, city field = mailing city (ZIP-first neighborhoods)
+- [x] Reconcile field names with the ER PDF (DECISIONS 2026-12-03)
+- [x] db/schema 01_tables, 02_lookups, 03_indexes, 04_views, 05_procedures, 06_triggers · [x] applied + every procedure smoke-tested and timed
+- [x] scripts/db-reset.mjs (`db:reset`, `db:code`, `db:reset:test`; option file from .env, deleted after)
+- [x] etl/load.py (venv, pinned requirements, PyMySQL executemany, idempotent, @disable_alerts, mapping CSVs, summary; dry run OK) · [x] real load (77 s) · [x] re-run is idempotent
+- [x] db/queries/ 13 showcase queries · [x] docs/QUERIES.md (plain-English guide) · [x] all 13 run against the loaded DB
+- [x] Risk-score constant calibrated (K = 40); recovery + risk queries tuned with EXPLAIN ANALYZE; pip-audit clean; commit
 
-## Phase 4: API + security
-- [ ] backend/src/db (pool, helpers, queries.ts, error mapping), env.ts (zod)
-- [ ] Fastify plugins: establishments, chains, insights, auth, me, admin; health
-- [ ] Security controls in docs/SECURITY.md (sessions, CSRF, rate limits, helmet/CSP, redaction)
-- [ ] Vitest + inject tests incl. all security tests; separate test DB
-- [ ] scripts/seed-admin; ADR-009, ADR-010; npm audit clean; commit
+## Phase 4: API + security (done 2026-12-03)
+- [x] backend/src/db (pool, helpers, queries.ts, error mapping), env.ts (zod)
+- [x] Fastify plugins: establishments, chains, insights, auth, me, admin; health (+ GET /violation-types)
+- [x] Security controls in docs/SECURITY.md (sessions, CSRF, rate limits, helmet/CSP, redaction)
+- [x] Vitest + inject tests incl. all security tests; separate test DB (100 pass)
+- [x] seed-admin; decisions logged in DECISIONS.md (no separate ADR files); npm audit clean; commit
 
 ## Phase 5: frontend screens wired to the API
-- [ ] Home, Nearby, Search & filters, Restaurant detail, Chain comparison, Insights, Following & Alerts, Login/Register, Privacy, About/Terms, Admin demo
-- [ ] TanStack Query hooks on shared/ types; skeleton/empty/error states; route titles + focus
-- [ ] dev:https for LAN geolocation testing; ADR-011; axe; commit
+- [x] Home, Nearby, Search & filters, Restaurant detail, Chain comparison, Insights, Following & Alerts, Login/Register, Privacy, About/Terms, Admin demo
+- [x] TanStack Query hooks on shared/ types; skeleton/empty/error states; route titles + focus; production build defaults to the real API
+- [x] axe on every route against the real data (`npm run test:e2e`), prod build + CSP checked; commit
+- [ ] dev:https for LAN geolocation testing on a phone
 
 ## Phase 6: polish
 - [ ] PWA (vite-plugin-pwa, no API/tile caching), Lighthouse mobile ≥ 80 perf / 100 a11y (ADR-012)
-- [ ] Admin demo of the alert trigger; README setup pass for Yaser
+- [x] Admin demo of the alert trigger · [x] README for first-time readers (2026-12-03)
+- [ ] Later: settings API for the email-alert preference, forgot/change password, download my data
+- [ ] Landing page (E01 preloader, E14 wheel, F1b) when Rafay says
 - [ ] Final pass vs docs/SECURITY.md, docs/ACCESSIBILITY.md, and 4.10 licenses/legal; commit

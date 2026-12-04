@@ -17,8 +17,8 @@ never both on one element (ADR-012).
 
 ## Folder map
 - shared/ zod schemas + types for every API request/response (used by backend and frontend)
-- frontend/ React app (FX lab at /fx + /fx/composer now, real app later; contract in src/fx/README.md); mocks in src/mocks/
-- backend/ Fastify API (Phase 4) · etl/ Python loader (Phase 3)
+- frontend/ React app (screens in src/screens, UI kit in src/ui, API client + sample data in src/data); FX lab at /fx (dev tooling)
+- backend/ Fastify API · etl/ Python loader (PyMySQL) + mapping CSVs
 - db/setup (00_users.sql, run as root by Rafay) · db/schema (01–06) · db/queries (showcase)
 - research/ design-research scripts incl. the motion tracer (TRACE.md); raw output gitignored
 - docs/ ARCHITECTURE, SECURITY, ACCESSIBILITY, THIRD_PARTY_LICENSES, DESIGN_RESEARCH, PLAN
@@ -69,8 +69,10 @@ never both on one element (ADR-012).
 - Never use dangerouslySetInnerHTML; CSV and user data render as plain text.
 
 ## Commands
-`npm install` · `npm run dev` (http://localhost:5173/fx) · `npm run typecheck` ·
-`npm run build` · `npm run test:a11y` · `npm run licenses`
+`npm install` · `npm run dev` (API :3000 + app http://localhost:5173 on the real DB) · `npm run dev:mock` (app on sample
+data) · `npm run db:reset` / `db:code` · `etl/.venv/Scripts/python -I etl/load.py` · `npm run seed:admin` ·
+`npm run typecheck` · `npm run build` · `npm run test:api` · `npm run test:a11y` · `npm run test:e2e` (real stack) ·
+`npm run licenses`. Query guide: docs/QUERIES.md.
 
 ## Compact instructions
 When compacting, keep: the current phase, open TODOs from docs/PLAN.md, decisions made (and

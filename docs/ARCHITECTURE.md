@@ -1,6 +1,6 @@
 # SafePlate Boston: Architecture
 
-Status: Phase 1B (only frontend/ and shared/ are built). Each later phase fills in its part and
+Status: database, ETL, API and app built and wired (2026-12-03); PWA/Lighthouse polish next. Each phase fills in its part and
 records decisions in docs/decisions/architecture/ (ADR-xxx).
 
 Fixed by the course/team: MySQL 8, TypeScript on Node LTS for the API and frontend, React,
@@ -112,7 +112,7 @@ Indexes (each justified by a SQL comment in 03_indexes.sql):
   V = Σ violations  w(severity) × r      w(1)=1, w(2)=3, w(3)=5
   F = Σ failed inspections  8 × r
   R = 12 if ≥ 2 failed inspections in the window (repeat failure), else 0
-  risk = ROUND(100 × (1 − EXP(−(V + F + R) / K)))     K = 30 (saturating, never > 100)
+  risk = ROUND(100 × (1 − EXP(−(V + F + R) / K)))     K = 40 (saturating, never > 100; calibrated Phase 3)
   ```
   NULL when there are no inspections in the window ("not enough recent data"). Constants are
   calibrated against the real distribution in Phase 3 (ADR-006); the same formula is copied into

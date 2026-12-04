@@ -146,3 +146,78 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   has its own field in the page heading (the top-bar search is shared chrome). Email-alert preference lives in memory
   until a settings API exists (Phase 4); forgot/change password and data download wait for the API. Home caps lists at
   50 (API page size).
+- 2026-12-03 · **Phase 3 data calls** (main session; Rafay asked to build the backend, both CSVs supplied):
+  - **Schema.** Field names follow the proposal's ER (ER wins over ARCHITECTURE: `inspected_at`, RESULT_TYPE
+    `description` + `is_failure`, ESTABLISHMENT `legal_owner`, `property_id`, `issued_at`, `expires_at`,
+    `category_description`). Additions:
+    - RESULT_TYPE.category, with `is_failure` as a STORED generated column from it;
+    - VIOLATION_CATEGORY lookup + VIOLATION_TYPE.category/plain_description;
+    - ESTABLISHMENT.cuisine/cuisine_group (name keywords; the City has no cuisine);
+    - infrastructure tables USER_SESSION and DATA_LOAD.
+  - **Owners.** `legal_owner` keeps business entities only (LLC/Inc./…); personal names are never loaded
+    (namelast/namefirst are never read).
+  - **Result codes.** The City's 20 codes map to pass/fail/closed/other (02_lookups.sql). There is no
+    conditional pass in Boston's data: HE_FailExt ("more time given") and HE_Hearing count as fail;
+    HE_TSOP/HE_VolClos/HE_Closure count as closed. "Latest result" = latest pass/fail/closed; "other" visits
+    (HE_Filed, HE_NotReq, HE_OutBus) show in the timeline only.
+  - **Cited violations.** Only violations with status Fail/NULL count. Re-inspections re-list earlier
+    violations marked Pass (fixed).
+  - **Time windows.** Every window is anchored to the data's as-of date (DATA_LOAD), not the clock.
+  - **Neighborhoods.** ZIP first (etl/zip_neighborhoods.csv): the City's city field is a mailing city (most
+    South End places say "Roxbury"). The city field wins only for a neighborhood that ZIP touches. That gives
+    22 neighborhoods.
+  - **Licenses join.** On property_id + normalized name, falling back to name + address + ZIP. 3,034 of 3,360
+    rows match. A match marks the license Active.
+  - **Chains.** 3+ active locations with the same normalized name; merges and venue-stand exclusions in
+    etl/chain_overrides.csv.
+  - **ETL driver.** PyMySQL (MIT) instead of mysql-connector-python (GPL-2.0 with the FOSS exception), to stay
+    inside the license policy. The proposal said "SQLAlchemy or mysql-connector".
+  - **Timestamps.** App timestamps are UTC (session time_zone +00:00); inspection times are Boston local and
+    shown as dates only.
+  - **Root setup.** 00_users.sql runs `SET PERSIST log_bin_trust_function_creators = 1` (local dev server),
+    because MySQL 8 with binary logging won't let a non-SUPER user create triggers/functions otherwise.
+    Passwords never sit in the committed file: `npm run db:users` generates a gitignored .local.sql from
+    .env, which `npm run setup:env` fills with random secrets.
+- 2026-12-03 · Proposal features restored in the app (Rafay: "build the frontend and the backend"):
+  - Reviews on the Restaurant page (rating as "4 out of 5" text, no star glyphs);
+  - the violation-type filter (include/exclude a category, last 12 months);
+  - Insights recovery tracking (median days to pass again, places that failed again).
+  The landing page stays deferred (Rafay).
+- 2026-12-03 · **Phase 4 API** (backend agent; main session reviewed):
+  - **Stack:** Fastify 5 routes registered straight from shared/api.ts, with our own zod hookup.
+    fastify-type-provider-zod would have pulled in swagger/openapi-types.
+  - **Passwords:** native bcrypt 6 (it builds on Node 24).
+  - **Sessions:** server-side, SHA-256 of the token stored; 7-day idle / 30-day absolute expiry.
+  - **CSRF:** @fastify/csrf-protection, with the token tied to the session (or "anon" before sign-in), plus an
+    Origin/Referer check against APP_ORIGIN.
+  - **Rate limits:** 5/min/IP on login + register, a 15-minute account pause after 10 failed logins, and a
+    global 600/min/IP (dev traffic all arrives through the Vite proxy).
+  - **Logs:** the nearby/search URL is logged as `?[redacted]`.
+  - **Caching:** public data-wide responses are cached for about 10 minutes and cleared when the admin route
+    adds an inspection.
+  - **Errors:** the app account's MySQL error 1216 (ER_NO_REFERENCED_ROW) is mapped like 1452.
+  - **Tests:** 100 Vitest tests against safeplate_test (fixture in backend/test/fixture.sql).
+- 2026-12-03 · **Query tuning on the real data** (EXPLAIN ANALYZE):
+  - **Recovery view.** v_recovery used LEAD + MIN() OVER (ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING), which
+    MySQL ran as a multi-pass window over all 220,100 inspections (~20 s). It's now two LATERAL top-1 lookups on
+    (license_no, inspected_at) (~1 s); showcase query 03 keeps LEAD on a 15-month window.
+  - **Risk score.** The formula moved from a per-row function into one set-based view (v_risk_score, ~1 s for
+    every place). fn_risk_score(license) now reads one place from it via derived-condition pushdown (~1 ms).
+    Bulk work (sort/filter by risk, medians, neighborhood averages) joins the view: the risk-filtered search
+    went from 5.3 s to 2.5 s.
+  - **Calibration.** Risk constant **K = 40** (was 30): the worst ~10% of active places score High (80+) and
+    the median is ~46. With K = 30, 22% were High, because Boston fails about half its inspections.
+  - **Search** stays ~0.9 s: the latest-result lookup sorts ~28 rows per place. A descending index and
+    FORCE INDEX didn't help.
+- 2026-12-03 · **Wiring:**
+  - **Data source.** Production builds default to the real API; the dev server defaults to the mock
+    (`VITE_API=http|mock` overrides). `npm run dev` = API + app on the real DB; `npm run dev:mock` = app on
+    sample data.
+  - **Tests.** The Playwright app tests run on their own mock server (port 5199, `--bypass-lock`), so they
+    don't collide with `npm run dev`. `npm run test:e2e` checks every route on the real data (axe, console,
+    overflow) plus the sign-up → follow → review → delete-account flow, and cleans up after itself; it never
+    records an inspection on a real restaurant.
+  - **Admin picker.** New GET /violation-types (view v_violation_type_usage: the 40 most-cited types in 12
+    months) replaces the mock list.
+  - **Card names.** The link is a 24 px block, so the visible link box meets WCAG 2.5.8 even next to the
+    Follow button.
