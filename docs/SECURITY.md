@@ -56,7 +56,7 @@ addresses, where it lives, and how it is verified. Status: **P** = planned (phas
 ## Headers and transport
 | # | Control | Protects against | Status |
 |---|---|---|---|
-| H1 | @fastify/helmet CSP: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; media-src 'self'; style-src 'self' https://api.fontshare.com; font-src 'self' https://cdn.fontshare.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'. Fontshare hosts only appear because ITF FFL fonts can't be self-hosted from the repo (ADR-013); dropping type pairing 4 removes both. Each Fontshare request discloses the visitor's IP to Fontshare (noted in the privacy page in Phase 5). | XSS, clickjacking, data exfiltration | ✓ P4 |
+| H1 | @fastify/helmet CSP: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; media-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'. (The Fontshare hosts from ADR-013 were dropped with the lab's type pairings; the app self-hosts Geologica and SUSE Mono.) | XSS, clickjacking, data exfiltration | ✓ P4 |
 | H2 | HSTS (prod), X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin (keeps a Referer for OSM) | Downgrade, MIME sniffing, referrer leaks | ✓ P4 |
 | H3 | CORS off (same-origin); if ever needed: strict allowlist, never `*` with credentials | Cross-origin data theft | ✓ design |
 | H4 | HTTPS in production | Eavesdropping | P6 |

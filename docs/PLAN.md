@@ -4,6 +4,9 @@ Read this first in every session. Each phase ends with a ≤10-line summary, upd
 its decision records (docs/decisions/), and a git commit. Rafay runs /clear between phases.
 
 ## Resume notes (update as you go)
+- 2026-12-04: main carries only the app. The effects lab, design research, research tooling and phase briefs
+  are archived on branch `archive/effects-lab`; the Lottie trial was declined (branch `lottie-trial` kept, unmerged).
+  Notes below that mention design-lab/, research/ or /fx refer to that archive.
 - Current phase: **6 (polish)**. Phases 3, 4, 5 done 2026-12-03: MySQL loaded (11,325 places, 220,100 inspections,
   834,474 violations), API on the real DB, app wired (`npm run dev`). Query guide: docs/QUERIES.md. Landing page later (Rafay).
 - Previous: 2 + 5a (app frontend on mock data); brief docs/APP_BUILD_BRIEF.md. 1D (design-lab/app-ui.html) done; brief docs/APP_UI_BRIEF.md. The effects

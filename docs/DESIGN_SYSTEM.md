@@ -1,7 +1,7 @@
 # SafePlate Boston: design system (app foundation, Phase 2)
 
-The React port of the approved lab design: `design-lab/app-ui.{html,js,css}` (shell + motion) and
-`design-lab/ui/kit.{js,css}` (components + `--ui-*` tokens). Picks (docs/APP_BUILD_BRIEF.md): palette **A1 Stainless**
+The React port of the approved lab design (the lab, `design-lab/app-ui.*` and `design-lab/ui/kit.*`, and the build
+brief are archived on branch `archive/effects-lab`). Picks: palette **A1 Stainless**
 (light default, dark as a setting), type **T5 Open Gauge**, icons **I2 Tabler**. Live gallery: **`/dev/ui`** (dev builds
 only) shows every component in its states, light and dark.
 

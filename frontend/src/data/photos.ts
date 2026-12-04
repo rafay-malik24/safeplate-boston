@@ -10,7 +10,7 @@
  * - the designed tile (initials) only if a picture fails to load. If the API ever sends a photoUrl, it wins.
  */
 import type { EstablishmentSummary, ResultCategory } from "@safeplate/shared";
-import { mediaById, type MediaId } from "../fx/media/manifest";
+import { mediaById, type MediaId } from "../media/manifest";
 
 /** cuisine group → its illustrative dish (the same picture as the Cuisine filter's tile) */
 export const CUISINE_MEDIA: Readonly<Record<string, MediaId>> = {

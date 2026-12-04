@@ -5,7 +5,7 @@
 import { useId, useState } from "react";
 import { MobileHeader, Screen } from "../../app";
 import { useMeta } from "../../data";
-import { MEDIA } from "../../fx/media/manifest";
+import { MEDIA } from "../../media/manifest";
 import { Icon, formatDate } from "../../ui";
 import { DocHead, DocLinks, DocList, DocSection } from "./doc";
 

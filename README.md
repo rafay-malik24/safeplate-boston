@@ -1,38 +1,140 @@
-# SafePlate Boston
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/safeplate-logo-dark.png">
+    <img src="docs/images/safeplate-logo.png" alt="SafePlate" width="314">
+  </picture>
+</p>
 
-**Is this restaurant safe to eat at? Check in one tap.**
+<p align="center">Check a Boston restaurant's City inspection record before you eat there.</p>
 
-The City of Boston inspects every restaurant, café, food truck and market, and publishes the results,
-but almost nobody looks them up before grabbing lunch. SafePlate turns those public records into an app
-where you can:
-- see what's safe near you on a map;
-- read any place's full inspection history in plain English;
-- follow your regular spots and get an alert the day one fails.
-
-CS 3200 Database Design project, Northeastern University. Team: Rafay Malik, Yaser Yusuf.
-
-> Student project. Not affiliated with or endorsed by the City of Boston. Inspection data: City of Boston,
+> Student project, not affiliated with or endorsed by the City of Boston. Inspection data: City of Boston,
 > [Analyze Boston](https://data.boston.gov/). The risk score is SafePlate's own estimate, not a City rating.
+
+CS 3200 Database Design, Northeastern University. Team: Rafay Malik, Yaser Yusuf.
+
+The City of Boston inspects every restaurant, café, food truck and market, and publishes the results, but almost
+nobody looks them up before grabbing lunch. SafePlate turns those public records into an app where you can see
+what's near you on a map, read any place's inspection history in plain English, and follow your regular spots to
+get an alert when one fails.
+
+[Features](#features) · [How it works](#how-it-works) · [Database](#database) · [Run it locally](#run-it-locally) ·
+[Project map](#project-map) · [Security and privacy](#security-and-privacy) · [Data and credits](#data-and-credits)
 
 ---
 
-## What you can do
+## Features
 
-| Feature | Where in the app | What powers it |
-|---|---|---|
-| **Check where I am:** places near you on a map + photo list, nearest first | Nearby | `sp_nearby`: spatial distance + bounding box |
-| **Risk score:** 0–100 estimate from violation severity, recency and repeat failures | every card, Restaurant page | `fn_risk_score` |
-| **Follow + automatic alerts** when a place you follow fails or is closed | Following, bell badge | trigger `trg_inspection_after_insert` |
-| **Violation-type filter:** find or exclude places cited for, say, pests in the last year | Search → Violations | `sp_search` (EXISTS / NOT EXISTS) |
-| **Recovery tracking:** how long places take to pass again, who fails again | Insights, Restaurant timeline | `v_recovery`, `sp_recovery` |
-| **Chain comparison:** every branch of a chain side by side | Restaurant → "Compare locations" | `sp_chain_comparison` |
-| **Reviews vs inspections:** do well-reviewed places also pass? | Restaurant → Reviews, Insights | `sp_reviews_vs_inspections` |
-| **Restaurant history:** search by name/street/neighborhood, full timeline | Search, Restaurant | `sp_search`, `sp_establishment_history` |
-| **Help me choose:** answer two questions, watch the list re-rank | Home → Help me choose | client-side ranking over API results |
-| **Admin demo:** record an inspection and watch the alert trigger fire | Admin (admin account) | `sp_admin_add_inspection` |
+The screenshots come from the app running on the real City data, with results as of Nov 2, 2026.
 
-Plain-English explanations of every query, view, procedure and trigger are in
-**[docs/QUERIES.md](docs/QUERIES.md)**.
+### Home
+
+Home starts from the area you picked (Fenway, near Northeastern, by default). It has cuisine shortcuts, the newest
+City results nearby, and Help me choose: four quick questions that re-rank the kitchens near you as you answer.
+
+![Home screen: cuisine shortcuts, filter chips, the Help me choose banner and recently inspected places near Fenway](docs/images/screens/home.webp)
+
+### Nearby
+
+Places within ¼, ½ or 1 mile on an OpenStreetMap map, with a list beside it that gives the same information in
+words, nearest first. You can filter by the latest result: Pass, Fail or Closed. The distances are measured in MySQL.
+
+![Nearby screen: a list of places within half a mile on the left, a map with pass and fail pins on the right](docs/images/screens/nearby.webp)
+
+### Search
+
+Search by name, street, neighborhood or cuisine, then narrow the results by latest result, risk, neighborhood,
+cuisine, inspection date or violation type (for example, places cited for pests). Suggestions appear while you type,
+and a typo still finds the place.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screens/search-pizza.webp" alt="Search results for pizza: 161 kitchens with their latest result and risk"></td>
+    <td width="50%"><img src="docs/images/screens/search-suggest.webp" alt="Suggestions while typing burg: matching places with their latest result, and the Burgers cuisine"></td>
+  </tr>
+  <tr>
+    <td>Results for "pizza"</td>
+    <td>Suggestions while typing "burg"</td>
+  </tr>
+</table>
+
+### Restaurant page
+
+Each place shows its latest City result, SafePlate's risk estimate (0 to 100, lower is better) and every inspection on
+a timeline, with each violation in plain English. The page also compares the place with its neighborhood and with
+Boston, lists kitchens nearby, and has reviews.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screens/restaurant.webp" alt="Restaurant page: name, address, latest City result and a risk estimate of 27 out of 100, Low"></td>
+    <td width="50%"><img src="docs/images/screens/restaurant-inspections.webp" alt="The Inspections section: a timeline of visits by date with the selected visit's result and violations"></td>
+  </tr>
+  <tr>
+    <td>Latest result and risk estimate</td>
+    <td>The inspection timeline</td>
+  </tr>
+</table>
+
+### Chain comparison
+
+On a chain location, every branch of the chain is listed side by side, lowest risk estimate first, so you can see
+how one Starbucks compares with the other 31 in Boston.
+
+![Compare with other Starbucks locations: branches ranked by risk estimate, with this location marked](docs/images/screens/chain-compare.webp)
+
+### Choose an area
+
+Pick any Boston neighborhood, or Your location, and distances and walk times are measured from there. Your location
+is asked for once and never stored.
+
+![Choose an area: Your location and every Boston neighborhood in large type](docs/images/screens/area.webp)
+
+### Insights
+
+Numbers for all of Boston or one neighborhood over the last 12 months: how many inspections passed, results month by
+month, the most common violations, neighborhoods side by side, how long places take to pass again after a fail, and
+whether well-reviewed places also pass.
+
+![Boston-wide insights: 12,393 inspections, 52% passed, a monthly chart and how inspections ended](docs/images/screens/insights.webp)
+
+### Following and alerts
+
+Follow the places you go to. When the City posts a Fail or Closed result for one of them, a database trigger creates
+an alert, which shows up in Following and on the bell. The screenshot is from a new test account, so it has no
+alerts yet.
+
+![Following screen: an empty alerts list and two followed places with their latest result and risk](docs/images/screens/following.webp)
+
+### Accounts
+
+Searching, the map and every result are open to everyone. An account (email and password) lets you follow places and
+write reviews. Deleting the account removes your follows, alerts and reviews.
+
+![Sign in screen with email and password fields, next to a short list of what an account is for](docs/images/screens/sign-in.webp)
+
+### Admin demo
+
+An admin account can record an inspection for a place and see how many alerts the trigger created. This writes a
+real row to your local database; [Run it locally](#run-it-locally) says how to reset it.
+
+### On a phone
+
+Every screen is laid out for phones as well: a bottom tab bar, and on Nearby the map with the list in a sheet below it.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/screens/phone-home.webp" alt="Home on a phone"></td>
+    <td width="33%"><img src="docs/images/screens/phone-nearby.webp" alt="Nearby on a phone: the map above a sheet with the list"></td>
+    <td width="33%"><img src="docs/images/screens/phone-restaurant.webp" alt="A restaurant page on a phone: latest result, risk and the Follow button"></td>
+  </tr>
+  <tr>
+    <td>Home</td>
+    <td>Nearby</td>
+    <td>Restaurant page</td>
+  </tr>
+</table>
+
+The app works with a keyboard and a screen reader (WCAG 2.2 AA, checked with axe in the browser tests), and has light
+and dark themes.
 
 ## How it works
 
@@ -53,8 +155,65 @@ React app (Vite) ◄── /api/v1 JSON ◄── Fastify API (Node + TypeScript
   it is safe.
 - **API (`backend/`).** Fastify routes that call the procedures. Request and response shapes are zod
   schemas shared with the frontend (`shared/`).
-- **App (`frontend/`).** React 19 + Vite. Responsive for phone and desktop, keyboard and screen-reader
-  accessible (WCAG 2.2 AA), light and dark themes.
+- **App (`frontend/`).** React 19 + Vite. Responsive for phone and desktop.
+
+The diagrams below follow the [C4 model](https://c4model.com/): the system in its surroundings, then its containers,
+then the parts of the API.
+
+### System context
+
+Diners look places up and follow them. An admin records a demo inspection. SafePlate loads the City's two CSV files
+with its ETL, the browser loads map tiles from OpenStreetMap, and the browser's geolocation is used only when someone
+picks Your location.
+
+![C4 system context: Diner and Admin use SafePlate Boston, which reads City of Boston open data and uses OpenStreetMap tiles and browser geolocation](docs/images/c1-context.png)
+
+### Containers
+
+The web app talks only to the API, as JSON over `/api/v1` with a session cookie and a CSRF token. The API talks only
+to MySQL, as the `safeplate_app` user, which can read and write rows and call procedures but can't change the schema.
+The ETL is the one writer of City data and uses a separate `safeplate_migrator` user. Both sides of the API share one
+contract: the zod schemas and route table in `shared/`.
+
+![C4 containers: Web App, API, Database, ETL and Shared contract inside SafePlate Boston, with OpenStreetMap, Browser Geolocation and Analyze Boston outside](docs/images/c2-containers.png)
+
+### API components
+
+Every request goes through the same pipeline: Helmet headers and CSP, rate limits, the session lookup, and a CSRF
+token plus Origin check on anything that changes data. `route.ts` registers each route from the shared route table
+with its zod schemas, so a request or response that doesn't match the contract is rejected. The plugins call stored
+procedures through `db/pool.ts`, by name from the whitelist in `db/queries.ts`, and `db/map.ts` turns the rows into
+the shared types. Public, data-wide answers are cached in memory for 10 minutes. Logs never contain passwords,
+cookies, tokens or locations.
+
+![C4 components of the API: HTTP pipeline, route registration, seven plugins, logging, cache, row mapping, the mysql2 pool and the SQL text, connected to the MySQL database](docs/images/c3-api-components.png)
+
+The diagram sources are HTML files in `docs/images/src/`; `node scripts/docs-images/render-diagrams.mjs` renders them.
+
+## Database
+
+All database logic is handwritten SQL in `db/schema/`: tables, constraints, indexes, views, stored procedures and
+triggers. The API never recomputes in TypeScript what a view or procedure computes.
+
+![C4 components of the database: City data, App data and Infrastructure tables with their foreign keys, plus views, stored procedures, indexes and triggers](docs/images/c3-database.png)
+
+| Feature | Where in the app | What powers it |
+|---|---|---|
+| Places near you, nearest first | Nearby, Home | `sp_nearby`: bounding box on the lat/lng index, then `ST_Distance_Sphere` |
+| Risk estimate, 0–100, from violation severity, recency and repeat failures | every card, Restaurant page | `v_risk_score`, `fn_risk_score` |
+| Search with filters and facet counts; suggestions while typing | Search, the search box | `sp_search` (EXISTS / NOT EXISTS for violation types), `sp_suggest` |
+| Restaurant history: every inspection and violation | Restaurant page | `sp_establishment_detail`, `sp_establishment_history` |
+| How a place compares with its neighborhood and Boston | Restaurant → Compare | `sp_risk_distribution` (medians with window functions) |
+| Chain comparison: every branch side by side | Restaurant → Compare, chain page | `sp_chain_comparison` |
+| Recovery: how long places take to pass again, who fails again | Insights | `v_recovery`, `sp_recovery` |
+| Boston and neighborhood numbers | Insights | `sp_city_insights`, `sp_neighborhood_insights` |
+| Reviews vs inspections: do well-reviewed places also pass? | Insights | `sp_reviews_vs_inspections` |
+| Follow + automatic alerts when a followed place fails or is closed | Following, the bell | `sp_follows`, `sp_alerts`, trigger `trg_inspection_after_insert` |
+| Admin demo: record an inspection and watch the alert trigger fire | Admin (admin account) | `sp_admin_add_inspection` |
+| Help me choose: answer four questions, watch the list re-rank | Home → Help me choose | client-side ranking over API results |
+
+Plain-English explanations of every table, view, procedure and trigger, with the SQL features each one shows, are in
+**[docs/QUERIES.md](docs/QUERIES.md)**. The 13 standalone showcase queries in `db/queries/` run in MySQL Workbench.
 
 ## Run it locally
 
@@ -106,6 +265,7 @@ You need **Node.js 24+**, **MySQL 8.0+** (8.4 LTS recommended), **Python 3.12+**
 To try the interface without a database, run `npm run dev:mock`. It uses built-in sample data.
 
 ### Useful commands
+
 | Command | What it does |
 |---|---|
 | `npm run dev` / `npm run dev:mock` | App + API / app only on sample data |
@@ -117,8 +277,11 @@ To try the interface without a database, run `npm run dev:mock`. It uses built-i
 | `npm run test:a11y` | Browser tests with axe accessibility checks, desktop + phone (sample data) |
 | `npm run test:e2e` | With `npm run dev` running: every screen on the real data + sign up, follow, review, delete account |
 | `npm run licenses` | Regenerate the third-party license list |
+| `node scripts/docs-images/render-logo.mjs` · `render-diagrams.mjs` | Re-render the README logo · the C4 diagrams |
+| `node scripts/docs-images/screenshots.mjs [name …]` | With `npm run dev` running: retake the README screenshots |
 
 ## Project map
+
 | Path | What's there |
 |---|---|
 | `db/setup/` | `00_users.sql`: databases + least-privilege MySQL users (run once as root) |
@@ -128,24 +291,31 @@ To try the interface without a database, run `npm run dev:mock`. It uses built-i
 | `backend/` | Fastify API: routes, sessions, CSRF, rate limits, tests |
 | `shared/` | zod schemas + types for every API request and response |
 | `frontend/` | React app: `src/screens/` (one folder per screen), `src/ui/` (components), `src/data/` (API client + sample data) |
+| `scripts/` | Setup helpers (`.env`, MySQL users, schema reset, dev servers, licenses); `docs-images/` renders the README images |
 | `docs/` | [QUERIES](docs/QUERIES.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [SECURITY](docs/SECURITY.md) · [ACCESSIBILITY](docs/ACCESSIBILITY.md) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [DECISIONS](docs/DECISIONS.md) · [PLAN](docs/PLAN.md) |
-| `design-lab/` | Design explorations used to pick the look (not part of the app) |
+| `docs/images/` | Logo, C4 diagrams (sources in `src/`) and screenshots used in this README |
 
-## Security and privacy, briefly
+The effects lab and the design research are archived on the `archive/effects-lab` branch.
+
+## Security and privacy
+
 - **Passwords:** bcrypt (cost 12), 12–72 bytes; login errors never say which part was wrong.
 - **Sessions:** server-side, and the database stores only a hash of the cookie token. HttpOnly +
   SameSite cookies, a CSRF token on every change, and rate limits on sign-in.
 - **SQL:** parameterized only. The API's MySQL user can't change the schema.
+- **Headers:** Helmet with a strict Content Security Policy.
 - **Location:** your location is used for one request and never stored or logged.
 - **Your data:** deleting your account removes your follows, alerts and reviews.
 
 Details: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Data and credits
+
 - **Inspections and licenses:** City of Boston, Analyze Boston, released under the Open Data Commons
   Public Domain Dedication and License (PDDL). The City data has no photos. Pictures in the app are
   licensed stock images of dishes, never of the actual restaurant ([docs/IMAGE_CREDITS.md](docs/IMAGE_CREDITS.md)).
 - **Map:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
-- **Fonts and icons:** Geologica and SUSE Mono (SIL Open Font License), Tabler Icons (MIT).
+- **Fonts and icons:** Geologica and SUSE Mono (SIL Open Font License), Tabler Icons (MIT). The logo's wordmark is
+  set in Geologica.
 - **Packages:** every dependency's license is in
   [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).

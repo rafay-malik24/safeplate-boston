@@ -22,7 +22,7 @@ Automated gate: axe-core (Playwright + @axe-core/playwright) on every route at 1
 | 2.1.1 Keyboard / 2.1.2 No Trap | Keyboard only | Native buttons/links; map markers focusable; bottom sheet and dialogs trap only while open and release on Esc. |
 | 2.2.2 Pause, Stop, Hide | > 5 s motion | No auto-playing motion longer than 5 s; any marquee/loop gets a pause control. |
 | 2.3.1 Three Flashes | No flashing | No flashing content. |
-| 2.3.3 Animation from Interactions (AAA, followed anyway) | Reduced motion | `prefers-reduced-motion`: Lenis disabled, reveals become instant/fade, springs off. |
+| 2.3.3 Animation from Interactions (AAA, followed anyway) | Reduced motion | `prefers-reduced-motion`: reveals become instant/fade, springs off. |
 | 2.4.1 Bypass Blocks | Skip link | "Skip to content" link first in tab order on every page. |
 | 2.4.2 Page Titled | Unique titles | Each route sets `document.title`; preview iframes have unique `title`s. |
 | 2.4.3 Focus Order | Logical | DOM order; focus moves to main h1 after SPA navigation. |
@@ -44,12 +44,9 @@ Automated gate: axe-core (Playwright + @axe-core/playwright) on every route at 1
 Leaflet is weak with screen readers, so the list view is a full equivalent: every map result is
 in the list with the same information (name, distance, latest result + date, risk score). The map
 region has `aria-label`, markers are keyboard-focusable with names ("Name, Pass, 0.3 mi"), and the
-map is never the only way to do anything. Inner scroll areas use `data-lenis-prevent`.
+map is never the only way to do anything.
 
 ## Motion and smooth scroll
-Lenis is enabled only on long-scroll pages and only when reduced motion is not requested; it must
-not break keyboard scrolling, Page Up/Down, anchor links, or focus scrolling into view (verified
-in the manual checklist). Animations use transform and opacity only.
 
 ## Style Lab specifics (Phase 1)
 - The viewer is a tool for choosing a design; each preview iframe has a unique `title`
@@ -76,7 +73,6 @@ in the manual checklist). Animations use transform and opacity only.
 - [ ] Keyboard-only walkthrough of every route: Tab/Shift+Tab order, Enter/Space on all controls,
       Esc closes sheets/dialogs, no traps, focus ring always visible and never under sticky UI.
 - [ ] Skip link works and lands on main content.
-- [ ] Page Up/Down, Space, Home/End and anchor links scroll correctly with Lenis on.
 - [ ] VoiceOver on iPhone (Safari): rotor headings/landmarks, list equivalent of the map, bottom
       sheet buttons, follow toggle announcement, alerts badge announcement.
 - [ ] VoiceOver on Mac (Safari): same flows; route change announcements.

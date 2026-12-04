@@ -271,3 +271,16 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
     - The Curry Student Center exclusion row is no longer needed.
   - **zod jitless** (shared/src/index.ts): zod 4's `new Function("")` probe was reported as a CSP violation in
     production. Jitless parsing avoids it.
+- 2026-12-04 · **Lottie trial declined** (Rafay): the LottieFiles animations stay on branch `lottie-trial`, unmerged.
+- 2026-12-04 · **Codebase cleanup** (Rafay: "save the effects lab on a different branch… clean the main code base… don't
+  mess with the actual app"). The whole tree is saved on branch `archive/effects-lab`. Removed from main:
+  - **Lab code and pages:** design-lab/, frontend/src/fx (except the photo manifest, moved to frontend/src/media), the /fx
+    routes, 12 old lab components, frontend/src/mocks, the lab-only design helpers (applyTokens, typePairings, motion) and
+    the fx Playwright projects.
+  - **Research:** research/ (tooling, traces, frames, screenshots).
+  - **Redundant docs:** the agent briefs (APP_BUILD/APP_UI/LAB/PHASE_1B) and DESIGN_RESEARCH.md.
+  - **Lab-only packages:** three, lenis, lucide-react and 14 lab fonts.
+  - **Method:** only files unreachable from frontend/src/main.tsx (and unused by the build config, tests and scripts)
+    went, and every app test still passes.
+  - **Kept:** ADRs, DDRs, DECISIONS, PLAN and the app docs.
+  - New docs/images/ holds the README logo, the C4 diagrams and the app screenshots, committed at Rafay's request.

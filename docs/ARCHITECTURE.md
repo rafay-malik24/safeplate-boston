@@ -34,20 +34,20 @@ Analyze Boston CSVs ──▶ Python/pandas ETL (safeplate_migrator) ┘
 | Static (prod) | @fastify/static | Serves frontend/dist same-origin. |
 | API tests | Vitest + fastify.inject | No network, fast, runs against a separate test DB. |
 | Frontend build | Vite + React 19 + TypeScript | Fast HMR, code splitting, first-class TS. |
-| Routing | React Router 7 | Standard, lazy routes, data-free SPA mode. |
+| Routing | React Router 8 | Standard, lazy routes, data-free SPA mode. |
 | Server state | TanStack Query 5 | Caching, retries, loading/error states without hand-rolled stores. |
 | Styling | Tailwind 4 + CSS-variable tokens | Tokens swap at runtime (palette/theme); utility classes keep CSS small. |
 | Scroll choreography | GSAP 3.15 + ScrollTrigger (+ SplitText, Flip, Draggable, Inertia, CustomEase, …), `@gsap/react` useGSAP | Measured reference timelines reproduced exactly (CustomEase); Standard "No Charge" License, approved exception (ADR-012). |
 | Motion | Motion (`motion/react`, MIT) | Component-level UI micro-interactions (springs, layout). Never on the same element as GSAP. |
-| WebGL | Three.js (MIT), lazy-loaded per component; OGL/raw WebGL allowed | Shader/3D heroes and image effects; in-view only, DPR cap, poster fallback (ADR-012). |
-| Smooth scroll | Lenis (`lenis/react`, MIT) | Driven from gsap.ticker (autoRaf off), ScrollTrigger.update on Lenis scroll, lagSmoothing(0); native touch scroll; off for reduced motion. |
+| WebGL | (Effects lab only; archived on branch archive/effects-lab with Three.js) | Shader/3D heroes and image effects; in-view only, DPR cap, poster fallback (ADR-012). |
+| Smooth scroll | (Effects lab only, Lenis; archived) | Driven from gsap.ticker (autoRaf off), ScrollTrigger.update on Lenis scroll, lagSmoothing(0); native touch scroll; off for reduced motion. |
 | Map | Leaflet 1.9 (BSD-2) + own ~100-line React wrapper + OSM tiles | No API key; tile URL in config. react-leaflet rejected: Hippocratic-2.1 license is outside 4.10. ADR-011 |
-| Icons | lucide-react (ISC) | Consistent open icon set; tree-shakeable. |
+| Icons | @tabler/icons-react (MIT) | Rafay's pick (I2 Tabler); stroke 2, filled variant for the active tab. |
 | Charts | Hand-built SVG (risk gauge, timeline) | Few charts; full control of a11y text alternatives; no chart dependency. |
 | Fonts | Fontsource + self-hosted OFL files; Fontshare CSS API for ITF FFL fonts | Six pairings load on demand. Fontshare files may not be redistributed, so they load from api/cdn.fontshare.com (CSP + ADR-013). |
-| PWA | vite-plugin-pwa (Workbox) | Manifest + offline shell; runtime caching denylist for /api and tiles. |
+| PWA | vite-plugin-pwa (Workbox), planned (Phase 6, not built yet) | Manifest + offline shell; runtime caching denylist for /api and tiles. |
 | a11y tests | Playwright + @axe-core/playwright | Real browser, desktop + mobile widths, zero-violation gate. |
-| ETL | Python 3.13, pandas, mysql-connector-python, python-dotenv (venv, pinned) | Course-fixed pandas; parameterized `executemany`. |
+| ETL | Python 3.13, pandas, PyMySQL (MIT), python-dotenv (venv, pinned) | Course-fixed pandas; parameterized `executemany`. |
 | Database | MySQL 8.4 LTS (8.0+ works) | Window functions, CHECK constraints, ST_Distance_Sphere. |
 
 ## 4.2 Schema (from our ER diagram)
@@ -97,7 +97,7 @@ Indexes (each justified by a SQL comment in 03_indexes.sql):
 4. CHAIN: normalize names (case, punctuation, INC/LLC/CORP suffixes, store numbers); 3+ locations
    → chain; manual overrides in etl/chain_overrides.csv.
 5. Rows without coordinates stay in the DB, excluded from nearby search. No paid geocoding.
-6. Connect as safeplate_migrator via mysql-connector-python; parameterized `executemany` in
+6. Connect as safeplate_migrator via PyMySQL; parameterized `executemany` in
    ~5,000-row transactions; idempotent (upserts keyed on natural keys) so reruns are safe.
 7. `SET @disable_alerts = 1` on the ETL connection so the alert trigger stays silent.
 8. Print row counts per table and rejected rows with reasons. Pinned etl/requirements.txt + venv.
@@ -165,11 +165,11 @@ Indexes (each justified by a SQL comment in 03_indexes.sql):
 
 ## 4.7 Frontend (frontend/)
 - React + Vite + TS, React Router (lazy routes), TanStack Query, Tailwind with tokens as CSS
-  variables (`--sp-*`), Motion, Lenis, Leaflet (own React wrapper, src/components/MapView.tsx) + OSM.
+  variables (`--ui-*`, generated from src/design/appTokens.ts), Motion, GSAP, Leaflet (own wrapper in the Nearby screen) + OSM.
 - Screens: Home, Nearby (map + list, "Check where I am" via geolocation on tap only), Search &
   filters, Restaurant detail, Chain comparison, Insights, Following & Alerts, Login/Register,
-  Privacy, About/Terms, Admin demo panel. Phase 1 ships only /style-lab.
-- Mobile-first layouts designed for phones. PWA via vite-plugin-pwa: manifest, icons, offline
+  Privacy, About/Terms, Admin demo panel, Choose an area (/area).
+- Mobile-first layouts designed for phones. PWA (planned, Phase 6) via vite-plugin-pwa: manifest, icons, offline
   app shell; the service worker never caches /api responses with user data and never caches
   tiles. `npm run dev:https` (Phase 5) for geolocation testing over LAN.
 - Code-split routes; lazy-load the map; skeletons; real empty/error states. Lighthouse mobile
@@ -181,11 +181,8 @@ Indexes (each justified by a SQL comment in 03_indexes.sql):
   DOM/CSS animation; canvas/WebGL may animate anything. WebGL starts only in view, pauses off-screen,
   caps DPR (1 phone, 1.5 desktop), disposes everything on unmount, and shows a static poster when WebGL
   is unavailable, Save-Data is on, the device is low-power, or motion is reduced.
-- FX lab (Phase 1B): /fx gallery (Heroes, Navigation, Effects, Features, Color, Type), /fx/view/:id
-  previews, /fx/composer landing builder (dev-only UI, ADR-012), /fx/compose assembled build,
-  /fx/palette/:id, /fx/type/:id. Settings sync via localStorage + BroadcastChannel; URL params pin a
-  combination. The "Reference vs ours" view reads research/ through a dev-server-only route and is
-  never part of a production build. Contract: frontend/src/fx/README.md.
+- The Phase 1B/1C effects lab (/fx gallery, composer, design-lab/ page) and its research tooling are archived on
+  branch `archive/effects-lab` (2026-12-04); main carries only the app.
 
 ## 4.8 Security
 See docs/SECURITY.md for every control, the threat it addresses, where it lives, and its test.
@@ -207,6 +204,6 @@ WCAG 2.2 AA. See docs/ACCESSIBILITY.md for success criteria, known gaps, and man
 - Photography (Phase 1B, DDR-010): Unsplash License or Pexels License only, converted to AVIF/WebP at
   responsive sizes in frontend/public/media/, each logged in docs/IMAGE_CREDITS.md (source URL, author,
   license). No logos, brand names, trademarks, or identifiable real restaurants; no identifiable faces
-  anywhere a food-safety judgment is shown. Original SVG/CSS illustrations + lucide icons otherwise.
+  anywhere a food-safety judgment is shown. Original SVG/CSS illustrations + Tabler icons otherwise.
 - Approved license exceptions: GSAP Standard "No Charge" License (ADR-012); Fontshare ITF FFL 2.0
   fonts served from Fontshare, never committed (ADR-013). Both recorded in docs/THIRD_PARTY_LICENSES.md.

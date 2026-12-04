@@ -2,7 +2,7 @@
 
 CS 3200 (Database Design) group project, Northeastern (Rafay Malik + Yaser Yusuf). Restaurant
 inspection tracker on the City of Boston's Food Establishment Inspections and Active Food
-Establishment Licenses datasets (Analyze Boston). Responsive web app + installable PWA.
+Establishment Licenses datasets (Analyze Boston). Responsive web app (installable PWA planned, Phase 6).
 
 **Read docs/PLAN.md first.** It holds the current phase, open TODOs, and resume notes.
 Decisions: docs/DECISIONS.md (log + index of docs/decisions/{design,architecture}/).
@@ -10,25 +10,27 @@ Decisions: docs/DECISIONS.md (log + index of docs/decisions/{design,architecture
 ## Stack
 MySQL 8 (all logic in handwritten SQL) · Node 24 LTS + TypeScript · Fastify API (/api/v1) ·
 zod schemas in shared/ · React + Vite + React Router + TanStack Query + Tailwind (CSS-variable
-tokens) + GSAP/ScrollTrigger (`@gsap/react` useGSAP) + Motion (`motion/react`) + Lenis (`lenis/react`,
-driven by gsap.ticker) + Three.js (WebGL, lazy) + Leaflet/OSM (own thin wrapper) · Python + pandas ETL.
+tokens) + GSAP (`@gsap/react` useGSAP: Flip re-rank, preloader, name pop) + Motion (`motion/react`) +
+Leaflet/OSM (own thin wrapper) · Python + pandas + PyMySQL ETL.
 Division of labor: GSAP for scroll choreography and timelines, Motion for UI micro-interactions,
 never both on one element (ADR-012).
 
 ## Folder map
 - shared/ zod schemas + types for every API request/response (used by backend and frontend)
-- frontend/ React app (screens in src/screens, UI kit in src/ui, API client + sample data in src/data); FX lab at /fx (dev tooling)
+- frontend/ React app (screens in src/screens, UI kit in src/ui, API client + sample data in src/data, photos in src/media)
 - backend/ Fastify API · etl/ Python loader (PyMySQL) + mapping CSVs
 - db/setup (00_users.sql, run as root by Rafay) · db/schema (01–06) · db/queries (showcase)
-- research/ design-research scripts incl. the motion tracer (TRACE.md); raw output gitignored
-- docs/ ARCHITECTURE, SECURITY, ACCESSIBILITY, THIRD_PARTY_LICENSES, DESIGN_RESEARCH, PLAN
+- docs/ ARCHITECTURE, QUERIES, SECURITY, ACCESSIBILITY, DESIGN_SYSTEM, DECISIONS (+ decisions/ ADRs, DDRs), PLAN,
+  IMAGE_CREDITS, THIRD_PARTY_LICENSES, images/ (logo, C4 diagrams, screenshots)
+- The effects lab (design-lab/, frontend/src/fx, /fx routes), design research (research/, DESIGN_RESEARCH.md) and
+  the phase briefs are archived on branch `archive/effects-lab` (2026-12-04), not on main.
 
 ## Usage rules
 - Never cat or open files in data/raw/. Inspect with `head -n 5`, `wc -l`, or a short pandas
   script printing only shape, columns, dtypes, null counts, top-15 value counts.
 - Every exploratory SQL query uses LIMIT 20 or less.
-- Only the design-researcher subagent browses the web, within DESIGN_RESEARCH limits. The main
-  session never fetches sites or views screenshots; it reads docs/DESIGN_RESEARCH.md.
+- Web research goes through a subagent that follows robots.txt, keeps >= 2 s between page loads and never
+  evades bot protection (the old rules: research/BRIEF-1B.md on branch archive/effects-lab).
 - Don't re-read files you just wrote or print whole files back. Summarize changes in ≤10 lines.
 - Install dependencies in one batch per phase. Verify with typecheck, build, and tests instead of
   repeatedly launching servers. Run only the tests for what changed, in quiet mode.
@@ -39,7 +41,8 @@ never both on one element (ADR-012).
 - Don't ask questions unless truly blocked; make reasonable calls and log them (DECISIONS.md).
 - Never run commands that prompt for a password or need sudo; give Rafay the exact command.
   Never print secrets or .env contents.
-- Never commit .env, data/raw/, data/clean/, research/raw/, research/screenshots/, node_modules.
+- Never commit .env, data/raw/, data/clean/, node_modules, or screenshots/frames (except the README images in
+  docs/images/, which Rafay asked for).
 
 ## Non-negotiables (security, accessibility, licenses)
 - SQL is graded: tables, constraints, indexes, views, procedures, triggers are handwritten in db/.
@@ -54,7 +57,7 @@ never both on one element (ADR-012).
 - Location is used per request only: never stored or logged. pino redacts secrets.
 - WCAG 2.2 AA everywhere: semantic landmarks, one h1, keyboard + visible 3:1 focus never hidden
   by sticky UI, 4.5:1 text, status = icon + label (never color alone), list equivalent for the
-  map, buttons for every drag, aria-live for updates, prefers-reduced-motion (Lenis off),
+  map, buttons for every drag, aria-live for updates, prefers-reduced-motion,
   DOM/CSS animation transform/opacity only (canvas/WebGL may animate anything; canvases aria-hidden
   with a text equivalent, poster fallback, DPR cap 1 phone / 1.5 desktop), pause control for > 5 s
   motion, nothing flashes, native cursor always visible, 44px targets, 320px reflow. axe = 0 violations per phase.

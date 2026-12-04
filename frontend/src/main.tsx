@@ -5,7 +5,6 @@ import { router } from "./app/router";
 // T5 Open Gauge (OFL-1.1, self-hosted): Geologica with its SHRP axis (wght + SHRP build) + SUSE Mono.
 import "@fontsource-variable/geologica/shrp.css";
 import "@fontsource-variable/suse-mono/wght.css";
-import "./styles/fonts";
 import "./styles/index.css";
 import "./styles/tokens.generated.css";
 import "./styles/app.css";

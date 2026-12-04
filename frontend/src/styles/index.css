@@ -1,7 +1,6 @@
 @import "tailwindcss";
 /* Scan fx components explicitly so classes in brand-new component folders compile in dev at once. */
 @source "../fx";
-@import "lenis/dist/lenis.css";
 @import "leaflet/dist/leaflet.css";
 
 /* Design tokens are CSS variables (--sp-*) written by src/design/applyTokens.ts from the chosen

@@ -12,16 +12,6 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [
     { name: "contrast", testMatch: /contrast\.spec\.ts/ },
-    {
-      name: "desktop",
-      testMatch: /fx\.spec\.ts/,
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
-    },
-    {
-      name: "mobile",
-      testMatch: /fx\.spec\.ts/,
-      use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
-    },
     // the app (tests/app.spec.ts): every route at desktop 1440×900 and phone 390×844 (+ 320 reflow)
     {
       name: "app-desktop",

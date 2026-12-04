@@ -4,7 +4,7 @@
  * as-is (its "Seaport" is the City's South Boston Waterfront); the other ten neighborhoods get neutral rooms and plates
  * that no other name uses. Photos: frontend/public/media via the manifest (docs/IMAGE_CREDITS.md).
  */
-import type { MediaId } from "../../fx/media/manifest";
+import type { MediaId } from "../../media/manifest";
 
 export const HOOD_PHOTOS: Readonly<Record<string, readonly [MediaId, MediaId]>> = {
   // the lab's pairs

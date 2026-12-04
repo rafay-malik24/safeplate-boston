@@ -56,7 +56,8 @@ CSV (907,582 rows) ─► etl/load.py ─► 14 tables ─► views + procedures
 
 ## 3. The "as of" date (why the numbers don't drift)
 
-`v_as_of` returns the date of the newest inspection in the loaded file (Nov 2, 2026 for our download).
+`v_as_of` returns the as-of date the ETL stored in `DATA_LOAD` on its last run: the newest inspection in the
+loaded file (Nov 2, 2026 for our download).
 Every window is measured from it: "last 12 months", the 24-month risk window and "inspected within 30
 days". If we used today's date instead, every score would slowly change even though no new data arrived.
 

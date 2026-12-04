@@ -6,13 +6,13 @@ permissive-equivalent: 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, CC-B
 Research-only tools in research/ (e.g. webappalyzer-js, GPL) are not project dependencies and are not listed.
 
 ## Summary
-- MIT: 180
-- Apache-2.0: 28
-- OFL-1.1: 16
+- MIT: 172
+- Apache-2.0: 27
 - MPL-2.0: 14
 - BlueOak-1.0.0: 7
-- ISC: 7
+- ISC: 6
 - BSD-3-Clause: 5
+- OFL-1.1: 2
 - 0BSD: 2
 - SEE LICENSE AT https://gsap.com/standard-license: 1
 - Standard 'no charge' license: https://gsap.com/standard-license.: 1
@@ -76,11 +76,10 @@ docs/IMAGE_CREDITS.md (DDR-010).
 - Map tiles and data: © OpenStreetMap contributors, ODbL 1.0 (attribution shown on every map).
 - City data: City of Boston, Analyze Boston (license verified and logged in docs/DECISIONS.md).
 
-## All packages (262)
+## All packages (238)
 | Package | Version | License | Scope |
 |---|---|---|---|
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | dev |
-| @dimforge/rapier3d-compat | 0.12.0 | Apache-2.0 | dev |
 | @emnapi/core | 1.11.3 | MIT | dev |
 | @emnapi/runtime | 1.11.3 | MIT | dev |
 | @emnapi/wasi-threads | 1.2.3 | MIT | dev |
@@ -99,22 +98,8 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | @fastify/rate-limit | 11.2.2 | MIT | runtime |
 | @fastify/send | 4.2.1 | MIT | runtime |
 | @fastify/static | 10.1.12 | MIT | runtime |
-| @fontsource-variable/atkinson-hyperlegible-mono | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/big-shoulders | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/commissioner | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/geist | 5.3.0 | OFL-1.1 | runtime |
 | @fontsource-variable/geologica | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/host-grotesk | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/literata | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/martian-mono | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/newsreader | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/public-sans | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/radio-canada | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/schibsted-grotesk | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource-variable/science-gothic | 5.3.0 | OFL-1.1 | runtime |
 | @fontsource-variable/suse-mono | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource/commit-mono | 5.3.0 | OFL-1.1 | runtime |
-| @fontsource/fragment-mono | 5.3.0 | OFL-1.1 | runtime |
 | @gsap/react | 2.1.2 | SEE LICENSE AT https://gsap.com/standard-license | runtime |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | runtime |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | dev |
@@ -164,7 +149,6 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | @tailwindcss/vite | 4.3.5 | MIT | dev |
 | @tanstack/query-core | 5.108.4 | MIT | runtime |
 | @tanstack/react-query | 5.108.4 | MIT | runtime |
-| @tweenjs/tween.js | 23.1.3 | MIT | dev |
 | @tybys/wasm-util | 0.10.3 | MIT | dev |
 | @types/bcrypt | 6.0.0 | MIT | dev |
 | @types/chai | 5.2.3 | MIT | dev |
@@ -175,9 +159,6 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | @types/node | 26.6.11 | MIT | runtime |
 | @types/react | 19.3.3 | MIT | runtime |
 | @types/react-dom | 19.3.0 | MIT | runtime |
-| @types/stats.js | 0.17.4 | MIT | dev |
-| @types/three | 0.187.0 | MIT | dev |
-| @types/webxr | 0.5.24 | MIT | dev |
 | @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 | dev |
 | @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 | dev |
 | @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 | dev |
@@ -236,7 +217,6 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | fastify-plugin | 6.0.1 | MIT | runtime |
 | fastq | 1.20.3 | ISC | runtime |
 | fdir | 6.5.0 | MIT | dev |
-| fflate | 0.8.3 | MIT | dev |
 | find-my-way | 9.10.2 | MIT | runtime |
 | framer-motion | 14.14.0 | MIT | runtime |
 | fsevents | 2.3.3 | MIT | dev |
@@ -255,7 +235,6 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | json-schema-ref-resolver | 3.0.1 | MIT | runtime |
 | json-schema-traverse | 1.0.0 | MIT | runtime |
 | leaflet | 1.9.4 | BSD-2-Clause | runtime |
-| lenis | 1.3.29 | MIT | runtime |
 | light-my-request | 6.8.1 | BSD-3-Clause | runtime |
 | lightningcss | 1.33.0 | MPL-2.0 | dev |
 | lightningcss-android-arm64 | 1.33.0 | MPL-2.0 | dev |
@@ -272,9 +251,7 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | long | 5.3.2 | Apache-2.0 | runtime |
 | lru-cache | 11.5.4 | BlueOak-1.0.0 | runtime |
 | lru.min | 1.1.5 | MIT | runtime |
-| lucide-react | 1.81.0 | ISC | runtime |
 | magic-string | 1.4.5 | MIT | dev |
-| meshoptimizer | 1.1.1 | MIT | dev |
 | mime | 3.0.0 | MIT | runtime |
 | minimatch | 11.0.10 | BlueOak-1.0.0 | runtime |
 | minipass | 7.1.3 | BlueOak-1.0.0 | runtime |
@@ -326,7 +303,6 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | tailwindcss | 4.3.5 | MIT | dev |
 | tapable | 2.3.4 | MIT | dev |
 | thread-stream | 4.2.1 | MIT | runtime |
-| three | 0.187.0 | MIT | runtime |
 | tinybench | 6.2.5 | MIT | dev |
 | tinyexec | 1.4.0 | MIT | dev |
 | tinyglobby | 0.2.17 | MIT | dev |
