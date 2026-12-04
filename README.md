@@ -138,11 +138,16 @@ and dark themes.
 
 ## How it works
 
+```mermaid
+flowchart LR
+    csv[/"City CSV files<br/>Analyze Boston"/] --> etl["ETL<br/>Python + pandas"]
+    etl -->|"upserts"| db[("MySQL 8<br/>tables, views,<br/>procedures, triggers")]
+    db -->|"result sets"| api["API<br/>Fastify + TypeScript"]
+    api -->|"JSON"| app["Web app<br/>React, in the browser"]
 ```
-Analyze Boston CSVs ──► etl/load.py (Python + pandas) ──► MySQL 8 (tables, views, procedures, triggers)
-                                                              │
-React app (Vite) ◄── /api/v1 JSON ◄── Fastify API (Node + TypeScript), connects as a least-privilege user
-```
+
+Arrows show which way the data moves. The ETL loads the City's files into MySQL. The API calls stored procedures as
+a least-privilege MySQL user, and the app gets JSON.
 
 - **Database (`db/`).** Handwritten SQL, no ORM:
   - 14 tables in 3NF, following the ER diagram from our proposal;
@@ -188,7 +193,37 @@ cookies, tokens or locations.
 
 ![C4 components of the API: HTTP pipeline, route registration, seven plugins, logging, cache, row mapping, the mysql2 pool and the SQL text, connected to the MySQL database](docs/images/c3-api-components.png)
 
-The diagram sources are HTML files in `docs/images/src/`; `node scripts/docs-images/render-diagrams.mjs` renders them.
+### A search, end to end
+
+One request through every layer. The API validates the input and maps the output; the matching, filtering, ranking
+and paging all happen inside `sp_search`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Diner
+    participant App as Web app
+    participant API as API
+    participant DB as MySQL
+    Diner->>App: searches "pizza"
+    App->>API: GET /api/v1/establishments/search<br/>?q=pizza
+    Note over API: Helmet headers, rate limit,<br/>zod checks the query.<br/>A GET needs no session or CSRF token.
+    API->>DB: CALL sp_search(...) with<br/>14 bound values, as safeplate_app
+    Note over DB: clamps the inputs, splits the words,<br/>flags each filter per place,<br/>puts one page in tmp_page, then<br/>sp_emit_cards() reads the cards
+    DB-->>API: 7 result sets: total, cards,<br/>recent results, 4 facet counts
+    Note over API: db/map.ts maps the rows to<br/>the shared types, zod serializes<br/>the SearchResponse
+    API-->>App: 200 JSON: items, total,<br/>facets, similar
+    Note over App: http.ts parses it with<br/>the same zod schema
+    App-->>Diner: result cards with the<br/>latest result and risk
+```
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the other diagrams. They show the deployment view
+([4.1](docs/ARCHITECTURE.md#41-overview)), the ETL steps ([4.3](docs/ARCHITECTURE.md#43-data-and-etl-phase-3)), a failed
+inspection turning into alerts ([4.4](docs/ARCHITECTURE.md#44-views-procedures-triggers-phase-3)) and sign-in with a
+session and CSRF token ([4.8](docs/ARCHITECTURE.md#48-security)).
+
+The C4 images are rendered from HTML sources in `docs/images/src/` by `node scripts/docs-images/render-diagrams.mjs`.
+The other diagrams are Mermaid blocks in the Markdown itself, which GitHub draws from the text.
 
 ### Key design decisions
 
@@ -212,6 +247,136 @@ dated [decision log](docs/DECISIONS.md).
 
 All database logic is handwritten SQL in `db/schema/`: tables, constraints, indexes, views, stored procedures and
 triggers. The API never recomputes in TypeScript what a view or procedure computes.
+
+### Tables and keys
+
+All 14 tables, with their keys and main columns.
+
+```mermaid
+erDiagram
+    NEIGHBORHOOD |o..o{ ESTABLISHMENT : contains
+    CHAIN |o..o{ ESTABLISHMENT : groups
+    ESTABLISHMENT ||..o{ INSPECTION : "is inspected in"
+    RESULT_TYPE ||..o{ INSPECTION : classifies
+    ESTABLISHMENT ||--o{ FOLLOW : "is followed in"
+    ESTABLISHMENT ||..o{ REVIEW : "is reviewed in"
+    INSPECTION ||..o{ INSPECTION_VIOLATION : cites
+    INSPECTION ||..o{ ALERT : raises
+    INSPECTION_VIOLATION }o..|| VIOLATION_TYPE : "is of type"
+    VIOLATION_TYPE }o..|| VIOLATION_CATEGORY : "belongs to"
+    FOLLOW }o--|| APP_USER : "made by"
+    REVIEW }o..|| APP_USER : "written by"
+    ALERT }o..|| APP_USER : "sent to"
+    APP_USER ||..o{ USER_SESSION : "signs in with"
+
+    NEIGHBORHOOD {
+        int neighborhood_id PK
+        varchar name UK
+    }
+    CHAIN {
+        int chain_id PK
+        varchar chain_name UK
+    }
+    RESULT_TYPE {
+        varchar result_code PK
+        varchar description
+        enum category
+        bool is_failure
+    }
+    ESTABLISHMENT {
+        varchar license_no PK
+        varchar business_name
+        varchar address
+        decimal latitude
+        decimal longitude
+        varchar license_status
+        int neighborhood_id FK
+        int chain_id FK
+        varchar cuisine_group
+    }
+    INSPECTION {
+        int inspection_id PK
+        varchar license_no FK,UK
+        varchar result_code FK
+        datetime inspected_at UK
+    }
+    FOLLOW {
+        int user_id PK,FK
+        varchar license_no PK,FK
+        datetime followed_at
+    }
+    REVIEW {
+        int review_id PK
+        int user_id FK,UK
+        varchar license_no FK,UK
+        tinyint rating
+        text body
+    }
+    INSPECTION_VIOLATION {
+        int inspection_violation_id PK
+        int inspection_id FK
+        varchar violation_code FK
+        enum status
+    }
+    ALERT {
+        int alert_id PK
+        int user_id FK,UK
+        int inspection_id FK,UK
+        datetime created_at
+        bool is_read
+    }
+    VIOLATION_TYPE {
+        varchar violation_code PK
+        varchar description
+        tinyint severity
+        varchar category FK
+    }
+    APP_USER {
+        int user_id PK
+        varchar name
+        varchar email UK
+        char password_hash
+        enum role
+    }
+    VIOLATION_CATEGORY {
+        varchar category_slug PK
+        varchar label
+    }
+    USER_SESSION {
+        binary token_hash PK
+        int user_id FK
+        datetime last_seen_at
+        datetime expires_at
+    }
+    DATA_LOAD {
+        int load_id PK
+        datetime loaded_at
+        date as_of_date
+    }
+```
+
+**How to read it.**
+- **Line ends (crow's foot):** `||` is exactly one, `|o` zero or one, `o{` zero or more. The ring on the NEIGHBORHOOD and
+  CHAIN ends means those two foreign keys are nullable, so a place can have no neighborhood or chain.
+- **Line style:** a solid line is an identifying relationship. FOLLOW's two foreign keys are also its primary key.
+  A dashed line is an ordinary foreign key.
+- **UK:** two UK columns in one table form one composite unique key. That gives one inspection per place per
+  timestamp, one alert per user per inspection and one review per user per place.
+- **Infrastructure tables:** USER_SESSION and DATA_LOAD are outside the proposal's ER diagram. DATA_LOAD's newest
+  `as_of_date` anchors every time window.
+
+Every column and CHECK constraint is in `db/schema/01_tables.sql` and listed in
+[docs/ARCHITECTURE.md 4.2](docs/ARCHITECTURE.md#42-schema-from-our-er-diagram).
+
+**What a delete does.** Each foreign key has its own ON DELETE rule:
+- Deleting a user cascades to their sessions, follows, alerts and reviews.
+- Deleting a place cascades to its inspections (with their violations and alerts), follows and reviews.
+- A neighborhood, result type, violation type or category that is still in use can't be deleted (RESTRICT).
+- Deleting a chain sets its places' `chain_id` to NULL.
+
+### Views, procedures and triggers
+
+The views, procedures and triggers that sit around the tables, and what calls each of them:
 
 ![C4 components of the database: City data, App data and Infrastructure tables with their foreign keys, plus views, stored procedures, indexes and triggers](docs/images/c3-database.png)
 
