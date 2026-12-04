@@ -194,7 +194,8 @@ def build(inspections_csv: Path, licenses_csv: Path):
         text = f"{name} {dba or ''}"
         for rx, label, group in cuisine_rules:
             if rx.search(text):
-                return label, group
+                # "-" = a known false match (Northeastern's Curry Student Center isn't Indian food): no cuisine
+                return (None, None) if label == "-" else (label, group)
         if cat == "RF":
             return "Food store", "market"
         return None, None
@@ -356,8 +357,19 @@ def upsert(conn, sql: str, rows: list, label: str) -> None:
     with conn.cursor() as cur:
         for part in chunks(rows):
             # pandas gives NaN/NaT for missing values; MySQL needs NULL
-            cur.executemany(sql, [tuple(none_if_nan(x) for x in row) for row in part])
-            conn.commit()
+            values = [tuple(none_if_nan(x) for x in row) for row in part]
+            for attempt in range(1, 4):
+                try:
+                    cur.executemany(sql, values)
+                    conn.commit()
+                    break
+                except pymysql.err.OperationalError as e:
+                    # 1213 deadlock / 1205 lock wait: the app was writing the same rows; roll back and retry the chunk
+                    conn.rollback()
+                    if e.args[0] not in (1205, 1213) or attempt == 3:
+                        raise
+                    log(f"  {label}: lock conflict, retrying chunk ({attempt}/3)")
+                    time.sleep(attempt)
     log(f"  {label}: {len(rows):,} rows ({time.time() - t:.0f}s)")
 
 

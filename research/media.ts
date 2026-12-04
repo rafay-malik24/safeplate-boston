@@ -77,7 +77,7 @@ interface VideoSrc {
 }
 
 const PHOTOS: PhotoSrc[] = [
-  // ── dishes (12)
+  // ── dishes (25)
   { slug: 'dumplings-pan-fried', group: 'dish', id: 'BKHhTsvDnZw', cdn: 'photo-1768046308289-469b32eeec5c', author: 'Lara Bellens', username: 'lara_bellens',
     alt: 'Pan-fried dumplings fanned around a small brass bowl of sesame-topped dipping sauce on a pale blue plate, seen from above on a wooden table',
     tags: ['dumplings', 'chinese', 'overhead', 'blue', 'wood', 'warm'] },
@@ -114,6 +114,43 @@ const PHOTOS: PhotoSrc[] = [
   { slug: 'clam-chowder', group: 'dish', id: 'SH8_JmrsQcw', cdn: 'photo-1560684352-8497838a2229', author: 'Do mee', username: 'meemeeno',
     alt: 'Creamy clam chowder with clams in their shells, diced vegetables and herbs in a wide white bowl, from above',
     tags: ['chowder', 'clams', 'soup', 'new-england', 'overhead', 'white'] },
+  // generic cuisine photos, one per cuisine family (restaurant-card fallbacks; the City data has no photos), downloaded 2026-12-03
+  { slug: 'latte-art-cup', group: 'dish', id: 'T3fFz5W0Foc', cdn: 'photo-1760163178873-7644a924519e', author: 'nameless 3791', username: 'unidentifieduser', downloaded: '2026-12-03',
+    alt: 'A white cup of cappuccino with a heart-shaped leaf of latte art on a white saucer with a steel spoon, on a round light wooden table',
+    tags: ['latte', 'coffee', 'cafe', 'close-up', 'wood', 'warm'] },
+  { slug: 'burger-fries-board', group: 'dish', id: '8l8Yl2ruUsg', cdn: 'photo-1561758033-d89a9ad46330', author: 'Jonathan Borba', username: 'jonathanborba', downloaded: '2026-12-03',
+    alt: 'A double cheeseburger with pickles, red onion and tomato beside a pile of golden fries on a wooden board, against a dark background',
+    tags: ['burger', 'fries', 'grill', 'american', 'close-up', 'dark', 'warm'] },
+  { slug: 'stir-fry-wok-noodles', group: 'dish', id: 'wEBg_pYtynw', cdn: 'photo-1585032226651-759b368d7246', author: 'Orijit Chatterjee', username: 'orijit57', downloaded: '2026-12-03',
+    alt: 'Stir-fried noodles with vegetables on a leaf-shaped wooden platter, two chopsticks resting across it and a carved carrot garnish beside, from above on a dark table',
+    tags: ['noodles', 'stir-fry', 'chinese', 'thai', 'chopsticks', 'overhead', 'orange'] },
+  { slug: 'pasta-tomato-basil', group: 'dish', id: 'khQeenz99H0', cdn: 'photo-1673442635965-34f1b36d8944', author: 'Sofia Ciravegna', username: 'sociravegna', location: 'Siracusa, Sicilia, Italy', downloaded: '2026-12-03',
+    alt: 'Spaghetti twirled into a nest with blistered cherry tomatoes, torn basil and toasted breadcrumbs in a wide white bowl, a fork resting at the edge',
+    tags: ['pasta', 'spaghetti', 'italian', 'tomato', 'basil', 'close-up', 'white'] },
+  { slug: 'falafel-hummus-plate', group: 'dish', id: 'zUMeZl7oxsA', cdn: 'photo-1788795567489-22430aa94402', author: 'Wera Durakova', username: 'wera', location: 'Prague, Czechia', downloaded: '2026-12-03',
+    alt: 'Falafel balls with hummus, chopped tomatoes and pita bread on a white plate with a blue rim, a cafe table softly out of focus behind',
+    tags: ['falafel', 'hummus', 'pita', 'mediterranean', 'middle-eastern', 'close-up', 'blue'] },
+  { slug: 'rice-beans-plantain', group: 'dish', id: 'om5xZt9gaNI', cdn: 'photo-1566740933507-3e0cf8460501', author: 'Creative Headline', username: 'creativeheadline', downloaded: '2026-12-03',
+    alt: 'A round white bowl seen from above, holding black beans and yellow rice topped with shredded pork, fried sweet plantains, avocado slices and chopped white onion, on a light wooden table',
+    tags: ['rice', 'beans', 'plantain', 'caribbean', 'latin', 'overhead', 'black'] },
+  { slug: 'deli-sandwich-board', group: 'dish', id: 'Ea_IbQfxm-0', cdn: 'photo-1550507992-eb63ffee0847', author: 'amirali mirhashemian', username: 'amir_v_ali', downloaded: '2026-12-03',
+    alt: 'A sandwich on sesame-crusted bread layered with salami, sliced cheese, tomato, pickles and lettuce, close-up on a wooden board',
+    tags: ['sandwich', 'deli', 'sub', 'close-up', 'warm', 'wood'] },
+  { slug: 'ice-cream-cones', group: 'dish', id: '8beTH4VkhLI', cdn: 'photo-1501443762994-82bd5dace89a', author: 'Brooke Lark', username: 'brookelark', downloaded: '2026-12-03',
+    alt: 'Waffle cones of pastel ice cream topped with blueberries and edible flowers, scattered over crumpled white paper',
+    tags: ['ice-cream', 'dessert', 'cones', 'overhead', 'pink', 'white'] },
+  { slug: 'plated-entree-dish', group: 'dish', id: 'XgCI2ExTr9I', cdn: 'photo-1625862692743-3f57873bb37c', author: 'Emma Houghton', username: 'madebyswish', downloaded: '2026-12-03',
+    alt: 'A seared fish fillet with green beans, blistered tomatoes and a slice of red sausage on a grey stoneware plate, on a polished wooden restaurant table with glasses behind',
+    tags: ['entree', 'main-course', 'restaurant', 'fish', 'close-up', 'wood', 'warm'] },
+  { slug: 'shared-plates-table', group: 'dish', id: '81yZExqt-J8', cdn: 'photo-1633195000232-ca6e3cbcfd41', author: 'Scott Greer', username: 'sgreer', downloaded: '2026-12-03',
+    alt: 'A round wooden table seen from above, crowded with white plates: baked oysters on ice, seafood pasta, risotto, asparagus, a salmon dish and a crème brûlée beside sliced bread',
+    tags: ['shared-plates', 'table', 'restaurant', 'overhead', 'wood', 'warm'] },
+  { slug: 'soup-bowl-bread', group: 'dish', id: 'uBnIROT_p5M', cdn: 'photo-1553881781-4c55163dc5fd', author: 'Sven Brandsma', username: 'seffen99', downloaded: '2026-12-03',
+    alt: 'A blue-patterned bowl of tomato-based soup beside a dark rustic loaf on a round wooden board over a blue checked cloth, from above',
+    tags: ['soup', 'bread', 'tomato', 'overhead', 'blue', 'warm'] },
+  { slug: 'brunch-plate-coffee', group: 'dish', id: '1aeVP7IgcV8', cdn: 'photo-1764480527054-db33eaf227d6', author: 'Kouji Tsuru', username: 'pafuxu', downloaded: '2026-12-03',
+    alt: 'A fried egg on ham, a thick slice of buttered toast and a small green salad on a white plate, beside a cup of black coffee on a tray on a wooden table',
+    tags: ['brunch', 'breakfast', 'eggs', 'toast', 'coffee', 'close-up', 'tall', 'warm'] },
   // ── ingredients (6)
   { slug: 'lemons-on-linen', group: 'ingredient', id: 'HzswivUN-tI', cdn: 'photo-1608322368735-b6b6ec262af7', author: 'Vladimir Gladkov', username: 'vovkapanda',
     alt: 'Whole and halved lemons scattered over rumpled white fabric with deep shadows',
@@ -165,7 +202,7 @@ const PHOTOS: PhotoSrc[] = [
   { slug: 'beacon-hill-snow', group: 'place', id: 'VtqqOg_eHTM', cdn: 'photo-1613937640023-f83c79201287', author: 'Andrew Spencer', username: 'iam_aspencer', location: 'Beacon Hill, Boston, MA, USA',
     alt: 'Large snowflakes falling past dark red brick rowhouses on Beacon Hill',
     tags: ['boston', 'beacon-hill', 'snow', 'winter', 'brick', 'red'] },
-  // ── dining tables / interiors (4)
+  // ── dining tables / interiors (5)
   { slug: 'table-detail-wood', group: 'interior', id: 'txEs7QQJr7Y', cdn: 'photo-1740990619829-d449616c97c0', author: 'yuk', username: 'yukprince',
     alt: 'Corner of a set restaurant table with a folded black napkin, cutlery, a small plate and a water glass beside a curved wooden chair',
     tags: ['interior', 'table', 'restaurant', 'detail', 'wood', 'warm'] },
@@ -178,6 +215,9 @@ const PHOTOS: PhotoSrc[] = [
   { slug: 'bistro-tables-plants', group: 'interior', id: 'ljJ72cUcwiA', cdn: 'photo-1612723445735-bd7fac001311', author: 'Simona Sergi', username: 'i_am_simoesse', downloaded: '2026-11-27',
     alt: 'Wooden tables set with wine glasses and white plates between bentwood chairs, leafy plants along the window behind',
     tags: ['interior', 'table', 'restaurant', 'glassware', 'wood', 'green'] },
+  { slug: 'beer-pints-bar', group: 'interior', id: 'vt0O0Av96R4', cdn: 'photo-1687771454203-97d0b08bbeb2', author: 'Bohdan Stocek', username: 'bohdans', location: 'Prague, Czechia', downloaded: '2026-12-03',
+    alt: 'A wooden paddle holding five small glasses of beer, pale to dark, on a stainless steel bar counter with a drip tray',
+    tags: ['interior', 'bar', 'beer', 'pub', 'glassware', 'steel', 'warm'] },
   // ── textures (4)
   { slug: 'texture-brushed-steel', group: 'texture', id: 'tRrIXmtOmL4', cdn: 'photo-1667892702884-faa077e80d7b', author: 'apryan widodo', username: 'apryan_cahyo',
     alt: 'Brushed stainless steel with fine grain lines and a soft diagonal band of reflected light',

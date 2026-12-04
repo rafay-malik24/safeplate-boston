@@ -196,6 +196,15 @@ export const CUISINE_GROUPS = [
   { id: "mexican", label: "Mexican", has: ["Mexican", "Tacos"] },
   { id: "indian", label: "Indian", has: ["Indian", "Curry"] },
   { id: "market", label: "Market", has: ["Market"] },
+  // From the real data's name keywords (etl/cuisine_keywords.csv, 2026-12-03); the mock roster has none of these.
+  { id: "asian", label: "Chinese, Thai, Japanese & Korean", has: [] },
+  { id: "italian", label: "Italian", has: [] },
+  { id: "mediterranean", label: "Mediterranean & halal", has: [] },
+  { id: "latin", label: "Latin & Caribbean", has: [] },
+  { id: "sandwiches", label: "Sandwiches & deli", has: [] },
+  { id: "salads", label: "Salads & bowls", has: [] },
+  { id: "dessert", label: "Ice cream & dessert", has: [] },
+  { id: "bar", label: "Bars & pubs", has: [] },
 ] as const;
 export type CuisineGroupId = (typeof CUISINE_GROUPS)[number]["id"];
 
