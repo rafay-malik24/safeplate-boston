@@ -10,6 +10,12 @@ const T = (id, x, y, title, desc, w = 175) => ({ id, type: "table", x, y, w, h: 
 const C1 = 640, C2 = 845, C3 = 1050, R1 = 890, R2 = 1040, R3 = 1190;
 C4.render({
   width: 1300, height: 1690,
+  legend: { x: 30, y: 1452, w: 724, cols: 2, items: [
+    { type: "container", text: "Container (runs or stores data)" },
+    { type: "boundary", text: "Container boundary; inner dashed\nboxes group the tables" },
+    { type: "component", text: "Component: the objects in one SQL file;\ntables use the same style, marked [Table]" },
+    { type: "arrow", text: "Relationship: what it does [technology];\nbetween tables, foreign key → referenced table" },
+  ] },
   title: "SafePlate Boston: database components", subtitle: "C4 level 3 · db/schema · arrows between tables: foreign key → referenced table",
   boundaries: [
     { x: 30, y: 270, w: 1240, h: 1150, title: "Database", kind: "[Container: MySQL 8, schema safeplate]" },

@@ -48,6 +48,10 @@ html, body { margin: 0; background: #fff; }
 .component { background: var(--component); border-color: var(--component-line); color: var(--component-ink); }
 .component .k { opacity: .85; }
 .component .d { opacity: 1; }
+/* shared code library: not a container (it doesn't run or store data on its own) */
+.library { background: #e4eefa; border: 2px dashed var(--container); color: var(--component-ink); }
+.library .k { opacity: .9; }
+.library .d { opacity: 1; }
 .table .t { font-size: 15px; letter-spacing: .2px; }
 .table .k { font-size: 12px; }
 .table .d { font-size: 12.5px; margin-top: 5px; }
@@ -65,6 +69,22 @@ html, body { margin: 0; background: #fff; }
   padding: 10px 12px; font-size: 13.5px; line-height: 1.35; color: #3a3220; }
 .note b { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 13px; }
 .note code, .label code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: .95em; }
+
+/* key (legend) */
+.legend { position: absolute; box-sizing: border-box; background: #fff; border: 1.5px solid #c9c9c9; border-radius: 10px;
+  padding: 10px 14px 12px; color: #2a2a2a; }
+.legend__t { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.legend__grid { display: grid; column-gap: 18px; row-gap: 8px; }
+.legend__row { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1.3; }
+.sw { flex: 0 0 52px; height: 32px; box-sizing: border-box; border-radius: 6px; display: block; }
+.sw svg { display: block; }
+.sw--system { background: var(--system); border: 1.5px solid var(--system-line); }
+.sw--external { background: var(--external); border: 1.5px solid var(--external-line); }
+.sw--container { background: var(--container); border: 1.5px solid var(--container-line); }
+.sw--component { background: var(--component); border: 1.5px solid var(--component-line); }
+.sw--library { background: #e4eefa; border: 2px dashed var(--container); }
+.sw--boundary { border: 2px dashed var(--boundary); border-radius: 8px; }
+.sw--note { background: #fff8d8; border: 1.5px solid #d8bf6a; }
 
 /* relationship labels on white boxes */
 .label { position: absolute; box-sizing: border-box; background: #fff; border: 1px solid #e2e2e2; padding: 3px 7px;

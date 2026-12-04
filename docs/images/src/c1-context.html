@@ -8,6 +8,12 @@
 C4.render({
   width: 1200, height: 1010,
   title: "SafePlate Boston: system context", subtitle: "C4 level 1",
+  legend: { x: 940, y: 346, w: 246, items: [
+    { type: "person", text: "Person" },
+    { type: "system", text: "Software system (ours)" },
+    { type: "external", text: "External software\nsystem" },
+    { type: "arrow", text: "Relationship:\nwhat it does\n[technology]" },
+  ] },
   nodes: [
     { id: "diner", type: "person", x: 150, y: 80, w: 330, h: 240, title: "Diner",
       desc: "Boston diners and Northeastern students\nchecking where to eat." },

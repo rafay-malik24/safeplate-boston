@@ -190,6 +190,24 @@ cookies, tokens or locations.
 
 The diagram sources are HTML files in `docs/images/src/`; `node scripts/docs-images/render-diagrams.mjs` renders them.
 
+### Key design decisions
+
+The full reasoning for each one is in the [architecture decision records](docs/decisions/architecture/) and the
+dated [decision log](docs/DECISIONS.md).
+
+| Decision | Why |
+|---|---|
+| **All data logic in handwritten MySQL**: tables, views, stored procedures and triggers, with no ORM ([ADR-002](docs/decisions/architecture/ADR-002-handwritten-sql.md)) | The SQL is the graded part of the course, and keeping every computation in one reviewable place means the API never re-implements it. |
+| **Derived values are computed when read, not stored**: latest result, risk score, recovery time | Stored copies go stale. Every time window is measured from the data's "as of" date, so scores don't drift between data loads. |
+| **Alerts come from a database trigger** | Any new failed inspection alerts its followers, whichever path inserted it. The loader turns the trigger off (`@disable_alerts`) so loading 20 years of history doesn't flood anyone's inbox. |
+| **TypeScript + Fastify instead of Flask** ([ADR-001](docs/decisions/architecture/ADR-001-typescript-fastify.md)) | One language across the app, the API and their shared types. Fastify's per-area plugins and schema validation fit the route table. |
+| **One shared contract for every request and response** ([ADR-003](docs/decisions/architecture/ADR-003-workspaces-shared-zod.md)) | The app and API can't drift apart. The app's built-in sample data follows the same contract, so the screens were built before the API existed. |
+| **Server-side sessions instead of JWTs** | Sessions can be revoked (sign out, delete account). The browser only holds an HttpOnly cookie, and the database stores only a SHA-256 hash of it. |
+| **Two MySQL accounts with least privilege** | The API's account can read and write rows and call procedures, but it can't change the schema. Only the loader's account can. |
+| **A responsive web app, not a native one** ([ADR-004](docs/decisions/architecture/ADR-004-responsive-web-pwa.md)) | One codebase for phones and desktops. Installing it on a phone (PWA) is planned. |
+| **Privacy and fairness by design** | Your location is used for one request and never stored or logged. Pictures are illustrative stock photos, never a restaurant's own photo or logo, so nothing beside a failed inspection looks like a brand's statement. |
+| **Tuned queries on the real data** | Recovery tracking uses indexed `LATERAL` lookups instead of a window over all 220,000 inspections (about 20 s down to 1 s). The risk formula lives in one set-based view. Both stories are in [docs/QUERIES.md](docs/QUERIES.md). |
+
 ## Database
 
 All database logic is handwritten SQL in `db/schema/`: tables, constraints, indexes, views, stored procedures and

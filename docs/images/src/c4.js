@@ -139,6 +139,8 @@
       if (n.align) text.style.justifyContent = n.align;
     }
 
+    if (spec.legend) legend(root, spec.legend);
+
     // notes
     for (const nt of spec.notes || []) {
       const d = el("div", "note", root);
@@ -210,6 +212,38 @@
     window.C4_PROBLEMS = check(root);
   }
 
+  /**
+   * The key: { x, y, w, cols, items: [{ type, text }] }, type = person | system | external | container | db |
+   * component | library | boundary | arrow | note. One small sample per element type, drawn like the diagram's own.
+   */
+  function legend(root, lg) {
+    const box = el("div", "legend", root);
+    Object.assign(box.style, { left: lg.x + "px", top: lg.y + "px", width: lg.w + "px" });
+    el("div", "legend__t", box).textContent = "Key";
+    const grid = el("div", "legend__grid", box);
+    grid.style.gridTemplateColumns = `repeat(${lg.cols || 1}, minmax(0, 1fr))`;
+    for (const it of lg.items) {
+      const row = el("div", "legend__row", grid);
+      const sw = el("span", "sw sw--" + it.type, row);
+      const W = 52, H = 32;
+      if (it.type === "person" || it.type === "db" || it.type === "arrow") {
+        const s = svgEl("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` }, sw);
+        if (it.type === "person") {
+          svgEl("rect", { x: 9, y: 12, width: 34, height: 19, rx: 8, fill: "var(--person)", stroke: "var(--person-line)" }, s);
+          svgEl("circle", { cx: 26, cy: 9, r: 8, fill: "var(--person)", stroke: "var(--person-line)" }, s);
+        } else if (it.type === "db") {
+          svgEl("path", { d: "M8 6 A 18 5 0 0 1 44 6 V 26 A 18 5 0 0 1 8 26 Z", fill: "var(--container-alt)", stroke: "var(--container-alt-line)" }, s);
+          svgEl("path", { d: "M8 6 A 18 5 0 0 0 44 6", fill: "none", stroke: "var(--container-alt-line)" }, s);
+        } else {
+          svgEl("line", { x1: 4, y1: 16, x2: 44, y2: 16, stroke: "var(--line)", "stroke-width": 1.6 }, s);
+          svgEl("path", { d: "M38 10 L48 16 L38 22 Z", fill: "var(--line)" }, s);
+        }
+      }
+      lines(el("span", "legend__x", row), it.text);
+    }
+    box.dataset.check = "legend";
+  }
+
   function check(root) {
     const problems = [];
     const rb = root.getBoundingClientRect();
@@ -223,8 +257,7 @@
       labels.slice(i + 1).forEach((b) => {
         if (hit(ra, rect(b), 1)) problems.push(`labels overlap: "${a.textContent.slice(0, 30)}" / "${b.textContent.slice(0, 30)}"`);
       });
-      if (a.dataset.check === "edge" || a.dataset.check === "note" || a.dataset.check === "label")
-        nodes.forEach((n) => {
+      nodes.forEach((n) => {
           if (hit(ra, rect(n), 1)) problems.push(`label over box ${n.dataset.node}: "${a.textContent.slice(0, 40)}"`);
         });
     });

@@ -6,8 +6,18 @@
 <script src="c4.js"></script>
 <script>
 C4.render({
-  width: 1280, height: 1640,
+  width: 1280, height: 1680,
   title: "SafePlate Boston: containers", subtitle: "C4 level 2",
+  legend: { x: 500, y: 1400, w: 760, cols: 2, items: [
+    { type: "person", text: "Person" },
+    { type: "external", text: "External software system" },
+    { type: "container", text: "Container (runs or stores data)" },
+    { type: "boundary", text: "Software system boundary" },
+    { type: "db", text: "Database container" },
+    { type: "arrow", text: "Relationship: what it does\n[technology]" },
+    { type: "library", text: "Shared code library (compiled into the\nWeb App and the API, not deployed alone)" },
+    { type: "note", text: "Note" },
+  ] },
   boundaries: [
     { x: 30, y: 370, w: 960, h: 990, title: "SafePlate Boston", kind: "[Software System]" },
   ],
@@ -20,8 +30,8 @@ C4.render({
     { id: "web", type: "container", browser: true, x: 380, y: 420, w: 340, h: 190, title: "Web App",
       kind: "Container: React 19 + Vite SPA",
       desc: "Runs in the browser: Nearby map, search,\nrestaurant pages, insights, following\nand alerts, admin demo." },
-    { id: "shared", type: "container", x: 50, y: 640, w: 270, h: 180, title: "Shared contract",
-      kind: "Container: library, TypeScript + zod",
+    { id: "shared", type: "library", x: 50, y: 640, w: 270, h: 180, title: "Shared contract",
+      kind: "Library: TypeScript + zod · shared/",
       desc: "zod schemas and the route\ntable for every /api/v1 call." },
     { id: "api", type: "container", x: 380, y: 730, w: 340, h: 200, title: "API",
       kind: "Container: Node 24 + Fastify 5 + TypeScript",

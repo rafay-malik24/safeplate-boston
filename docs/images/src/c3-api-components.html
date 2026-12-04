@@ -8,8 +8,16 @@
 const P = (id, x, y, title, desc) => ({ id, type: "component", x, y, w: 255, h: 140, title, kind: "Component: Fastify plugin", desc });
 const D = (id, x, title, kind, desc) => ({ id, type: "component", x, y: 1110, w: 214, h: 180, title, kind, desc });
 C4.render({
-  width: 1240, height: 1790,
+  width: 1240, height: 1810,
   title: "SafePlate Boston: API components", subtitle: "C4 level 3 · backend/src",
+  legend: { x: 30, y: 1440, w: 474, items: [
+    { type: "container", text: "Container (runs or stores data)" },
+    { type: "db", text: "Database container" },
+    { type: "library", text: "Shared code library (compiled into the Web App\nand the API, not deployed alone)" },
+    { type: "component", text: "Component: a module in backend/src" },
+    { type: "boundary", text: "Container boundary; the inner dashed box\ngroups the plugins" },
+    { type: "arrow", text: "Relationship: what it does [technology]" },
+  ] },
   boundaries: [
     { x: 30, y: 320, w: 1180, h: 1080, title: "API", kind: "[Container: Node 24 + Fastify 5 + TypeScript]" },
     { group: true, x: 55, y: 640, w: 1130, h: 385, title: "plugins/", kind: "[one Fastify plugin per area, under /api/v1]" },
@@ -17,8 +25,8 @@ C4.render({
   nodes: [
     { id: "web", type: "container", browser: true, x: 150, y: 70, w: 320, h: 180, title: "Web App",
       kind: "Container: React 19 + Vite SPA", desc: "Typed fetchers built from\nthe shared route table." },
-    { id: "shared", type: "container", x: 710, y: 70, w: 320, h: 180, title: "Shared contract",
-      kind: "Container: library, TypeScript + zod", desc: "shared/src/api.ts: method, path,\nauth and schemas per route." },
+    { id: "shared", type: "library", x: 710, y: 70, w: 320, h: 180, title: "Shared contract",
+      kind: "Library: TypeScript + zod · shared/", desc: "shared/src/api.ts: method, path,\nauth and schemas per route." },
 
     { id: "pipe", type: "component", x: 110, y: 370, w: 400, h: 190, title: "HTTP pipeline",
       kind: "Component: app.ts hooks + session.ts",
