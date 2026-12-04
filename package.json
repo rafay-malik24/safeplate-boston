@@ -13,13 +13,23 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "npm run dev -w @safeplate/frontend",
+    "dev": "node scripts/dev.mjs",
+    "dev:mock": "npm run dev -w @safeplate/frontend",
     "dev:lan": "npm run dev:lan -w @safeplate/frontend",
     "build": "npm run build -w @safeplate/frontend",
-    "typecheck": "npm run typecheck -w @safeplate/shared && npm run typecheck -w @safeplate/frontend",
+    "start": "npm run start -w @safeplate/backend",
+    "typecheck": "npm run typecheck -w @safeplate/shared && npm run typecheck -w @safeplate/frontend && npm run typecheck -w @safeplate/backend",
     "test:a11y": "npm run test:a11y -w @safeplate/frontend",
+    "test:api": "npm run test -w @safeplate/backend",
     "licenses": "node scripts/licenses.mjs",
-    "audit:prod": "npm audit --omit=dev"
+    "audit:prod": "npm audit --omit=dev",
+    "setup:env": "node scripts/make-env.mjs",
+    "db:users": "node scripts/db-users.mjs",
+    "db:reset": "node scripts/db-reset.mjs",
+    "db:code": "node scripts/db-reset.mjs --code-only",
+    "db:reset:test": "node scripts/db-reset.mjs --test",
+    "seed:admin": "npm run seed:admin -w @safeplate/backend",
+    "test:e2e": "node frontend/scripts/e2e-real.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

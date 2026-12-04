@@ -7,7 +7,10 @@ import { z } from "zod";
 
 // ---------- Shared primitives ----------
 
-/** RESULT_TYPE.category */
+/**
+ * RESULT_TYPE.category. Boston's result codes map to pass / fail / closed / other (db/schema/02_lookups.sql);
+ * "conditional" is kept for compatibility but the City data has no conditional result.
+ */
 export const ResultCategory = z.enum(["pass", "conditional", "fail", "closed", "other"]);
 /** VIOLATION_TYPE.severity: `*` = 1 (minor), `**` = 2, `***` = 3 (critical) */
 export const Severity = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -40,6 +43,15 @@ export const Neighborhood = z.object({ id: z.number().int().positive(), name: z.
 export const ViolationCategory = z.object({
   slug: z.string().max(40), // pests, temperature, hygiene, equipment, ...
   label: z.string().max(60),
+});
+
+/** A violation type for pickers (most-cited first): the City's wording, SafePlate's plain line, severity, category. */
+export const ViolationType = z.object({
+  code: z.string().max(32),
+  description: z.string().max(500),
+  plain: z.string().max(300).nullable(),
+  severity: Severity,
+  category: z.string().max(40),
 });
 
 // ---------- Establishments ----------
@@ -100,12 +112,12 @@ export const EstablishmentDetail = EstablishmentSummary.extend({
 
 export const Violation = z.object({
   id: z.number().int().positive(), // INSPECTION_VIOLATION.inspection_violation_id
-  code: z.string().max(16),
+  code: z.string().max(32),
   description: z.string().max(500),
   severity: Severity,
   category: z.string().max(40),
   status: z.string().max(20).nullable(), // e.g. Pass / Fail as recorded
-  comments: z.string().max(4000).nullable(),
+  comments: z.string().max(5000).nullable(),
   /** UI: plain-language line shown before the City's wording (SafePlate copy keyed by code). */
   plain: z.string().max(300).nullable().optional(),
 });
@@ -123,6 +135,8 @@ export const Review = z.object({
   rating: z.number().int().min(1).max(5),
   body: z.string().max(2000),
   createdAt: IsoDateTime,
+  /** true on the signed-in user's own review (one review per person per place; posting again replaces it) */
+  mine: z.boolean().optional(),
 });
 
 export const Chain = z.object({
@@ -168,7 +182,7 @@ export const MonthlyResults = z.object({
 
 /** UI: a violation type and how often it was cited in the period (Insights "most common"). */
 export const ViolationCount = z.object({
-  code: z.string().max(16),
+  code: z.string().max(32),
   description: z.string().max(500),
   plain: z.string().max(300).nullable(),
   severity: Severity,
@@ -312,7 +326,10 @@ export const SearchSort = z.enum(["relevance", "name", "risk", "recent"]);
 export const SearchQuery = z.object({
   q: z.string().trim().max(100).optional(),
   neighborhood: z.coerce.number().int().positive().optional(),
+  /** Only places cited for this violation category (VIOLATION_CATEGORY slug) in the 12 months before the as-of date. */
   violation: z.string().max(40).regex(/^[a-z-]+$/).optional(),
+  /** Leave out places cited for this violation category in the 12 months before the as-of date. */
+  excludeViolation: z.string().max(40).regex(/^[a-z-]+$/).optional(),
   result: ResultCategory.optional(),
   sort: SearchSort.default("relevance"),
   limit: Limit(50, 20),
@@ -345,6 +362,27 @@ export const SearchFacets = z.object({
 
 export const LicenseNoParams = z.object({ licenseNo: LicenseNo });
 export const IdParams = z.object({ id: z.coerce.number().int().positive() });
+/**
+ * /insights/recovery. kind: "improved" = places whose latest result is a pass after a fail (one row per place, newest
+ * fail first); "repeat" = places that failed again at the next inspection (is_repeat_failure), one row per place;
+ * "all" = every failed inspection in the 12 months before the as-of date, newest first.
+ */
+export const RecoveryQuery = z.object({
+  kind: z.enum(["improved", "repeat", "all"]).default("all"),
+  neighborhood: z.coerce.number().int().positive().optional(),
+  limit: Limit(100, 50),
+});
+
+/** Boston-wide (or one neighborhood's) recovery numbers for failed inspections in the 12 months before the as-of date. */
+export const RecoverySummary = z.object({
+  failedInspections: z.number().int().nonnegative(),
+  /** share of those fails followed by a pass so far */
+  recoveredShare: z.number().min(0).max(1).nullable(),
+  medianDaysToRecover: z.number().int().nonnegative().nullable(),
+  /** places whose next inspection after a fail was another fail */
+  repeatPlaces: z.number().int().nonnegative(),
+});
+
 export const MinReviewsQuery = z.object({ minReviews: z.coerce.number().int().min(1).max(100).default(3) });
 
 export const ReviewBody = z.object({
@@ -359,7 +397,7 @@ export const AdminInspectionBody = z.object({
   date: IsoDate,
   resultCode: z.string().max(32),
   violations: z
-    .array(z.object({ code: z.string().max(16), status: z.string().max(20).optional(), comments: z.string().max(4000).optional() }))
+    .array(z.object({ code: z.string().max(32), status: z.string().max(20).optional(), comments: z.string().max(4000).optional() }))
     .max(50)
     .default([]),
 });
@@ -393,6 +431,7 @@ export type Result = z.infer<typeof Result>;
 export type LatestResult = z.infer<typeof LatestResult>;
 export type Neighborhood = z.infer<typeof Neighborhood>;
 export type ViolationCategory = z.infer<typeof ViolationCategory>;
+export type ViolationType = z.infer<typeof ViolationType>;
 export type EstablishmentSummary = z.infer<typeof EstablishmentSummary>;
 export type NearbyEstablishment = z.infer<typeof NearbyEstablishment>;
 export type EstablishmentDetail = z.infer<typeof EstablishmentDetail>;
@@ -403,6 +442,8 @@ export type Chain = z.infer<typeof Chain>;
 export type ChainComparison = z.infer<typeof ChainComparison>;
 export type RecoveryInsight = z.infer<typeof RecoveryInsight>;
 export type ReviewsVsInspections = z.infer<typeof ReviewsVsInspections>;
+export type RecoveryQuery = z.infer<typeof RecoveryQuery>;
+export type RecoverySummary = z.infer<typeof RecoverySummary>;
 export type NeighborhoodInsight = z.infer<typeof NeighborhoodInsight>;
 export type User = z.infer<typeof User>;
 export type Follow = z.infer<typeof Follow>;

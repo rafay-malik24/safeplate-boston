@@ -36,8 +36,10 @@ export const routes = {
   chainCompare: { method: "GET", path: "/chains/:id/compare", auth: "public", params: S.IdParams, response: S.ChainComparison },
   neighborhoods: { method: "GET", path: "/neighborhoods", auth: "public", response: z.object({ items: z.array(S.Neighborhood) }) },
   violationCategories: { method: "GET", path: "/violation-categories", auth: "public", response: z.object({ items: z.array(S.ViolationCategory) }) },
+  /** The 40 most-cited violation types in the last 12 months (the admin demo's picker). */
+  violationTypes: { method: "GET", path: "/violation-types", auth: "public", response: z.object({ items: z.array(S.ViolationType) }) },
 
-  recovery: { method: "GET", path: "/insights/recovery", auth: "public", response: z.object({ items: z.array(S.RecoveryInsight) }) },
+  recovery: { method: "GET", path: "/insights/recovery", auth: "public", query: S.RecoveryQuery, response: z.object({ items: z.array(S.RecoveryInsight), summary: S.RecoverySummary }) },
   reviewsVsInspections: { method: "GET", path: "/insights/reviews-vs-inspections", auth: "public", query: S.MinReviewsQuery, response: z.object({ items: z.array(S.ReviewsVsInspections) }) },
   neighborhoodInsights: { method: "GET", path: "/insights/neighborhoods", auth: "public", response: z.object({ items: z.array(S.NeighborhoodInsight), city: S.CityInsight.optional() }) },
 
