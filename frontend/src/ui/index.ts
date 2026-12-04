@@ -19,4 +19,5 @@ export { EmptyState, ErrorState, type EmptyStateProps, type ErrorStateProps } fr
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
 export { Carousel, type CarouselProps } from "./Carousel";
 export { cx, vars } from "./cx";
+export { AsOfProvider, asOfSuffix, useAsOf, type AsOf } from "./asOf";
 export * from "./format";

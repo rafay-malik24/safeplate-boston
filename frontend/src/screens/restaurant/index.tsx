@@ -1,12 +1,13 @@
 /**
  * Restaurant `/r/:licenseNo` (design-lab/ui/restaurant-a.js, option A Store page, built from restaurant-parts.js):
  * a wide photo with the info card over it (name, cuisine · neighborhood · distance, address, license, followers),
- * a sticky Overview · Inspections · Violations · Compare section nav (scroll spy, focus never hidden under it), and
- * stacked sections. Desktop keeps the latest City result, SafePlate's risk estimate and Follow in a sticky side
+ * a sticky Overview · Inspections · Violations · Compare · Reviews section nav (scroll spy, focus never hidden under
+ * it), and stacked sections. Desktop keeps the latest City result, SafePlate's risk estimate and Follow in a sticky side
  * panel; the phone shows them in the card and gets a compact header (Back, name, Follow) once the photo scrolls away.
  * Inspections = option D's timeline (restaurant-d.js: visit slots → the selected visit in plain language).
  * Compare = how the estimate sits among Boston / neighborhood kitchens, the chain's other locations
- * (/chains/:id) and nearby kitchens. Opened from a card, the tapped photo and name show at once (useZoomSeed)
+ * (/chains/:id) and nearby kitchens. Reviews = diners' opinions next to (never mixed with) the City's results.
+ * Opened from a card, the tapped photo and name show at once (useZoomSeed)
  * while the data loads. `?visit=YYYY-MM-DD` opens the timeline on that visit. Unknown license → not found.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -16,12 +17,13 @@ import { Credit, MobileHeader, NAV, Screen, TAB_ROOT, useIsDesktop, useLayer, us
 import { isApiError, placeDistanceM, useCachedSummary, useEstablishment, useInspections, useNearby } from "../../data";
 import {
   Button, Carousel, EmptyState, ErrorState, Icon, IconButton, PlaceCard, PlacePhoto, ResultMark, RiskMeter, Skeleton, TextLink,
-  cx, formatDate, formatDistance, placeName, plural, useShimmerSync,
+  cx, formatDate, formatDistance, placeName, plural, useAsOf, useShimmerSync,
 } from "../../ui";
-import { allViolations, ago, SEVERITY, SEV_LINE, slug, visitsOf, visitSummary, type Visit } from "./facts";
+import { allViolations, ago, latestDecided, SEVERITY, SEV_LINE, slug, visitsOf, visitSummary, type Visit } from "./facts";
 import { useFollowActions, type FollowActions } from "./follow";
 import { About, ChainCard, Groups, ResultKey, RiskBlock, SevGlyph, SevTiles, ViolationItem } from "./parts";
 import { cardPhoto, heroPhoto } from "./photo";
+import { Reviews, reviewSummaryLine } from "./Reviews";
 import { Swarm } from "./Swarm";
 import { Timeline } from "./Timeline";
 import "./restaurant.css";
@@ -31,6 +33,7 @@ const SECTIONS = [
   { id: "inspections", label: "Inspections" },
   { id: "violations", label: "Violations" },
   { id: "compare", label: "Compare" },
+  { id: "reviews", label: "Reviews" },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
 
@@ -85,7 +88,8 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
   const follow = useFollowActions();
   const uid = useId();
   const name = placeName(p);
-  const latest = visits[0] ?? null;
+  const asOf = useAsOf();
+  const latest = latestDecided(visits);
   const since = visits.length ? visits[visits.length - 1]!.date : null;
   const dist = placeDistanceM(p, area.origin);
   const hero = heroPhoto(p);
@@ -125,7 +129,7 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
       raf = 0;
       const top = sc.scrollTop, off = offset();
       let id: SectionId = "overview";
-      if (top >= sc.scrollHeight - sc.clientHeight - 2) id = "compare";
+      if (top >= sc.scrollHeight - sc.clientHeight - 2) id = "reviews";
       else for (const s of SECTIONS) { const h = heads.current[s.id]; if (h && topOf(h) - off <= top + 8) id = s.id; }
       setCurrent(id);
       if (mobile && heroEl.current) setBarOn(heroEl.current.getBoundingClientRect().bottom - sc.getBoundingClientRect().top <= 100);
@@ -185,7 +189,7 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
   const heroBox = (
     <div className="ra-hero" ref={heroEl}>
       <PlacePhoto name={name} src={hero?.src} srcSet={hero?.srcSet} sizes={mobile ? "100vw" : "1140px"} eager neighborhood={hood} result={latest?.category ?? null} />
-      {hero ? <p className="ra-hero__cap">{mobile ? "Stock photo" : "Stock photo, not this kitchen"}</p> : null}
+      {hero ? <p className="ra-hero__cap">{mobile ? "Illustrative photo" : "Illustrative photo, not this kitchen"}</p> : null}
       {mobile ? (
         <div className="ra-hero__btns">
           <HeroBack />
@@ -249,7 +253,7 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
       <h2 className="ra-panel__t">Latest City result</h2>
       <ResultMark category={latest.category} date={latest.date} />
       <p className="ra-when">
-        Inspected <b>{ago(latest.date).toLowerCase()}</b> · {visitSummary(latest)}{latest.corrected ? ` · ${latest.corrected} corrected on site` : ""}
+        Inspected <b>{ago(latest.date, asOf.ref).toLowerCase()}</b> · {visitSummary(latest)}{latest.corrected ? ` · ${latest.corrected} corrected on site` : ""}
       </p>
       {latest.total ? <SevTiles counts={latest.counts} label="Violations at the latest visit by severity" /> : null}
       {latest.total ? <TextLink onClick={() => jump("overview")}>What the inspector found</TextLink> : null}
@@ -317,12 +321,15 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
       )) : <p className="rd-none"><Icon name="check" size={18} />No violations recorded at any of these visits.</p>}
     </div>);
 
-  const compare = section("compare", "Compare", "Each dot is one licensed kitchen · as of Nov 1, 2026",
+  const compare = section("compare", "Compare", `Each dot is one licensed kitchen${asOf.label ? ` · as of ${asOf.label}` : ""}`,
     <div className="ra-stack" key="c">
       <div className="rd-card"><Swarm place={p} scopes={p.riskCompare ?? []} /></div>
       {p.chain ? <div className="rd-card"><ChainCard place={p} level={3} /></div> : null}
       <Nearby place={p} follow={follow} />
     </div>);
+
+  const reviews = section("reviews", "Reviews", reviewSummaryLine(p.reviewSummary),
+    <div className="rd-card" key="r"><Reviews place={p} level={3} /></div>);
 
   const aside = desktop ? (
     <aside className="ra-aside" aria-label="Latest result and Follow">
@@ -359,6 +366,7 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
           {inspections}
           {violations}
           {compare}
+          {reviews}
           <Credit />
         </div>
         {aside}
@@ -427,6 +435,7 @@ function Nearby({ place, follow }: { place: EstablishmentDetail; follow: FollowA
 }
 
 function NotFound({ licenseNo }: { licenseNo: string }) {
+  const asOf = useAsOf();
   return (
     <div className="ra rd-root rx-state">
       <MobileHeader back />
@@ -435,7 +444,7 @@ function NotFound({ licenseNo }: { licenseNo: string }) {
         icon="search"
         level={2}
         title="We couldn't find that restaurant"
-        body={<>There's no licensed food establishment with license number <b className="rx-mono">{licenseNo || "(none)"}</b> in the City's data as of Nov 1, 2026. It may have closed, or the link may be mistyped.</>}
+        body={<>There's no licensed food establishment with license number <b className="rx-mono">{licenseNo || "(none)"}</b> in the City's data{asOf.label ? ` as of ${asOf.label}` : ""}. It may have closed, or the link may be mistyped.</>}
         actions={<>
           <Button variant="primary" icon="search" to="/search" state={{ sp: { nav: "tab" } }}>Search restaurants</Button>
           <Button variant="secondary" icon="home" to="/" state={{ sp: { nav: "tab" } }}>Go to Home</Button>

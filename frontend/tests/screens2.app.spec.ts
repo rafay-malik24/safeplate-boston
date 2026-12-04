@@ -13,27 +13,38 @@ const ROUTES = [
   "/r/L-282342", "/r/L-282342?visit=2024-07-15", "/r/NO-SUCH-1", "/r/L-282342?mockError=establishment",
   "/chains/1", "/chains/3", "/chains/999", "/chains/1?mockError=chainCompare",
   "/search", "/search?result=fail&sort=risk", "/search?q=zzzzqq", "/search?cuisine=bakery&hood=south-end&inspected=90&risk=0-39",
-  "/search?preset=improved&sort=recent", "/search?preset=recent&sort=recent&cuisines=bakery&results=pass&riskMax=39&withinDays=90&neighborhoods=4",
+  "/search?preset=improved&sort=recent", "/search?preset=recent&sort=recent&cuisines=bakery&results=pass&riskMax=39&withinDays=90&neighborhoods=3",
+  "/search?viol=pests&noviol=temperature", "/r/L-282342?mockError=reviews",
 ];
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const isMobile = () => test.info().project.name === "app-mobile";
 const TOP = "#main .sp-layer:not(.is-parked):not([inert])";
-/** other screens are built in parallel; a broken chunk of theirs (preloaded on idle) isn't this file's failure */
-const OTHER = /\/src\/screens\/(?!restaurant|chain|search)[a-z-]+\//;
 
 test.beforeEach(async ({ page }) => {
   await page.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ contentType: "image/png", body: PNG }));
 });
 
+/** every console error and page error counts, whichever screen's code it comes from (preloaded chunks included) */
 function watchErrors(page: Page) {
   const errors: string[] = [];
-  page.on("pageerror", (e) => { if (!OTHER.test(e.stack ?? "")) errors.push(e.message); });
-  page.on("console", (m: ConsoleMessage) => {
-    if (m.type() !== "error" || OTHER.test(m.location()?.url ?? "") || OTHER.test(m.text())) return;
-    errors.push(m.text());
-  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m: ConsoleMessage) => { if (m.type() === "error") errors.push(`${m.text()} (${m.location()?.url ?? ""})`); });
   return () => errors.filter((e) => !/Download the React DevTools/.test(e));
+}
+
+/** finite animations (page transitions, reveals, fades) have finished: axe never reads a half-faded colour */
+async function calm(page: Page) {
+  await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // a scroll or state change may start a transition a frame later (the phone's compact bar fading in): settle twice
+    for (let i = 0; i < 3; i++) {
+      await frame();
+      const running = document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+      if (!running.length) break;
+      await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+    }
+  });
 }
 
 async function settled(page: Page) {
@@ -43,10 +54,12 @@ async function settled(page: Page) {
   await expect(top.locator(".sp-screen__skel")).toHaveCount(0);
   await expect(page.locator("#main .sp-layer:not(.is-parked)")).toHaveCount(1);
   await expect(top.locator("[aria-busy='true']")).toHaveCount(0);
+  await calm(page);
   await page.waitForTimeout(250);
 }
 
 async function audit(page: Page, label: string) {
+  await calm(page);
   const violations = (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
   const report = violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.slice(0, 4).map((n) => n.target.join(" ")).join("\n    ")}`).join("\n");
   expect(violations, `${label}\n${report}`).toEqual([]);
@@ -235,7 +248,8 @@ test("chain: the table sorts by keyboard (desktop) and each location opens its p
   await expect(table.locator("thead th[aria-sort]")).toHaveCount(1);
   await table.locator("tbody tr").first().getByRole("link").click();
   await settled(page);
-  await expect(page.locator(`${TOP} h1`)).toHaveText("Copper Café");
+  // chain locations carry the City's store number ("Copper Café No. 4417"), shown as published
+  await expect(page.locator(`${TOP} h1`)).toHaveText(/^Copper Café( No\. \d{4})?$/);
 });
 
 test("chain: phone cards open the location's Restaurant page", async ({ page }) => {
@@ -245,7 +259,7 @@ test("chain: phone cards open the location's Restaurant page", async ({ page }) 
   await expect(page.locator(`${TOP} .ch-card`)).toHaveCount(3);
   await page.locator(`${TOP} .ch-card`).first().getByRole("link").click();
   await settled(page);
-  await expect(page.locator(`${TOP} h1`)).toHaveText("Juniper Grill");
+  await expect(page.locator(`${TOP} h1`)).toHaveText(/^Juniper Grill( No\. \d{4})?$/);
 });
 
 /* ------------------------------------------------------------------ Search */
@@ -297,9 +311,9 @@ test("search: a pre-filtered link opens with its filters on", async ({ page }) =
 });
 
 test("search: Home's API-style params are accepted, rewritten, and a preset shows as a removable pill + heading", async ({ page }) => {
-  await page.goto("/search?preset=recent&sort=recent&cuisines=bakery&results=pass&riskMax=39&withinDays=90&neighborhoods=4");
+  await page.goto("/search?preset=recent&sort=recent&cuisines=bakery&results=pass&riskMax=39&withinDays=90&neighborhoods=3");
   await settled(page);
-  await expect(page).toHaveURL(/\/search\?result=pass&risk=0-39&hood=beacon-hill&cuisine=bakery&inspected=90&sort=recent&preset=recent$/);
+  await expect(page).toHaveURL(/\/search\?result=pass&risk=0-39&hood=beacon-hill&cuisine=bakery&inspected=90&sort=recent&preset=recent$/); // neighborhood 3 = Beacon Hill
   await expect(page.locator(`${TOP} h1`)).toHaveText("Recently inspected");
   for (const name of [/^Result filter: Pass$/, /^Risk filter: Risk under 40$/, /^Neighborhood filter: Beacon Hill$/, /^Cuisine filter: Bakery/, /^Inspected filter: Last 3 months$/])
     await expect(page.locator(TOP).getByRole("button", { name })).toBeVisible();

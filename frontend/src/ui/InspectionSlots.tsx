@@ -3,11 +3,14 @@
  * slots, like a reservation app's time slots: "Oct 27" over the result's icon + word. A slot can open that visit
  * (`href` per item → Link), select it (`onSelect` → button, aria-pressed), or be static. "+N more" links to
  * the rest (hidden on the phone, where three slots fill the row). Status colours stay the sticker's own.
+ * A date outside the data's year shows its year ("Aug 31, 2025"); in a narrow slot the year wraps onto its own line
+ * after the comma instead of running into the next slot.
  */
 import type { ResultCategory } from "@safeplate/shared";
 import { Link, type To } from "react-router";
 import { cx, vars } from "./cx";
-import { AS_OF_YEAR, formatShort, plural, RESULT_LABEL, yearOf } from "./format";
+import { useAsOf } from "./asOf";
+import { formatShort, plural, RESULT_LABEL, yearOf } from "./format";
 import { Icon } from "./Icon";
 import { resultIcon, resultTone } from "./ResultMark";
 
@@ -43,8 +46,8 @@ function SlotFace({ item, sr, currentYear }: { item: SlotItem; sr: string; curre
   return (
     <span className={cx("uk-status", `uk-status--${resultTone(item.category)}`, "uk-status--sm", "uk-st")}>
       <time className="uk-st__d" dateTime={item.date}>
-        {formatShort(item.date, showYear)}
-        {showYear ? null : <span className="sr-only">, {y}</span>}
+        <span>{formatShort(item.date)}{showYear ? "," : null}</span>
+        {showYear ? <span>{y}</span> : <span className="sr-only">, {y}</span>}
       </time>
       <span className="sr-only">: </span>
       <Icon name={resultIcon(item.category)} size={14} />
@@ -54,7 +57,9 @@ function SlotFace({ item, sr, currentYear }: { item: SlotItem; sr: string; curre
   );
 }
 
-export function InspectionSlots({ items, name, max = 3, moreHref, total, selected, onSelect, currentYear = AS_OF_YEAR, className }: InspectionSlotsProps) {
+export function InspectionSlots({ items, name, max = 3, moreHref, total, selected, onSelect, currentYear: year, className }: InspectionSlotsProps) {
+  const asOf = useAsOf();
+  const currentYear = year ?? asOf.year;
   if (!items.length) return <p className={cx("uk-slots--empty", className)}>No inspections on record yet.</p>;
   const shown = items.slice(0, max);
   const count = total ?? items.length;

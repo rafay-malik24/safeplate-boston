@@ -65,17 +65,20 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   label: string;
   hint?: ReactNode;
   error?: string | null;
+  /** content under the textarea, before the error (a character counter); give it an id in aria-describedby */
+  after?: ReactNode;
   className?: string;
 }
-export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, hint, error, className, id: idProp, ...rest }, ref) {
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, hint, error, after, className, id: idProp, ...rest }, ref) {
   const auto = useId();
   const id = idProp ?? auto;
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-err` : null].filter(Boolean).join(" ") || undefined;
+  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-err` : null, rest["aria-describedby"]].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cx("uk-field", className)}>
       <label className="uk-label" htmlFor={id}>{label}</label>
       {hint ? <p className="uk-hint" id={`${id}-hint`}>{hint}</p> : null}
-      <textarea ref={ref} id={id} className="uk-input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...rest} />
+      <textarea ref={ref} id={id} className="uk-input" aria-invalid={error ? true : undefined} {...rest} aria-describedby={describedBy} />
+      {after}
       {error ? <FieldError id={`${id}-err`}>{error}</FieldError> : null}
     </div>
   );

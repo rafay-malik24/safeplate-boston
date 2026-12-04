@@ -1,23 +1,13 @@
 /**
- * Small helpers shared by the Following, Insights, Account and Admin screens: card photos from the mock photoUrl,
- * the data's clock and Boston calendar labels ("2 h ago", "Yesterday", "Thu, Oct 29"), and plain-language counts.
+ * Small helpers shared by the Following, Insights, Account and Admin screens: card photos (data/photos.ts: the
+ * cuisine group's illustrative dish, a neutral room after a fail, or the designed tile), the data's clock and Boston
+ * calendar labels ("2 h ago", "Yesterday", "Thu, Oct 29"), and plain-language counts.
  */
-import type { EstablishmentSummary } from "@safeplate/shared";
-import { MOCK_NOW_ISO, mediaIdFromPhotoUrl } from "../../data";
-import { mediaSrc } from "../../ui";
+import { dataNowMs, placePhoto } from "../../data";
 
-/** responsive renditions for a place's photoUrl (licensed mock dish shots), or null → the designed tile */
-export function photoOf(p: Pick<EstablishmentSummary, "photoUrl"> | null | undefined): { src: string; srcSet: string } | null {
-  const id = mediaIdFromPhotoUrl(p?.photoUrl);
-  return id ? mediaSrc(id) : null;
-}
-
-/**
- * The data's "now": the mock clock starts at Nov 1, 2026, 9:30 AM in Boston and ticks with the session, so an
- * alert created a minute ago reads "1 min ago". (With the real API this becomes Date.now().)
- */
-const BOOT = Date.now();
-export const dataNowMs = () => Date.parse(MOCK_NOW_ISO) + Math.max(0, Date.now() - BOOT);
+/** responsive renditions for a place's picture, or null → the designed tile */
+export const photoOf = placePhoto;
+export { dataNowMs };
 
 const TZ = "America/New_York";
 const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });

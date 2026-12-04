@@ -5,7 +5,7 @@
  * at 80 m a minute), the craving group from the cuisine group. Every fact is the row's own.
  */
 import type { NearbyEstablishment, ResultCategory } from "@safeplate/shared";
-import { foodGroupOf, mediaIdFromPhotoUrl, walkMinutes, type FoodGroup } from "../../data";
+import { foodGroupOf, placeMediaId, walkMinutes, type FoodGroup } from "../../data";
 import { placeName } from "../../ui";
 
 export const AREAS = 4;
@@ -68,8 +68,8 @@ export function buildField(rows: readonly NearbyEstablishment[]): { plates: Plat
     const out: typeof picked = [];
     let bad = 0;
     while (pool.length) {
-      const recent = out.slice(-9).map((o) => o.r.photoUrl);
-      let k = pool.findIndex((c) => !c.r.photoUrl || !recent.includes(c.r.photoUrl));
+      const recent = out.slice(-9).map((o) => placeMediaId(o.r));
+      let k = pool.findIndex((c) => { const id = placeMediaId(c.r); return !id || !recent.includes(id); });
       if (k < 0) { k = 0; bad++; }
       out.push(pool[k]!);
       pool.splice(k, 1);
@@ -79,7 +79,7 @@ export function buildField(rows: readonly NearbyEstablishment[]): { plates: Plat
 
   const rand = rng(821);
   const plates = best.map(({ r, walk }, i): Plate => {
-    const photo = mediaIdFromPhotoUrl(r.photoUrl);
+    const photo = placeMediaId(r);
     const zoom = (photo && ZOOM[photo]) || 1.02;
     const rot = Math.round(rand() * 360), ox = Math.round(30 + rand() * 40), oy = Math.round(30 + rand() * 40);
     return {

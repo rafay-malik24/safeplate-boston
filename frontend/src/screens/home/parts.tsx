@@ -6,16 +6,11 @@
 import type { CityStats, EstablishmentSummary } from "@safeplate/shared";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { mediaIdFromPhotoUrl, placeDistanceM, useFollowToggle, type LatLng } from "../../data";
-import { Button, formatDistance, Icon, mediaSrc, PlaceCard, PlacePhoto, PlaceRow, placeName, useToast, type SlotItem } from "../../ui";
-import { AS_OF_LABEL } from "../../ui/format";
+import { CUISINE_MEDIA, placeDistanceM, placePhoto, useFollowToggle, type LatLng } from "../../data";
+import { Button, formatDate, formatDistance, Icon, mediaSrc, PlaceCard, PlacePhoto, PlaceRow, placeName, useAsOf, useToast, type SlotItem } from "../../ui";
 
-/** the place's photo as a responsive srcset (the mock serves /media/<stem>-960.webp); null → the designed tile */
-export function photoOf(p: Pick<EstablishmentSummary, "photoUrl">): { src: string; srcSet?: string } | null {
-  const id = mediaIdFromPhotoUrl(p.photoUrl);
-  if (id) return mediaSrc(id);
-  return p.photoUrl ? { src: p.photoUrl } : null;
-}
+/** the place's picture (the cuisine group's illustrative dish, a neutral room after a fail); null → the designed tile */
+export const photoOf = placePhoto;
 
 /** "0.4 mi" from the origin the location chip chose */
 export function distanceLabel(p: EstablishmentSummary, from: LatLng): string | null {
@@ -49,11 +44,6 @@ export function FeedCard({ p, from, layout = "tile", extra, eager }: { p: Establ
   return layout === "row" ? <PlaceRow {...props} /> : <PlaceCard {...props} />;
 }
 
-/** the cuisine tiles' dish photos (kit.js PHOTO_BY_GROUP): a generic dish per group, never a restaurant */
-const GROUP_PHOTO: Record<string, string> = {
-  bakery: "croissants-baking-sheet", noodles: "pho-overhead", seafood: "sushi-salmon-pink", grill: "eggs-carton-grid",
-  pizza: "pizza-slice-paper", mexican: "tacos-beef-cilantro", indian: "curry-steel-bowls", market: "bell-peppers-market",
-};
 
 /** K.categories: 64 px round photo tiles + label; tap again to clear. Selected = ring + check + bold label. */
 export function Cuisines({ items, value, onChange }: { items: readonly { id: string; label: string }[]; value: string | null; onChange: (id: string | null) => void }) {
@@ -61,7 +51,7 @@ export function Cuisines({ items, value, onChange }: { items: readonly { id: str
     <div className="uk-hscroll uk-cats ha-cats" role="group" aria-label="Cuisines">
       {items.map((it) => {
         const on = value === it.id;
-        const ph = mediaSrc(GROUP_PHOTO[it.id] ?? "table-detail-wood", [480]);
+        const ph = mediaSrc(CUISINE_MEDIA[it.id] ?? "table-detail-wood", [480]);
         return (
           <button key={it.id} type="button" className="uk-cat" aria-pressed={on} onClick={() => onChange(on ? null : it.id)}>
             <span className="uk-cat__media">
@@ -100,14 +90,15 @@ export function ChooseCard({ places, where }: { places: EstablishmentSummary[]; 
   );
 }
 
-/** the Boston numbers: "71% passed their latest inspection, across 3,184 licensed kitchens" */
+/** the Boston numbers from /meta: "N% of inspections passed in the 12 months to <date>, across N licensed kitchens" */
 export function CityCard({ stats }: { stats: CityStats }) {
+  const asOf = useAsOf();
   return (
     <div className="ha-city">
       <div>
-        <p className="ha-city__k">Boston · as of {AS_OF_LABEL}</p>
+        <p className="ha-city__k">Boston · {asOf.label ? `as of ${asOf.label}` : `12 months to ${formatDate(stats.periodEnd)}`}</p>
         <p className="ha-city__n">{Math.round(stats.passRate * 100)}% passed</p>
-        <p className="ha-city__t">their latest inspection, across {stats.establishments.toLocaleString("en-US")} licensed kitchens.</p>
+        <p className="ha-city__t">of {stats.inspections.toLocaleString("en-US")} inspections in the 12 months to {formatDate(stats.periodEnd)}, across {stats.establishments.toLocaleString("en-US")} licensed kitchens.</p>
       </div>
       <Button to="/insights" variant="secondary" iconEnd="chevron-right">See insights</Button>
     </div>

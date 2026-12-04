@@ -3,13 +3,14 @@
  * as a dated slot grouped under its year, newest first (ARIA tabs: arrow keys / Home / End move and select, one tab
  * stop). The selected visit opens below: its result, what the result means, the severity counts, what changed since
  * the visit before, its violations grouped Critical / Major / Minor in plain language, and Older / Newer buttons.
- * A slot link from a card (/r/:id?visit=YYYY-MM-DD) opens on that visit.
+ * After a fail it says what happened next ("Passed again 18 days later"). Rows the City filed without a pass or fail
+ * show as "Other". A slot link from a card (/r/:id?visit=YYYY-MM-DD) opens on that visit.
  */
 import { animate } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAnnounce, useReduceMotion } from "../../app";
-import { Button, Icon, ResultMark, cx, formatLong, formatShort, resultIcon, resultTone, RESULT_LABEL } from "../../ui";
-import { ago, changeLine, RESULT_LINE, RESULT_WORD, SEV, SEVERITY, visitSummary, type Visit } from "./facts";
+import { Button, Icon, ResultMark, cx, formatLong, formatShort, resultIcon, resultTone, useAsOf, RESULT_LABEL } from "../../ui";
+import { afterFailLine, ago, changeLine, RESULT_LINE, RESULT_WORD, SEV, SEVERITY, visitSummary, type Visit } from "./facts";
 import { Groups, SevGlyph } from "./parts";
 
 export interface TimelineProps {
@@ -32,6 +33,7 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
   const user = useRef(false);
   const reduce = useReduceMotion();
   const announce = useAnnounce();
+  const { ref } = useAsOf();
 
   // keep the selected slot in the row's view (no page scroll)
   const reveal = (i: number, smooth: boolean) => {
@@ -51,7 +53,8 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
     if (focus) tabs.current[i]?.focus({ preventScroll: true });
     reveal(i, true);
     const v = visits[i]!;
-    announce(`${formatLong(v.date)}: ${RESULT_WORD[v.category]}, ${visitSummary(v).toLowerCase()}`);
+    const after = afterFailLine(v);
+    announce(`${formatLong(v.date)}: ${RESULT_WORD[v.category]}, ${visitSummary(v).toLowerCase()}${after ? `. ${after}` : ""}`);
   };
 
   // after a pick: keep the panel's top in view and fade the new visit in (transform + opacity, none under reduced motion)
@@ -87,7 +90,14 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
   const v = visits[sel]!;
   const pv = visits[sel + 1] ?? null;
   const nv = sel > 0 ? visits[sel - 1]! : null;
-  const kick = v.i === 0 ? `Latest visit · ${ago(v.date)}` : v.reinspection ? `Follow-up visit · ${v.gap} days after a fail` : `Visit ${n - v.i} of ${n} · ${ago(v.date)}`;
+  const before = visits.slice(sel + 1).find((x) => x.category !== "other") ?? null;
+  const kick = v.category === "other" ? `City record · ${ago(v.date, ref)}`
+    : v.i === 0 ? `Latest visit · ${ago(v.date, ref)}`
+    : v.reinspection ? `Follow-up visit · ${v.gap} days after a fail`
+    : `Visit ${n - v.i} of ${n} · ${ago(v.date, ref)}`;
+  const after = afterFailLine(v);
+  // the City's own wording when it says more than the sticker ("Failed, more time given to fix")
+  const wording = v.code === "HE_Pass" || v.code === "HE_Fail" || !v.label ? null : v.label;
   const sum = visitSummary(v) + (v.corrected ? ` · ${v.corrected} corrected during the visit` : "");
   const tabId = (i: number) => `${uid}-t${i}`;
 
@@ -137,7 +147,9 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
           <p className="rx-cap">{kick}</p>
           <h3 className="rx-v__date">{formatLong(v.date)}</h3>
           <div className="rx-v__line"><ResultMark category={v.category} date={v.date} /><span className="rx-v__sum">{sum}</span></div>
+          {wording ? <p className="rx-v__city">City result: {wording}</p> : null}
           <p className="rx-v__what">{RESULT_LINE[v.category]}</p>
+          {after ? <p className={cx("rx-v__after", v.passedAgain && "is-pass")}><Icon name={v.passedAgain ? "check" : "history"} size={16} />{after}</p> : null}
           {v.total ? (
             <ul className="rx-v__sev" aria-label="Violations at this visit by severity">
               {SEV.map((s) => (
@@ -145,7 +157,7 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
               ))}
             </ul>
           ) : null}
-          <p className="rx-v__chg"><Icon name="history" size={16} />{changeLine(v, pv)}</p>
+          <p className="rx-v__chg"><Icon name="history" size={16} />{changeLine(v, before)}</p>
         </div>
         <div className="rx-v__body"><Groups visit={v} level={4} lines /></div>
         {n > 1 ? (

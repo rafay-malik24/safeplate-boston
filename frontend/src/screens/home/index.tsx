@@ -26,8 +26,8 @@ import "./home.css";
 const NEAR_M = 2575;
 const RESULTS = [
   { id: "pass", label: "Pass", icon: "pass" },
-  { id: "conditional", label: "Conditional", icon: "conditional" },
   { id: "fail", label: "Fail", icon: "fail" },
+  { id: "closed", label: "Closed", icon: "store" },
 ] as const;
 type ResultId = (typeof RESULTS)[number]["id"];
 
@@ -92,7 +92,8 @@ export default function HomeScreen() {
   const me = useMe();
   const follows = useFollows();
   const alerts = useAlerts();
-  const improved = useMostImproved({ limit: 80 });
+  // "Most improved" = /insights/recovery?kind=improved (latest result a pass after a fail), in the chosen neighborhood
+  const improved = useMostImproved({ limit: 100, neighborhood: hoodId });
   const meta = useMeta();
 
   const anyFilter = !!(f.group || sheetCount(f) || !near);

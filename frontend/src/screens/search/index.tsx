@@ -1,30 +1,29 @@
 /**
  * Search `/search` (design-lab/ui/search.js): a search field with suggestions (recent searches kept on this device
  * only, cuisines, neighborhoods; restaurants with their dated result as you type), filter pills (Result, Risk,
- * Neighborhood, Cuisine, Inspected) + Sort — desktop pills open popovers and "All filters" a side panel; on the phone
+ * Neighborhood, Cuisine, Inspected, Violations) + Sort — desktop pills open popovers and "All filters" a side panel; on the phone
  * every pill opens a bottom sheet — a live result count (announced politely), results as cards (desktop grid) or
  * rows (phone) loaded a page at a time (useSearch, "Show more kitchens"), and empty / error states.
  *
  * The query and filters live in the URL (see ./params.ts for every parameter: q, result, hood, cuisine, inspected,
- * risk, sort, preset, focus; the API-style names Home writes are accepted and rewritten), written with
+ * risk, viol, noviol, sort, preset, focus; the API-style names Home writes are accepted and rewritten), written with
  * setSearchParams(…, { replace: true }) so the page updates in place, Back leaves Search, and Home's "See all" links
  * (/search?…) open pre-filtered. `preset` shows a Home row's list ("Recently inspected", "Most improved") as a
- * removable pill and the heading. The field takes focus on arrival only from a search entry (?focus=1 or router
+ * removable pill and the heading; a Violations filter ("Cited: Pests", "Not cited: Temperature") shows as removable chips. The field takes focus on arrival only from a search entry (?focus=1 or router
  * state { focusSearch: true }).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
 import type { EstablishmentSummary } from "@safeplate/shared";
-import { Credit, Screen, useAnnounce, useArea, useIsDesktop, useLayer, useReduceMotion, useUnreadAlerts } from "../../app";
-import { getApi, mostImproved, placeDistanceM, qk, useNeighborhoods, useSearch } from "../../data";
+import { Credit, PushedBack, Screen, useAnnounce, useArea, useIsDesktop, useLayer, useReduceMotion, useUnreadAlerts } from "../../app";
+import { placeDistanceM, useMostImproved, useNeighborhoods, useSearch, useViolationCategories } from "../../data";
 import {
-  Button, Chip, ErrorState, FilterPill, Icon, IconButton, PlaceCard, PlaceRow, Sheet, SkeletonCard, cx, formatDate, formatDistance, plural, AS_OF_LABEL,
+  Button, Chip, ErrorState, FilterPill, Icon, IconButton, PlaceCard, PlaceRow, Sheet, SkeletonCard, cx, formatDate, formatDistance, plural, useAsOf,
 } from "../../ui";
 import { slug } from "../restaurant/facts";
 import { useFollowActions } from "../restaurant/follow";
 import { cardPhoto } from "../restaurant/photo";
-import { FacetUI, SortFacet, groupLabel, orderHoods, pillText, type FacetCtx } from "./Facets";
+import { FacetUI, SortFacet, groupLabel, orderHoods, pillText, violChips, type FacetCtx } from "./Facets";
 import { Field, type Choice, type FieldHandle } from "./Field";
 import { improvedSearch } from "./improved";
 import { activeFacets, ALIASES, clearAll, clearFacet, FACETS, parseFilters, PRESET_META, SORTS, toQuery, writeFilters, type FacetId, type Filters } from "./params";
@@ -49,6 +48,9 @@ export default function SearchScreen() {
   const unread = useUnreadAlerts();
 
   const f = useMemo(() => parseFilters(sp), [sp]);
+  const asOf = useAsOf();
+  const catsQ = useViolationCategories();
+  const cats = useMemo(() => catsQ.data?.items ?? [], [catsQ.data]);
   const hoodsQ = useNeighborhoods();
   const hoods = useMemo(() => hoodsQ.data?.items ?? [], [hoodsQ.data]);
   const hoodIds = useMemo(() => f.hoods.map((tk) => hoods.find((n) => String(n.id) === tk || slug(n.name) === tk)?.id).filter((x): x is number => x != null), [f.hoods, hoods]);
@@ -57,11 +59,11 @@ export default function SearchScreen() {
   const waitHoods = f.hoods.length > 0 && !hoodsQ.data && !hoodsQ.isError;
   const improved = f.preset === "improved";
   const sq = useSearch(query, { enabled: !waitHoods && !improved });
-  // preset=improved: the "passed again after a fail" list (the search route can't filter by it), filtered here
-  const rq = useQuery({ queryKey: qk.recovery(), queryFn: () => getApi().recovery(), enabled: improved, staleTime: 60 * 60_000, select: (d) => mostImproved(d.items) });
+  // preset=improved: /insights/recovery?kind=improved (the search route can't filter by it), filtered here
+  const rq = useMostImproved({ limit: 100, enabled: improved });
   const [shown, setShown] = useState(PAGE);
   useEffect(() => { setShown(PAGE); }, [sp, PAGE]);
-  const local = useMemo(() => (improved && rq.data ? improvedSearch(rq.data, f, hoods, area.origin) : null), [improved, rq.data, f, hoods, area.origin]);
+  const local = useMemo(() => (improved && rq.data ? improvedSearch(rq.data, f, hoods, area.origin, asOf.ref) : null), [improved, rq.data, f, hoods, area.origin, asOf.ref]);
   const q = improved ? {
     data: local ? { items: local.items.slice(0, shown), total: local.total, facets: local.facets } : undefined,
     isPending: rq.isPending, isError: rq.isError, isPlaceholderData: false, isFetching: rq.isFetching, isFetchingNextPage: false,
@@ -94,7 +96,8 @@ export default function SearchScreen() {
   /* ---- the count, announced politely once results settle ---- */
   const firstAnnounce = useRef(true);
   const sortOf = SORTS.find((s) => s.id === f.sort)!;
-  const on = activeFacets(f);
+  // under preset=improved the Violations filter doesn't apply (that list comes from /insights/recovery)
+  const on = activeFacets(f).filter((id) => !(f.preset === "improved" && id === "viol"));
   useEffect(() => {
     if (total == null) return;
     if (firstAnnounce.current) { firstAnnounce.current = false; return; }
@@ -146,7 +149,9 @@ export default function SearchScreen() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const pillEl = (id: Panel) => root.current?.querySelector<HTMLButtonElement>(`[data-panel="${id}"]`) ?? null;
-  const ctx: FacetCtx = { f, facets: data?.facets, hoods, set: setKeepFocus };
+  const ctx: FacetCtx = { f, facets: data?.facets, hoods, cats, catsRetry: catsQ.isError ? () => void catsQ.refetch() : null, set: setKeepFocus };
+  // the Violations filter needs the search route; the "Most improved" list comes from /insights/recovery
+  const facetIds = FACETS.map((x) => x.id).filter((id) => !(improved && id === "viol"));
   const showLabel = total == null ? "Show results" : total ? `Show ${plural(total, "kitchen")}` : "No matches";
   // sheets give focus back to their pill themselves; a popover does it here
   const closePanel = () => { const p = panel; setPanel(null); if (p && desktop && p !== "all") pillEl(p)?.focus({ preventScroll: true }); };
@@ -177,17 +182,23 @@ export default function SearchScreen() {
   const nOn = on.length;
   // the count is part of the visible name (WCAG 2.5.3): "All filters 2" reads "All filters, 2 on"
   const allPill = pill("all", <>{mobile ? "Filters" : "All filters"}{nOn ? <><span className="sr-only">, </span><span className="uk-pill__n">{nOn}</span><span className="sr-only"> on</span></> : null}</>, { icon: "sliders", set: nOn > 0 });
-  const facetPills = FACETS.map((x) => {
+  const facetPills = FACETS.filter((x) => facetIds.includes(x.id)).map((x) => {
     const onX = on.includes(x.id), t = pillText(f, x.id, hoods);
     return pill(x.id, t, { set: onX, ariaLabel: `${x.pill} filter${onX ? `: ${t}` : ""}` });
   });
+  const violChipEls = improved ? [] : violChips(f, cats).map((c) => (
+    <button key={c.key} type="button" className="uk-chip sr-preset sr-violchip"
+      onClick={() => { setKeepFocus({ ...f, [c.key]: null }); window.requestAnimationFrame(() => pillEl("viol")?.focus({ preventScroll: true })); }}>
+      <span>{c.text}</span><span className="sr-only">{c.sr}</span><Icon name="close" size={18} />
+    </button>
+  ));
   const sortPill = pill("sort", mobile ? sortOf.label : `Sort: ${sortOf.label}`, { ariaLabel: `Sort: ${sortOf.label}` });
   const clearBtn = nOn ? <button type="button" className="sr-clear" onClick={() => { setKeepFocus(clearAll(f)); pillEl("all")?.focus({ preventScroll: true }); }}>Clear all</button> : null;
 
   const near = area.neighborhood ?? "you";
   const panelBody = (id: Panel, single: boolean): ReactNode =>
     id === "sort" ? <SortFacet f={f} set={setKeepFocus} near={near} onPick={closePanel} />
-    : id === "all" ? <div className="sr-all">{FACETS.map((x) => <FacetUI key={x.id} id={x.id} ctx={ctx} single={false} total={total} />)}</div>
+    : id === "all" ? <div className="sr-all">{facetIds.map((x) => <FacetUI key={x} id={x} ctx={ctx} single={false} total={total} />)}</div>
     : <FacetUI id={id} ctx={ctx} single={single} total={total} />;
   const panelTitle = (id: Panel) => (id === "sort" ? "Sort by" : id === "all" ? (mobile ? "Filters" : "All filters") : FACETS.find((x) => x.id === id)!.title);
   const panelFoot = (id: Panel, size: "sm" | "lg") => id === "sort" ? null : (
@@ -235,7 +246,7 @@ export default function SearchScreen() {
       <span className="sr-empty__ic" aria-hidden="true"><Icon name="search" size={26} /></span>
       <h3 className="sr-empty__t">{f.q ? `No kitchens match “${f.q}”` : "No kitchens match these filters"}</h3>
       <p className="sr-empty__b">
-        {on.length ? `Filters on: ${on.map((id) => pillText(f, id, hoods)).join(", ")}. ` : ""}
+        {on.length ? `Filters on: ${[...on.filter((id) => id !== "viol").map((id) => pillText(f, id, hoods)), ...violChips(f, cats).map((c) => c.text)].join(", ")}. ` : ""}
         {f.q ? "Check the spelling, or try a neighborhood or a cuisine." : "Widen the risk range or the time window, or clear a filter."}
       </p>
       <div className="sr-empty__acts">
@@ -306,13 +317,14 @@ export default function SearchScreen() {
         {mobile ? (
           <>
             <div className="sr-mhead">
+              <PushedBack />
               <h1 className="sr-title">{title}</h1>
               <IconButton icon="bell" label="Alerts" to="/following" badge={unread} badgeLabel={unread === 1 ? "new alert" : "new alerts"} />
             </div>
             <div ref={bar} className={cx("sr-mbar", sugOpen && "is-open")}>
               {fieldEl}
               <div role="group" aria-label="Filters and sort" className="uk-hscroll uk-chiprow sr-mpills" hidden={sugOpen}>
-                {presetChip}{allPill}{sortPill}{facetPills}
+                {presetChip}{allPill}{sortPill}{violChipEls}{facetPills}
               </div>
             </div>
             <div ref={setSugHost} className="sr-sughost" />
@@ -326,7 +338,7 @@ export default function SearchScreen() {
             <div className="sr-head">
               <div className="sr-head__t">
                 <h1 className="sr-title">{title}</h1>
-                <p className="sr-sub">{preset ? `${preset.sub} · City results as of ${AS_OF_LABEL}.` : `Find a kitchen by name, cuisine or neighborhood. City results as of ${AS_OF_LABEL}.`}</p>
+                <p className="sr-sub">{preset ? preset.sub : "Find a kitchen by name, cuisine or neighborhood"}{asOf.label ? `. City results as of ${asOf.label}.` : "."}</p>
               </div>
               {fieldEl}
             </div>
@@ -335,11 +347,12 @@ export default function SearchScreen() {
               {allPill}
               <span className="sr-bar__sep" aria-hidden="true" />
               {facetPills}
+              {violChipEls}
               {clearBtn}
               <div className="sr-bar__end">{sortPill}</div>
-              {([...FACETS.map((x) => x.id), "sort"] as Panel[]).map((id) => (
+              {([...facetIds, "sort"] as Panel[]).map((id) => (
                 <Popover key={id} id={`sr-pop-${id}`} open={panel === id} anchor={() => pillEl(id)} host={bar}
-                  title={panelTitle(id)} width={id === "cuisine" ? 400 : id === "sort" ? 340 : 360}
+                  title={panelTitle(id)} width={id === "cuisine" || id === "viol" ? 420 : id === "sort" ? 340 : 360}
                   onClose={(back) => { setPanel(null); if (back) pillEl(id)?.focus({ preventScroll: true }); }}
                   footer={panelFoot(id, "sm")}>
                   {panel === id ? panelBody(id, true) : null}

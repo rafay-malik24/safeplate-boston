@@ -4,11 +4,6 @@
  */
 import type { ResultCategory } from "@safeplate/shared";
 
-/** The data's as-of date (mock "now" = Nov 1, 2026). No date in the app is later than the "as of" line. */
-export const AS_OF_ISO = "2026-11-01";
-export const AS_OF_LABEL = "Nov 1, 2026";
-export const AS_OF_YEAR = 2026;
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -31,7 +26,12 @@ export function formatDistance(m: number): string {
   return `${mi < 0.1 ? "0.1" : mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi`;
 }
 
+/** One word per result category (stickers, slots, filters). Boston has no conditional result; the word stays for the type. */
 export const RESULT_LABEL: Record<ResultCategory, string> = { pass: "Pass", conditional: "Conditional", fail: "Fail", closed: "Closed", other: "Other" };
+/** Whole days from a to b (calendar dates, no time-zone shift). */
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10) + "T12:00:00Z") - Date.parse(a.slice(0, 10) + "T12:00:00Z")) / 86_400_000);
+/** YYYY-MM-DD `days` before a calendar date. */
+export const minusDays = (iso: string, days: number) => new Date(Date.parse(iso.slice(0, 10) + "T12:00:00Z") - days * 86_400_000).toISOString().slice(0, 10);
 
 export interface RiskBand { from: number; to: number; word: string }
 export const RISK_BANDS: RiskBand[] = [

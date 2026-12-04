@@ -1,13 +1,15 @@
 /**
  * Boston-wide insights (design-lab/ui/insights.js): the City's numbers in the app's card language.
- * - A neighborhood filter (chips for the largest neighborhoods + "All 23" menu: popover on desktop, sheet on the
+ * - A neighborhood filter (chips for the largest neighborhoods + an "All N" menu, N from /meta: popover on desktop, sheet on the
  *   phone) that scopes every number; it lives in the URL (?neighborhood=back-bay, replace) so Back leaves the page.
  * - KPI cards (inspections · share passed · licensed establishments · neighborhoods / change vs the year before).
  * - Results over time: share passed (line + 12-month reference) or inspections (area), crosshair tooltip, arrow-key
  *   reading, direct labels, and "Show the numbers" (a table). How inspections ended (status bar + stickers),
  *   most common violations (plain words + the City's wording + severity), most improved neighborhoods, the
- *   sortable neighborhood table (its Passed column is the bar chart), places that passed again after a fail,
- *   reviews next to inspections, and About these numbers.
+ *   sortable neighborhood table (its Passed column is the bar chart), recovery after a fail (median days to pass
+ *   again, share recovered, places that failed again, and short lists of each from /insights/recovery), reviews
+ *   next to inspections, and About these numbers. Boston has no conditional result: inspections ended in a pass,
+ *   a fail, or (a few) a closure or a record filed without a result.
  * Every number comes from the data release (useNeighborhoodInsights / useMeta); every chart has a text or table
  * equivalent; status is always icon + label; bars grow with transform only (static under reduced motion).
  */
@@ -15,15 +17,13 @@ import "./insights.css";
 import { motion } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { CityInsight, MonthlyResults, NeighborhoodInsight, ResultCategory, ReviewsVsInspections, ViolationCount } from "@safeplate/shared";
-import { EASE_OUT, Screen, useAnnounce, useIsDesktop, useReduceMotion } from "../../app";
-import { useMeta, useMostImproved, useNeighborhoodInsights, useReviewsVsInspections } from "../../data";
+import type { CityInsight, MonthlyResults, NeighborhoodInsight, RecoveryInsight, ResultCategory, ReviewsVsInspections, ViolationCount } from "@safeplate/shared";
+import { EASE_OUT, PushedBack, Screen, useAnnounce, useIsDesktop, useReduceMotion } from "../../app";
+import { useMeta, useNeighborhoodInsights, useRecovery, useReviewsVsInspections } from "../../data";
 import {
-  Carousel, Chip, ChipGroup, EmptyState, ErrorState, Icon, PageSkeleton, ResultMark, RiskMeter, Sheet, Skeleton, SkeletonCarousel,
-  formatDate, plural, RESULT_LABEL, type IconName,
+  Chip, ChipGroup, ErrorState, Icon, PageSkeleton, ResultMark, RiskMeter, Sheet, Skeleton, SkeletonLines,
+  formatDate, placeName, plural, RESULT_LABEL, type IconName,
 } from "../../ui";
-import { monthYear } from "../following/helpers";
-import { FollowablePlaceCard } from "../following/parts";
 
 /* ------------------------------------------------------------------ numbers */
 
@@ -40,17 +40,21 @@ const share = (a: number, b: number) => (b ? (a / b) * 100 : 0);
 /** neighborhoods with fewer inspections than this aren't ranked as "most improved" (a few visits swing the share) */
 const MIN_RANKED = 100;
 const SEV: Record<number, string> = { 3: "Critical", 2: "Major", 1: "Minor" };
-const RESULT: { kind: Extract<ResultCategory, "pass" | "conditional" | "fail">; line: string }[] = [
-  { kind: "pass", line: "The kitchen met the food code on the day of the inspection." },
-  { kind: "conditional", line: "Problems were found that must be fixed by a set date, then checked again." },
-  { kind: "fail", line: "Serious problems were found. The City re-inspects, and the result can change." },
+type Ended = "pass" | "fail" | "other";
+/** how an inspection ended: Boston's codes are pass, fail, closed and other (no conditional result) */
+const RESULT: { kind: Ended; mark: ResultCategory; label?: string; line: string }[] = [
+  { kind: "pass", mark: "pass", line: "The kitchen met the food code on the day of the inspection." },
+  { kind: "fail", mark: "fail", line: "The inspector found violations to fix. The City re-inspects, and the result can change." },
+  { kind: "other", mark: "closed", label: "Closed or other", line: "The City closed the kitchen or suspended its permit, or filed the visit without a pass or fail." },
 ];
 
 interface Model {
   hood: string | null;
   where: string;
   inWhere: string;
-  ins: number; pass: number; cond: number; fail: number; places: number;
+  ins: number; pass: number; fail: number; places: number;
+  /** closed, or filed without a pass or fail */
+  other: number;
   /** share passed the year before, % */
   prev: number | null;
   share: number;
@@ -61,17 +65,17 @@ interface Model {
 function cityModel(c: CityInsight): Model {
   const s = share(c.passed, c.inspections);
   const prev = c.passRatePrevYear != null ? c.passRatePrevYear * 100 : null;
-  return { hood: null, where: "Boston", inWhere: "in Boston", ins: c.inspections, pass: c.passed, cond: c.conditional, fail: c.failed, places: c.establishments, prev, share: s, change: prev == null ? null : s - prev, months: c.months, viol: c.topViolations };
+  return { hood: null, where: "Boston", inWhere: "in Boston", ins: c.inspections, pass: c.passed, fail: c.failed, other: Math.max(0, c.inspections - c.passed - c.failed), places: c.establishments, prev, share: s, change: prev == null ? null : s - prev, months: c.months, viol: c.topViolations };
 }
 function hoodModel(n: NeighborhoodInsight, city: CityInsight): Model {
   const ins = n.inspections ?? 0;
   const pass = n.passed ?? 0;
   const fail = n.failed ?? Math.round(n.failRate * ins);
-  const cond = n.conditional ?? Math.max(0, ins - pass - fail);
+  const other = Math.max(0, ins - pass - fail);
   const s = share(pass, ins);
   const prev = n.passRatePrevYear != null ? n.passRatePrevYear * 100 : null;
   const name = n.neighborhood.name;
-  return { hood: name, where: name, inWhere: `in ${name}`, ins, pass, cond, fail, places: n.establishments, prev, share: s, change: prev == null ? null : s - prev, months: n.months ?? city.months, viol: n.topViolations ?? [] };
+  return { hood: name, where: name, inWhere: `in ${name}`, ins, pass, fail, other, places: n.establishments, prev, share: s, change: prev == null ? null : s - prev, months: n.months ?? city.months, viol: n.topViolations ?? [] };
 }
 interface HoodRow { name: string; places: number; ins: number; share: number; prev: number | null; change: number; failPct: number; risk: number | null }
 const toRow = (n: NeighborhoodInsight): HoodRow => {
@@ -160,6 +164,7 @@ function Insights({ city: cityData, hoods, asOf, neighborhoods }: { city: CityIn
 
   return (
     <>
+      <PushedBack bar />
       <div className="in-head">
         <div className="in-head__t">
           {asOf ? <p className="in-eyebrow"><Icon name="calendar" size={16} />Data as of {formatDate(asOf)}</p> : null}
@@ -177,7 +182,7 @@ function Insights({ city: cityData, hoods, asOf, neighborhoods }: { city: CityIn
           <ImprovedCard c={ctx} />
           <CompareCard c={ctx} />
         </div>
-        <BackToPass hood={hood} />
+        <RecoveryCard c={ctx} hoodId={sel?.neighborhood.id ?? null} />
         <ReviewsCard />
         <AboutNumbers c={ctx} />
       </div>
@@ -311,13 +316,13 @@ function useGrow() {
     : { initial: { scaleX: 0 }, whileInView: { scaleX: 1 }, viewport: { once: true, amount: 0.4 }, transition: { duration: 0.6, ease: EASE_OUT } };
 }
 
-/** Pass · Conditional · Fail segmented bar (the identity is also in the text beside it) */
+/** Pass · Fail · Closed or other segmented bar (the identity is also in the text beside it) */
 function SegBar({ m, lg }: { m: Model; lg?: boolean }) {
   const grow = useGrow();
-  const n: Record<string, number> = { pass: m.pass, conditional: m.cond, fail: m.fail };
+  const n: Record<Ended, number> = { pass: m.pass, fail: m.fail, other: m.other };
   return (
     <motion.div className={lg ? "in-segbar in-segbar--lg" : "in-segbar"} aria-hidden="true" {...grow}>
-      {RESULT.map((r) => <span key={r.kind} className={`in-c-${r.kind}`} style={{ flexGrow: n[r.kind] }} title={`${RESULT_LABEL[r.kind]}: ${fmt(n[r.kind]!)}`} />)}
+      {RESULT.filter((r) => n[r.kind] > 0).map((r) => <span key={r.kind} className={`in-c-${r.kind}`} style={{ flexGrow: n[r.kind] }} title={`${r.label ?? RESULT_LABEL[r.mark]}: ${fmt(n[r.kind])}`} />)}
     </motion.div>
   );
 }
@@ -377,7 +382,7 @@ function Kpis({ c }: { c: Ctx }) {
       <Kpi icon="calendar" k="Inspections" v={fmt(m.ins)} sub={`${c.period}, visits and re-checks`} viz={<Sparkline values={m.months.map((x) => x.inspections)} />} />
       <Kpi
         icon="pass" k="Passed" v={pct(m.share)} sub={`${fmt(m.pass)} of ${fmt(m.ins)} inspections`} viz={<SegBar m={m} />}
-        sr={`${pct(m.share)}. Conditional ${pct(share(m.cond, m.ins))}, fail ${pct(share(m.fail, m.ins))}.`}
+        sr={`${pct(m.share)}. Failed ${pct(share(m.fail, m.ins))}${m.other ? `, closed or other ${pct(share(m.other, m.ins))}` : ""}.`}
       />
       <Kpi icon="store" k="Food establishments" v={fmt(m.places)} sub={`Active and licensed, as of ${c.asOf ? formatDate(c.asOf) : c.endLabel}`} />
       {m.hood && m.change != null && m.prev != null ? (
@@ -431,7 +436,7 @@ function buildSpec(m: Model, mode: "share" | "count", period: string): { spec: C
   const iHi = vals.indexOf(maxV), iLo = vals.indexOf(Math.min(...vals));
   return {
     spec: {
-      points: months.map((x, i) => ({ ...pt(x, i), v: x.inspections, lines: [`${fmt(x.passed)} passed · ${fmt(x.inspections - x.passed - x.failed)} conditional · ${fmt(x.failed)} fail`] })),
+      points: months.map((x, i) => ({ ...pt(x, i), v: x.inspections, lines: [`${fmt(x.passed)} passed · ${fmt(x.failed)} failed${x.inspections - x.passed - x.failed > 0 ? ` · ${fmt(x.inspections - x.passed - x.failed)} closed or other` : ""}`] })),
       fmt, unit: "inspections", tickFmt: fmt, lo: 0, hi: ticks[ticks.length - 1]!, ticks, area: true, ref: null,
       label: `Area chart, inspections each month ${m.inWhere}, ${period}. Most in ${fullOf(iHi)} (${fmt(maxV)}), fewest in ${fullOf(iLo)} (${fmt(vals[iLo]!)}); ${fmt(m.ins)} in all.`,
     },
@@ -574,7 +579,7 @@ function TrendCard({ c }: { c: Ctx }) {
   const [table, setTable] = useState(false);
   const tid = useId();
   const built = useMemo(() => buildSpec(m, mode, c.period), [m, mode, c.period]);
-  const cols = desktop ? ["Month", "Inspections", "Passed", "Conditional", "Fail", "Share passed"] : ["Month", "Inspections", "Passed", "Share"];
+  const cols = desktop ? ["Month", "Inspections", "Passed", "Failed", "Closed or other", "Share passed"] : ["Month", "Inspections", "Passed", "Share"];
   return (
     <section className="in-card in-s8 in-stretch">
       <div className="in-card__head">
@@ -599,8 +604,8 @@ function TrendCard({ c }: { c: Ctx }) {
           <thead><tr>{cols.map((h, i) => <th key={h} scope="col" className={i ? "n" : undefined}>{h}</th>)}</tr></thead>
           <tbody>
             {m.months.map((x) => {
-              const cond = x.inspections - x.passed - x.failed;
-              const cells = desktop ? [fmt(x.inspections), fmt(x.passed), fmt(cond), fmt(x.failed), pct(share(x.passed, x.inspections))] : [fmt(x.inspections), fmt(x.passed), pct(share(x.passed, x.inspections))];
+              const other = Math.max(0, x.inspections - x.passed - x.failed);
+              const cells = desktop ? [fmt(x.inspections), fmt(x.passed), fmt(x.failed), fmt(other), pct(share(x.passed, x.inspections))] : [fmt(x.inspections), fmt(x.passed), pct(share(x.passed, x.inspections))];
               return <tr key={x.month}><th scope="row">{monLabel(x.month)}</th>{cells.map((v, i) => <td key={i} className="n">{v}</td>)}</tr>;
             })}
           </tbody>
@@ -614,7 +619,7 @@ function TrendCard({ c }: { c: Ctx }) {
 
 function ShareCard({ c }: { c: Ctx }) {
   const { m } = c;
-  const n: Record<string, number> = { pass: m.pass, conditional: m.cond, fail: m.fail };
+  const n: Record<Ended, number> = { pass: m.pass, fail: m.fail, other: m.other };
   return (
     <section className="in-card in-s4 in-stretch">
       <div className="in-card__t">
@@ -624,10 +629,10 @@ function ShareCard({ c }: { c: Ctx }) {
       <div className="in-share">
         <SegBar m={m} lg />
         <ul className="in-share__list" role="list">
-          {RESULT.map((r) => (
+          {RESULT.filter((r) => r.kind !== "other" || n.other > 0).map((r) => (
             <li key={r.kind} className="in-share__row">
-              <ResultMark category={r.kind} size="sm" />
-              <span className="in-share__v"><b>{pct(share(n[r.kind]!, m.ins))}</b><span>{fmt(n[r.kind]!)}</span></span>
+              <ResultMark category={r.mark} label={r.label} size="sm" />
+              <span className="in-share__v"><b>{pct(share(n[r.kind], m.ins))}</b><span>{fmt(n[r.kind])}</span></span>
               <p>{r.line}</p>
             </li>
           ))}
@@ -816,27 +821,79 @@ function CompareCard({ c }: { c: Ctx }) {
   );
 }
 
-/* ------------------------------------------------------------------ places back to a pass */
+/* ------------------------------------------------------------------ recovery after a fail */
 
-function BackToPass({ hood }: { hood: string | null }) {
+/**
+ * Recovery (/insights/recovery): for failed inspections in the 12 months, the median days until the place passed
+ * again, the share that has passed again so far, and how many places failed again at their next inspection; then
+ * a few places of each kind ("improved" and "repeat"), each linking to the place. Scoped by the neighborhood filter.
+ */
+function RecoveryCard({ c, hoodId }: { c: Ctx; hoodId: number | null }) {
   const desktop = useIsDesktop();
-  const q = useMostImproved({ limit: 10, neighborhood: hood });
-  const title = desktop ? "Passed again after a failed inspection" : "Passed again after a fail";
-  if (q.isPending) return <SkeletonCarousel n={desktop ? 4 : 2} />;
+  const scope = hoodId ? { neighborhood: hoodId } : {};
+  const improved = useRecovery({ kind: "improved", limit: 5, ...scope });
+  const repeat = useRecovery({ kind: "repeat", limit: 5, ...scope });
+  const sum = improved.data?.summary ?? repeat.data?.summary ?? null;
+  const where = c.m.hood ? `in ${c.m.hood}` : "across Boston";
+  const head = (
+    <div className="in-card__t">
+      <h2 className="in-card__title">Back to a pass after a fail</h2>
+      <p className="in-card__sub">Failed inspections {where}, {c.period}, and what happened next</p>
+    </div>
+  );
+  if (improved.isError && repeat.isError) {
+    return (
+      <section className="in-card uk-row in-rec">
+        {head}
+        <ErrorState compact level={3} title="Recovery numbers didn't load" onRetry={() => { void improved.refetch(); void repeat.refetch(); }} retrying={improved.isFetching || repeat.isFetching} />
+      </section>
+    );
+  }
+  const stat = (icon: IconName, k: string, v: string, sub: string) => (
+    <li className="in-rec__stat">
+      <span className="in-kpi__ic" aria-hidden="true"><Icon name={icon} size={20} /></span>
+      <span className="in-rec__k">{k}</span>
+      <b className="in-rec__v">{v}</b>
+      <span className="in-rec__s">{sub}</span>
+    </li>
+  );
+  const list = (q: typeof improved, title: string, line: (r: RecoveryInsight) => string, empty: string) => (
+    <div className="in-rec__col">
+      <h3 className="in-rec__h">{title}</h3>
+      {q.isPending ? <SkeletonLines n={4} /> : q.isError ? (
+        <ErrorState compact level={4} title="This list didn't load" onRetry={() => void q.refetch()} retrying={q.isFetching} />
+      ) : q.data?.items.length ? (
+        <ul className="in-rec__list" role="list">
+          {q.data.items.map((r) => (
+            <li key={r.licenseNo + r.failDate} className="in-rec__item">
+              <Link className="in-rec__a" to={`/r/${encodeURIComponent(r.licenseNo)}`}>{r.establishment ? placeName(r.establishment) : r.businessName}</Link>
+              <span className="in-rec__line">{[r.establishment?.neighborhood, line(r)].filter(Boolean).join(" · ")}</span>
+              <ResultMark latest={r.establishment?.latestResult ?? null} size="sm" />
+            </li>
+          ))}
+        </ul>
+      ) : <p className="in-rec__empty">{empty}</p>}
+    </div>
+  );
   return (
-    <Carousel
-      className="uk-row"
-      title={title}
-      sub={`${hood ? `In ${hood}` : "Across Boston"} · their latest City result is a pass`}
-      items={(q.data ?? []).filter((r) => r.establishment).map((r) => (
-        <FollowablePlaceCard
-          key={r.licenseNo}
-          place={r.establishment!}
-          extra={<><Icon name="history" size={16} /><span>Passed again {r.daysToRecover} days after a {monthYear(r.failDate)} fail</span></>}
-        />
-      ))}
-      empty={<EmptyState compact level={3} icon="info" title={`None in ${hood ?? "Boston"} right now`} body="No place here has gone from a failed inspection to a pass in the last two years." />}
-    />
+    <section className="in-card uk-row in-rec" aria-busy={(improved.isPending && repeat.isPending) || undefined}>
+      {head}
+      {sum ? (
+        <ul className={desktop ? "in-rec__stats" : "in-rec__stats is-stack"} role="list" aria-label={`Recovery numbers, ${c.m.where}`}>
+          {stat("history", "Median time to pass again", sum.medianDaysToRecover == null ? "–" : plural(sum.medianDaysToRecover, "day"), "From a failed inspection to the next pass")}
+          {stat("pass", "Passed again so far", sum.recoveredShare == null ? "–" : pct(sum.recoveredShare * 100), `Of ${plural(sum.failedInspections, "failed inspection")}`)}
+          {stat("fail", "Failed again", plural(sum.repeatPlaces, "place"), "Their next inspection after a fail was another fail")}
+        </ul>
+      ) : (improved.isPending || repeat.isPending) ? <div className="in-rec__stats" aria-hidden="true"><Skeleton h={96} r={12} /></div> : null}
+      <div className="in-rec__cols">
+        {list(improved, "Passed again", (r) => (r.daysToRecover != null ? `failed ${formatDate(r.failDate)}, passed ${plural(r.daysToRecover, "day")} later` : `failed ${formatDate(r.failDate)}`), `No place ${where} has gone from a fail to a pass yet.`)}
+        {list(repeat, "Failed again at the next inspection", (r) => `failed ${formatDate(r.failDate)} and again at the next visit`, `No place ${where} failed twice in a row in these 12 months.`)}
+      </div>
+      <p className="in-note">
+        Each failed inspection in these 12 months counts once; a re-inspection can come weeks later.{" "}
+        <Link className="in-rec__all" to={`/search?preset=improved&sort=recent${c.m.hood ? `&hood=${slug(c.m.hood)}` : ""}`}>See every place that passed again</Link>
+      </p>
+    </section>
   );
 }
 
@@ -850,7 +907,7 @@ function ReviewsCard() {
   const items = q.data?.items ?? [];
   const groups = useMemo(() => {
     const out: { kind: ResultCategory; places: number; avg: number }[] = [];
-    for (const kind of ["pass", "conditional", "fail", "closed"] as const) {
+    for (const kind of ["pass", "fail", "closed"] as const) {
       const xs = items.filter((x) => x.latestResult?.category === kind);
       if (xs.length) out.push({ kind, places: xs.length, avg: xs.reduce((s, x) => s + x.averageRating, 0) / xs.length });
     }

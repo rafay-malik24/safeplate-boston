@@ -1,11 +1,14 @@
 /**
  * Restaurant facts (design-lab/ui/restaurant-parts.js R.facts and friends), computed from the API's
- * EstablishmentDetail + inspections: visits newest first with severity counts, corrected-on-site counts and
- * follow-up flags; every violation across visits grouped by severity; relative dates from the data's as-of date
- * (never the clock). Pure functions, no fetching.
+ * EstablishmentDetail + inspections: visits newest first with severity counts, corrected-on-site counts, follow-up
+ * flags and what happened after a fail ("Passed again 18 days later"); every violation across visits grouped by
+ * severity; relative dates from the data's as-of date (`ref`, never the clock). Pure functions, no fetching.
+ * Visits the City filed without a pass or fail ("other") stay in the timeline but are never the latest result.
  */
 import type { Inspection, ResultCategory, Severity, Violation } from "@safeplate/shared";
-import { AS_OF_ISO, formatDate, plural } from "../../ui";
+import { daysBetween, formatDate, plural } from "../../ui";
+
+export { daysBetween };
 
 export const SEV = [3, 2, 1] as const;
 export const SEVERITY: Record<Severity, string> = { 3: "Critical", 2: "Major", 1: "Minor" };
@@ -17,16 +20,12 @@ export const SEV_LINE: Record<Severity, string> = {
 export const RESULT_LINE: Record<ResultCategory, string> = {
   pass: "The kitchen met the food code at this visit.",
   conditional: "Violations to fix by a set date; the City checks again.",
-  fail: "Serious violations; the City requires a follow-up visit.",
-  closed: "The City closed the kitchen until the problems found are fixed.",
-  other: "The City recorded another kind of result at this visit.",
+  fail: "The inspector found violations that must be fixed; the City inspects again.",
+  closed: "The City closed the kitchen or suspended its permit until the problems were fixed.",
+  other: "The City filed this visit without a pass or fail result.",
 };
 /** the app's one word per result, the same as the stickers */
 export const RESULT_WORD: Record<ResultCategory, string> = { pass: "Pass", conditional: "Conditional", fail: "Fail", closed: "Closed", other: "Other" };
-
-const DAY = 86_400_000;
-const ms = (iso: string) => Date.parse(iso.slice(0, 10) + "T12:00:00Z");
-export const daysBetween = (a: string, b: string) => Math.round((ms(b) - ms(a)) / DAY);
 
 export interface Visit {
   i: number;
@@ -34,6 +33,9 @@ export interface Visit {
   date: string;
   year: number;
   category: ResultCategory;
+  /** the City's result code and its wording ("HE_FailExt", "Failed, more time given to fix") */
+  code: string;
+  label: string;
   violations: Violation[];
   counts: Record<Severity, number>;
   total: number;
@@ -42,29 +44,58 @@ export interface Visit {
   gap: number | null;
   /** a follow-up within 30 days of a fail */
   reinspection: boolean;
+  /** after a fail: the next pass (date + days later), or null while there's none yet */
+  passedAgain: { date: string; days: number } | null;
+  /** after a fail: the next pass / fail / closed visit was another fail */
+  failedAgain: boolean;
 }
+
+/** the latest pass / fail / closed visit (the place's latest result); "other" rows are skipped */
+export const latestDecided = (visits: readonly Visit[]): Visit | null => visits.find((v) => v.category !== "other") ?? null;
 
 /** visits newest first (the API's order), with the lab's derived fields */
 export function visitsOf(items: readonly Inspection[]): Visit[] {
   const list = items.slice().sort((a, b) => b.date.localeCompare(a.date) || b.inspectionId - a.inspectionId);
+  const decided = (from: number, step: 1 | -1) => {
+    for (let j = from; j >= 0 && j < list.length; j += step) if (list[j]!.result.category !== "other") return list[j]!;
+    return null;
+  };
   return list.map((v, i) => {
     const prev = list[i + 1] ?? null;
+    const prevDecided = decided(i + 1, 1);
     const counts: Record<Severity, number> = { 3: 0, 2: 0, 1: 0 };
     for (const x of v.violations) counts[x.severity]++;
     const gap = prev ? daysBetween(prev.date, v.date) : null;
+    const sinceFail = prevDecided && prevDecided.result.category === "fail" ? daysBetween(prevDecided.date, v.date) : null;
+    let passedAgain: Visit["passedAgain"] = null;
+    let failedAgain = false;
+    if (v.result.category === "fail") {
+      for (let j = i - 1; j >= 0; j--) { const x = list[j]!; if (x.result.category === "pass") { passedAgain = { date: x.date, days: daysBetween(v.date, x.date) }; break; } }
+      failedAgain = decided(i - 1, -1)?.result.category === "fail";
+    }
     return {
       i, inspectionId: v.inspectionId, date: v.date, year: Number(v.date.slice(0, 4)), category: v.result.category,
+      code: v.result.code, label: v.result.label,
       violations: v.violations, counts, total: v.violations.length,
       corrected: v.violations.filter((x) => x.status === "Corrected").length,
-      gap, reinspection: !!(prev && prev.result.category === "fail" && gap != null && gap <= 30),
+      gap: v.result.category !== "other" && sinceFail != null ? sinceFail : gap,
+      reinspection: v.result.category !== "other" && sinceFail != null && sinceFail <= 30,
+      passedAgain, failedAgain,
     };
   });
 }
 
-/** relative time from the data's as-of date (Nov 1, 2026): "7 weeks ago", "2 years ago" */
-export function ago(iso: string): string {
-  const days = daysBetween(iso, AS_OF_ISO);
-  if (days <= 0) return "On " + formatDate(AS_OF_ISO);
+/** "Passed again 18 days later (Oct 29, 2026)" · "Failed again at the next inspection" · "Not passed again yet" */
+export function afterFailLine(v: Visit): string | null {
+  if (v.category !== "fail") return null;
+  if (v.passedAgain) return `Passed again ${plural(v.passedAgain.days, "day")} later (${formatDate(v.passedAgain.date)})${v.failedAgain ? ", after failing again first" : ""}.`;
+  return v.failedAgain ? "Failed again at the next inspection; no pass since." : "No pass since this inspection yet.";
+}
+
+/** relative time from the data's as-of date `ref`: "7 weeks ago", "2 years ago" */
+export function ago(iso: string, ref: string): string {
+  const days = daysBetween(iso, ref);
+  if (days <= 0) return "On " + formatDate(ref);
   if (days === 1) return "1 day earlier";
   if (days < 14) return days + " days ago";
   if (days < 60) return Math.round(days / 7) + " weeks ago";
@@ -73,19 +104,20 @@ export function ago(iso: string): string {
   return y + (y === 1 ? " year ago" : " years ago");
 }
 /** a date the data can vouch for: never later than the as-of date */
-export const capDate = (iso: string) => (iso.slice(0, 10) > AS_OF_ISO ? AS_OF_ISO : iso.slice(0, 10));
+export const capDate = (iso: string, ref: string) => (iso.slice(0, 10) > ref ? ref : iso.slice(0, 10));
 
 /** "3 violations · 1 critical" | "2 violations · none critical" | "No violations" */
 export const visitSummary = (v: Visit) =>
   v.total ? plural(v.total, "violation") + (v.counts[3] ? ` · ${v.counts[3]} critical` : " · none critical") : "No violations";
 
 /** "Latest visit · 7 weeks ago" | "Follow-up visit, 21 days after a fail" | "1 year ago" */
-export const visitMeta = (v: Visit) =>
-  v.reinspection ? `Follow-up visit, ${v.gap} days after a fail` : v.i === 0 ? "Latest visit · " + ago(v.date) : ago(v.date);
+export const visitMeta = (v: Visit, ref: string) =>
+  v.reinspection ? `Follow-up visit, ${v.gap} days after a fail` : v.i === 0 ? "Latest visit · " + ago(v.date, ref) : ago(v.date, ref);
 
 /** what changed since the visit before (option D) */
 export function changeLine(v: Visit, prev: Visit | null): string {
   if (!prev) return "The first visit on file.";
+  if (v.category === "other") return "Filed without an inspection result, so no violations to compare.";
   const d = v.total - prev.total;
   const when = ` than the visit before (${formatDate(prev.date)})`;
   if (d < 0) return plural(-d, "fewer violation", "fewer violations") + when + ".";

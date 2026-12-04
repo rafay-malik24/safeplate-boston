@@ -8,8 +8,8 @@ import "./admin.css";
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import type { EstablishmentSummary, ResultCategory } from "@safeplate/shared";
 import { MobileHeader, Screen, useAnnounce } from "../../app";
-import { DATA_AS_OF, RESULT_TYPES, VIOLATION_TYPES, isApiError, useAdminInspection, useFollowToggle, useSearchPage, useSession } from "../../data";
-import { Button, FieldError, Icon, PlacePhoto, ResultMark, SearchField, TextField, formatDate, placeName, plural } from "../../ui";
+import { RESULT_CODES, isApiError, useViolationTypes, useAdminInspection, useFollowToggle, useSearchPage, useSession, type ResultCode } from "../../data";
+import { Button, FieldError, Icon, PlacePhoto, ResultMark, SearchField, TextField, formatDate, placeName, plural, useAsOf } from "../../ui";
 import { photoOf } from "../following/helpers";
 import { DemoNote } from "../login/auth";
 
@@ -26,8 +26,8 @@ export default function AdminScreen() {
         <p className="ad-eyebrow"><Icon name="shield" size={16} />Admin · alert trigger demo</p>
         <h1 className="ad-title">Record an inspection</h1>
         <p className="ad-lead">
-          Post an inspection result for a place, the way the City's data load does. A Fail or Closed result makes the database trigger create
-          one alert for each person who follows that place.
+          Post an inspection result for a place, the way the City's data load does, with one of the City's result codes. A failed or
+          closed result makes the database trigger create one alert for each person who follows that place.
         </p>
       </div>
       {!session.user ? <SignedOutGate /> : !session.isAdmin ? <NotAdmin name={session.user.name} /> : <AdminForm />}
@@ -71,8 +71,10 @@ function AdminForm() {
   const [q, setQ] = useState("");
   const [dq, setDq] = useState("");
   const [place, setPlace] = useState<EstablishmentSummary | null>(null);
-  const [code, setCode] = useState<string>("FAIL");
-  const [date, setDate] = useState<string>(DATA_AS_OF);
+  const asOf = useAsOf();
+  const [code, setCode] = useState<string>("HE_Fail");
+  const violationTypes = useViolationTypes().data?.items ?? [];
+  const [date, setDate] = useState<string>(asOf.ref);
   const [viol, setViol] = useState<Set<string>>(new Set());
   const [showViol, setShowViol] = useState(false);
   const [errors, setErrors] = useState<{ place?: string; date?: string; form?: string }>({});
@@ -87,7 +89,7 @@ function AdminForm() {
   useEffect(() => { if (done) doneRef.current?.focus(); }, [done]);
   const search = useSearchPage({ ...(dq ? { q: dq } : {}), limit: 6 });
   const items = search.data?.items ?? [];
-  const type = RESULT_TYPES.find((t) => t.code === code) ?? RESULT_TYPES[2];
+  const type: ResultCode = RESULT_CODES.find((t) => t.code === code) ?? RESULT_CODES[1];
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -95,7 +97,7 @@ function AdminForm() {
     const errs: typeof errors = {};
     if (!place) errs.place = "Choose a place first.";
     if (!date) errs.date = "Enter the inspection date.";
-    else if (date > DATA_AS_OF) errs.date = `Use a date on or before ${formatDate(DATA_AS_OF)}, the data's as-of date.`;
+    else if (date > asOf.ref) errs.date = `Use a date on or before ${formatDate(asOf.ref)}${asOf.iso ? ", the data's as-of date" : ""}.`;
     setErrors(errs);
     if (errs.place || errs.date) {
       document.getElementById(errs.place ? placeH : dateId)?.focus();
@@ -166,13 +168,14 @@ function AdminForm() {
               <div className="ad-step">
                 <fieldset className="ad-fs">
                   <legend className="ad-step__h"><span className="ad-n" aria-hidden="true">2</span>Result</legend>
+                  <p className="ad-muted" style={{ marginTop: 4 }}>The City's result codes. Boston has no conditional result.</p>
                   <div className="ad-results" style={{ marginTop: 12 }}>
-                    {RESULT_TYPES.map((t) => (
+                    {RESULT_CODES.map((t) => (
                       <label key={t.code} className="ad-radio">
                         <input type="radio" name="result" value={t.code} checked={code === t.code} onChange={() => setCode(t.code)} />
                         <span className="ad-radio__t">
                           <ResultMark category={t.category} label={t.label} size="sm" />
-                          <small>{ALERTS_ON.has(t.category) ? "Creates an alert for each follower" : "No alert"}</small>
+                          <small><span className="ad-code">{t.code}</span> · {ALERTS_ON.has(t.category) ? "Creates an alert for each follower" : t.category === "other" ? "Shows in the history only, no alert" : "No alert"}</small>
                         </span>
                         <span className="ad-rdot" aria-hidden="true" />
                       </label>
@@ -183,8 +186,8 @@ function AdminForm() {
               <div className="ad-step">
                 <h3 className="ad-step__h"><span className="ad-n" aria-hidden="true">3</span>Date and violations</h3>
                 <TextField
-                  id={dateId} className="ad-date" type="date" label="Inspection date" max={DATA_AS_OF} value={date} required
-                  hint={`On or before ${formatDate(DATA_AS_OF)}. One inspection per place per day.`} error={errors.date}
+                  id={dateId} className="ad-date" type="date" label="Inspection date" max={asOf.ref} value={date} required
+                  hint={`On or before ${formatDate(asOf.ref)}. One inspection per place per day.`} error={errors.date}
                   onChange={(e) => setDate(e.target.value)}
                 />
                 <button type="button" className="ad-toggle" aria-expanded={showViol} aria-controls={violId} onClick={() => setShowViol((s) => !s)}>
@@ -194,14 +197,14 @@ function AdminForm() {
                 <fieldset className="ad-fs" id={violId} hidden={!showViol}>
                   <legend className="sr-only">Violations cited</legend>
                   <ul className="ad-viols" role="list">
-                    {VIOLATION_TYPES.slice().sort((a, b) => b.severity - a.severity || a.description.localeCompare(b.description)).map((v) => (
+                    {violationTypes.slice().sort((a, b) => b.severity - a.severity || a.description.localeCompare(b.description)).map((v) => (
                       <li key={v.code}>
                         <label className="ad-viol">
                           <input
                             type="checkbox" checked={viol.has(v.code)}
                             onChange={(e) => setViol((s) => { const n = new Set(s); if (e.target.checked) n.add(v.code); else n.delete(v.code); return n; })}
                           />
-                          <span>{v.plain}<small>{SEV[v.severity]} · City wording: {v.description}</small></span>
+                          <span>{v.plain ?? v.description}<small>{SEV[v.severity]}{v.plain ? ` · City wording: ${v.description}` : ""}</small></span>
                         </label>
                       </li>
                     ))}
@@ -225,7 +228,7 @@ function DonePanel({ done, innerRef, onAgain }: { done: Done; innerRef: RefObjec
   const name = placeName(done.place);
   const fires = ALERTS_ON.has(done.category);
   const line = !fires
-    ? `${done.label} results don't create alerts: the trigger only fires on Fail or Closed.`
+    ? `"${done.label}" doesn't create alerts: the trigger only fires on a failed or closed result.`
     : done.alerts
       ? `One for each person who follows ${name}. They see it in Following and on the bell, unread until they open it.`
       : `Nobody follows ${name} yet, so the trigger had no one to alert.`;
@@ -256,7 +259,7 @@ function HowItWorks() {
       <ol>
         <li><span>This form adds one inspection row, the way the City's data load does.</span></li>
         <li><span>After the insert, the database trigger looks at the result.</span></li>
-        <li><span>For Fail or Closed, it adds one alert for each person who follows the place. Pass and Conditional add none.</span></li>
+        <li><span>For a failed or closed result, it adds one alert for each person who follows the place. A pass, or a record filed without a result, adds none.</span></li>
         <li><span>Followers see the alert in Following and on the bell, with the inspection date.</span></li>
       </ol>
       <p className="ad-muted">Data: City of Boston, Analyze Boston. Results recorded here are demo rows; they show up on the place's page like any other inspection.</p>

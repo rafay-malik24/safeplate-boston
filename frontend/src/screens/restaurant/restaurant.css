@@ -102,7 +102,7 @@
   .rd-table summary .uk-icon { transition: transform var(--ui-dur-ui); }
   .rd-table[open] summary .uk-icon { transform: rotate(180deg); }
   .rd-table summary:hover span { text-decoration: underline; text-underline-offset: 3px; }
-  .rd-table__wrap { overflow-x: auto; }
+  .rd-table__wrap { position: relative; overflow-x: auto; }
   .rd-table table { border-collapse: collapse; font-size: var(--ui-fs-sm); line-height: 20px; min-width: min(100%, 340px); }
   .rd-table th, .rd-table td { text-align: left; padding: 8px 20px 8px 0; border-bottom: 1px solid var(--ui-line); }
   .rd-table th { font-weight: 600; }
@@ -161,7 +161,7 @@
   .ra-facts__f { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
   .ra-facts .uk-status { font-size: 14px; }
   .ra-tabs { position: sticky; z-index: 6; top: 0; margin-top: var(--ui-s4); background: var(--ui-bg); border-bottom: 1px solid var(--ui-line); }
-  .ra-tabs__list { list-style: none; margin: 0; padding: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .ra-tabs__list { position: relative; list-style: none; margin: 0; padding: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .ra-tabs__list::-webkit-scrollbar { display: none; }
   .ra-tab { --pad: 14px; position: relative; display: inline-flex; align-items: center; height: var(--ra-tabs-h); padding: 0 var(--pad); color: var(--ui-muted); font-size: var(--ui-fs-md); font-weight: 700; text-decoration: none; white-space: nowrap; transition: color var(--ui-dur-press); }
   .ra-tab:hover { color: var(--ui-text); }
@@ -277,4 +277,41 @@
   .rx-sk__gap { height: var(--ui-s3); }
   .rx-sk__panel { display: grid; gap: var(--ui-s3); padding: 22px; }
   .rx-sk .ra-logo .uk-icon { opacity: .35; }
+
+  /* ---------- timeline: the City's wording + what happened after a fail ---------- */
+  .rx-v__city { font-size: 13px; line-height: 18px; color: var(--ui-muted); }
+  .rx-v__after { display: flex; align-items: flex-start; gap: 8px; max-width: 62ch; padding: 8px 12px; border-radius: var(--ui-r-md); background: var(--ui-surface-2); font-size: 14px; line-height: 20px; font-weight: 600; }
+  .rx-v__after .uk-icon { flex: none; margin-top: 2px; }
+
+  /* ---------- reviews: diners' opinions, kept apart from the City's results ---------- */
+  .rv { display: grid; gap: var(--ui-s6); }
+  .rv-note { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--ui-r-md); background: var(--ui-surface-2); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); max-width: 72ch; }
+  .rv-note .uk-icon { flex: none; margin-top: 1px; }
+  .rv-h { margin: 0; font-size: var(--ui-fs-lg); line-height: var(--ui-lh-lg); }
+  .rv-hint { margin: 0; color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); }
+  .rv-form { display: grid; gap: var(--ui-s4); max-width: 640px; padding-bottom: var(--ui-s6); border-bottom: 1px solid var(--ui-line); }
+  .rv-rating { display: grid; gap: 6px; justify-items: start; }
+  .rv-rating .uk-seg__b { min-width: 56px; font-size: var(--ui-fs-md); font-variant-numeric: tabular-nums; }
+  .uk-app.is-mobile .rv-rating { justify-items: stretch; }
+  .uk-app.is-mobile .rv-rating .uk-seg__b { min-width: 44px; min-height: 44px; font-size: var(--ui-fs-md); }
+  .rv-form textarea.uk-input { min-height: 132px; resize: vertical; }
+  .rv-count { margin: 6px 0 0; color: var(--ui-muted); font-size: var(--ui-fs-xs); line-height: var(--ui-lh-xs); font-family: var(--ui-font-mono); text-align: right; }
+  .rv-acts { display: flex; flex-wrap: wrap; gap: var(--ui-s2); }
+  .rv-signin { display: grid; gap: var(--ui-s3); padding-bottom: var(--ui-s6); border-bottom: 1px solid var(--ui-line); }
+  .rv-signin p { margin: 0; max-width: 62ch; font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); color: var(--ui-muted); }
+  .rv-signin__acts { display: flex; flex-wrap: wrap; gap: var(--ui-s2); }
+  .rv-listwrap { display: grid; gap: var(--ui-s2); }
+  .rv-list { list-style: none; margin: 0; padding: 0; }
+  .rv-item { display: grid; gap: 6px; padding: 16px 0; border-top: 1px solid var(--ui-line); }
+  .rv-item:first-child { border-top: 0; padding-top: 8px; }
+  .rv-item__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .rv-name { font-weight: 700; font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); overflow-wrap: anywhere; }
+  .rv-you { font-weight: 500; color: var(--ui-muted); }
+  .rv-score { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--ui-surface-2); font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rv-date { color: var(--ui-muted); font-size: 13px; line-height: 18px; }
+  .rv-body { margin: 0; max-width: 72ch; font-size: var(--ui-fs-md); line-height: var(--ui-lh-md); white-space: pre-line; overflow-wrap: anywhere; }
+  .rv-more { justify-self: start; margin-top: var(--ui-s2); }
+  .rv-empty { margin: 0; color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); }
+  .rv-sk { padding-top: 8px; }
+  .uk-app.is-mobile .rv-signin__acts .uk-btn, .uk-app.is-mobile .rv-acts .uk-btn { flex: 1 1 100%; }
 }

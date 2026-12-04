@@ -5,5 +5,7 @@ export { DEMO_ORIGIN, passwordProblem, SessionProvider, useGeolocation, useSessi
 export { ApiError, isApiError, isUnauthorized, type ApiErrorCode, type ArgsOf, type BodyOf, type ParamsOf, type QueryOf, type SafePlateApi } from "./api";
 export { getApi, getMockControl, setApi } from "./client";
 export * from "./places";
-export { heroMediaId, mediaIdFromPhotoUrl, photoIdOf } from "./photos";
-export { DATA_AS_OF, DEMO_ADMIN, DEMO_USER, MOCK_NOW_ISO, RESULT_TYPES, VIOLATION_TYPES, type ViolationType } from "./mock";
+export { CUISINE_MEDIA, heroMediaId, mediaIdFromPhotoUrl, mediaSources, placeMediaId, placePhoto, type PhotoSources } from "./photos";
+export { LATEST_CATEGORIES, RESULT_CODES, resultCode, type ResultCode } from "./results";
+export { DEMO_ADMIN, DEMO_USER, VIOLATION_TYPES, type ViolationType } from "./mock";
+export { dataNowMs } from "./clock";

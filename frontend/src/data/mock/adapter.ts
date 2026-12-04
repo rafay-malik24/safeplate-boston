@@ -12,18 +12,18 @@
 import { z } from "zod";
 import {
   AdminInspectionBody, FollowBody, IdParams, LicenseNoParams, LoginBody, MinReviewsQuery, NearbyQuery, Password,
-  RegisterBody, ReviewBody, routes, SearchQuery,
+  RecoveryQuery, RegisterBody, ReviewBody, routes, SearchQuery,
   type Alert, type EstablishmentDetail, type EstablishmentSummary, type Follow, type Inspection, type LatestResult,
-  type RecoveryInsight, type ResponseOf, type ResultCategory, type Review, type RiskScope, type RouteName,
+  type RecoveryInsight, type RecoverySummary, type ResponseOf, type ResultCategory, type Review, type RiskScope, type RouteName,
   type SearchFacets, type User,
 } from "@safeplate/shared";
 import { ApiError, type ArgsOf, type SafePlateApi } from "../api";
-import { photoIdOf, photoUrlFor } from "../photos";
 import { distanceM } from "../places";
+import { LATEST_CATEGORIES } from "../results";
 import { CITY_INSIGHT, CITY_STATS, CANON, NEIGHBORHOOD_INSIGHTS, NEIGHBORHOODS, neighborhoodById, VIOLATION_CATEGORIES } from "./city";
 import { ALERT_ON, clearStoredState, loadState, saveState, seedFollowerIds, seedState, type DbState, type StoredAlert } from "./db";
-import { historyOf, RESULT_TYPES, resultOf, violationTypeByCode, type MockVisit } from "./history";
-import { addressOf, CHAINS, CUISINE_GROUPS, cuisineGroupOf, cuisineOf, licenseCategoryOf, place, rng, roster, type RosterPlace } from "./roster";
+import { historyOf, RESULT_TYPES, resultOf, VIOLATION_TYPES, violationTypeByCode, type MockVisit } from "./history";
+import { addressOf, businessNameOf, CHAINS, CUISINE_GROUPS, cuisineGroupOf, cuisineOf, licenseCategoryOf, place, rng, roster, type RosterPlace } from "./roster";
 import { RISK_CHANGES, seedReviews, type MockUser, type SeedReview } from "./seed";
 import { bostonDate, bostonDateTime, DATA_AS_OF, daysBetween, minusDays, mockNowMs } from "./time";
 
@@ -103,7 +103,7 @@ function riskFormula(visits: readonly MockVisit[]): number {
     if (v.result === "fail") { F += 8 * r; fails++; }
   }
   const R = fails >= 2 ? 12 : 0;
-  return 100 * (1 - Math.exp(-(V + F + R) / 30));
+  return 100 * (1 - Math.exp(-(V + F + R) / 40)); // K = 40, as db/schema/04_views.sql
 }
 
 /* ------------------------------------------------------------------ the adapter */
@@ -131,11 +131,13 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     return Math.max(0, Math.min(100, Math.round(p.risk + riskFormula(visitsOf(p)) - riskFormula(base))));
   };
   const latestOf = (v: MockVisit): LatestResult => {
-    const t = resultOf(v.result);
+    const t = resultOf(v.code);
     return { code: t.code, label: t.label, category: t.category, date: v.date, violationCount: v.violations.length, criticalCount: v.violations.filter((x) => x.severity === 3).length };
   };
+  /** pass / fail / closed visits only (v_latest_inspection): "other" rows show in the history, never as a result */
+  const decided = (visits: readonly MockVisit[]) => visits.filter((v) => v.result !== "other");
   const toInspection = (v: MockVisit): Inspection => {
-    const t = resultOf(v.result);
+    const t = resultOf(v.code);
     return {
       inspectionId: v.inspectionId, date: v.date, result: { code: t.code, label: t.label, category: t.category },
       violations: v.violations.map((x) => ({ id: v.inspectionId * 100 + x.n, code: x.code, description: x.description, severity: x.severity, category: x.category, status: x.status, comments: x.comments, plain: x.plain })),
@@ -144,15 +146,17 @@ export function createMockApi(options: MockOptions = {}): MockApi {
 
   function summary(p: RosterPlace): EstablishmentSummary {
     const visits = visitsOf(p);
+    const results = decided(visits);
     const addr = addressOf(p);
     return {
-      licenseNo: p.id, businessName: p.name, dbaName: null, address: addr.street, zip: addr.zip, neighborhood: p.neighborhood,
+      licenseNo: p.id, businessName: businessNameOf(p), dbaName: null, address: addr.street, zip: addr.zip, neighborhood: p.neighborhood,
       latitude: p.lat, longitude: p.lng, chainId: p.chainId,
-      latestResult: visits[0] ? latestOf(visits[0]) : null,
+      latestResult: results[0] ? latestOf(results[0]) : null,
       riskScore: riskOf(p),
-      photoUrl: photoUrlFor(photoIdOf(p.name)),
+      // the City publishes no photos: the UI picks an illustrative one from the cuisine group, or the designed tile
+      photoUrl: null,
       cuisine: cuisineOf(p), cuisineGroup: cuisineGroupOf(p),
-      recentResults: visits.slice(0, 5).map(latestOf),
+      recentResults: results.slice(0, 5).map(latestOf),
       inspectionCount: visits.length,
     };
   }
@@ -162,9 +166,19 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     const gone = new Set(db.deletedReviewIds);
     return [...db.addedReviews, ...seedReviews()].filter((r) => r.licenseNo === licenseNo && !gone.has(r.reviewId)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   };
-  const toReview = (r: SeedReview): Review => ({ reviewId: r.reviewId, userName: r.userName, rating: r.rating, body: r.body, createdAt: r.createdAt });
+  const toReview = (r: SeedReview, me: number | null = db.sessionUserId): Review => ({
+    reviewId: r.reviewId, userName: r.userName, rating: r.rating, body: r.body, createdAt: r.createdAt,
+    ...(me != null && r.userId === me ? { mine: true } : {}),
+  });
 
   const median = (xs: number[]) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)]! : null; };
+  /** the median of whole days (an even count averages the middle two, rounded), like the API */
+  const medianDays = (xs: number[]) => {
+    const s = xs.slice().sort((a, b) => a - b);
+    if (!s.length) return null;
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m]! : Math.round((s[m - 1]! + s[m]!) / 2);
+  };
   function scope(kind: RiskScope["scope"], label: string, list: RosterPlace[]): RiskScope {
     const points = list.map((q) => ({ licenseNo: q.id, name: q.name, risk: riskOf(q) }));
     return { scope: kind, label, median: median(points.map((x) => x.risk)), count: points.length, points };
@@ -220,7 +234,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     const p = roster().byId.get(licenseNo);
     if (!p) return null;
     const s = summary(p);
-    return { licenseNo, businessName: p.name, neighborhood: p.neighborhood, followedAt, latestResult: s.latestResult, riskScore: s.riskScore, establishment: s };
+    return { licenseNo, businessName: s.businessName, neighborhood: p.neighborhood, followedAt, latestResult: s.latestResult, riskScore: s.riskScore, establishment: s };
   }
   function toAlert(a: StoredAlert): Alert | null {
     const p = roster().byId.get(a.licenseNo);
@@ -228,10 +242,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     const visits = visitsOf(p);
     const i = Math.max(0, visits.findIndex((v) => v.inspectionId === a.inspectionId));
     const visit = visits[i]!;
-    const prev = visits[i + 1] ?? null;
-    const t = resultOf(visit.result);
+    const prev = decided(visits.slice(i + 1))[0] ?? null;
+    const t = resultOf(visit.code);
     return {
-      alertId: a.alertId, inspectionId: visit.inspectionId, licenseNo: p.id, businessName: p.name, inspectionDate: visit.date,
+      alertId: a.alertId, inspectionId: visit.inspectionId, licenseNo: p.id, businessName: businessNameOf(p), inspectionDate: visit.date,
       result: { code: t.code, label: t.label, category: t.category }, createdAt: a.createdAt, isRead: a.isRead,
       previousResult: prev ? latestOf(prev) : null,
       violationCount: visit.violations.length, criticalCount: visit.violations.filter((x) => x.severity === 3).length,
@@ -244,7 +258,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
   const hay = new Map<string, string>();
   const haystack = (p: RosterPlace) => {
     let h = hay.get(p.id);
-    if (!h) hay.set(p.id, (h = norm([p.name, p.neighborhood, cuisineOf(p), groupLabel(cuisineGroupOf(p)), addressOf(p).street].join(" "))));
+    if (!h) hay.set(p.id, (h = norm([businessNameOf(p), p.neighborhood, cuisineOf(p) ?? "", groupLabel(cuisineGroupOf(p)), addressOf(p).street].join(" "))));
     return h;
   };
   const yearAgo = minusDays(DATA_AS_OF, 365);
@@ -261,9 +275,10 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     const since = q.withinDays ? minusDays(DATA_AS_OF, q.withinDays) : null;
     const lo = q.riskMin ?? 0, hi = q.riskMax ?? 100;
 
+    const cited = (visits: readonly MockVisit[], slug: string) => visits.some((v) => v.date >= yearAgo && v.violations.some((x) => x.category === slug));
     const rows = roster().all.map((p) => {
       const v = visitsOf(p);
-      return { p, latest: v[0]!, risk: riskOf(p), visits: v, dist: point ? distanceM(point, p) : 0 };
+      return { p, name: businessNameOf(p), latest: decided(v)[0]!, risk: riskOf(p), visits: v, dist: point ? distanceM(point, p) : 0 };
     });
     type Row = (typeof rows)[number];
     const match = (r: Row, skip: Facet | null) => {
@@ -273,16 +288,17 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       if (skip !== "hood" && hoodIds.size && !hoods.has(r.p.neighborhood)) return false;
       if (skip !== "cuisine" && cuisines.size && !cuisines.has(cuisineGroupOf(r.p) ?? "")) return false;
       if (skip !== "within" && since && r.latest.date < since) return false;
-      if (q.violation && !r.visits.some((v) => v.date >= yearAgo && v.violations.some((x) => x.category === q.violation))) return false;
+      if (q.violation && !cited(r.visits, q.violation)) return false;
+      if (q.excludeViolation && cited(r.visits, q.excludeViolation)) return false;
       return true;
     };
     const out = rows.filter((r) => match(r, null));
-    const near = (a: Row, b: Row) => (point ? a.dist - b.dist : 0) || a.p.name.localeCompare(b.p.name);
-    const score = (r: Row) => { const n = norm(r.p.name); return n.startsWith(text) ? 0 : n.includes(text) ? 1 : tokens.some((t) => n.includes(t)) ? 2 : 3; };
+    const near = (a: Row, b: Row) => (point ? a.dist - b.dist : 0) || a.name.localeCompare(b.name);
+    const score = (r: Row) => { const n = norm(r.name); return n.startsWith(text) ? 0 : n.includes(text) ? 1 : tokens.some((t) => n.includes(t)) ? 2 : 3; };
     const sorters: Record<z.output<typeof SearchQuery>["sort"], (a: Row, b: Row) => number> = {
       // with a point: nearest first (the Search design's "Nearest"); without: newest result first
-      relevance: (a, b) => (text ? score(a) - score(b) : 0) || (point ? near(a, b) : b.latest.date.localeCompare(a.latest.date) || a.p.name.localeCompare(b.p.name)),
-      name: (a, b) => a.p.name.localeCompare(b.p.name) || a.p.neighborhood.localeCompare(b.p.neighborhood),
+      relevance: (a, b) => (text ? score(a) - score(b) : 0) || (point ? near(a, b) : b.latest.date.localeCompare(a.latest.date) || a.name.localeCompare(b.name)),
+      name: (a, b) => a.name.localeCompare(b.name) || a.p.neighborhood.localeCompare(b.p.neighborhood),
       risk: (a, b) => a.risk - b.risk || near(a, b),
       recent: (a, b) => b.latest.date.localeCompare(a.latest.date) || near(a, b),
     };
@@ -291,7 +307,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     const pool = (skip: Facet) => rows.filter((r) => match(r, skip));
     const byResult = pool("result"), byHood = pool("hood"), byCuisine = pool("cuisine"), byWithin = pool("within");
     const facets: SearchFacets = {
-      result: (["pass", "conditional", "fail", "closed"] as const).map((value) => ({ value, count: byResult.filter((r) => r.latest.result === value).length })),
+      result: LATEST_CATEGORIES.map((value) => ({ value, count: byResult.filter((r) => r.latest.result === value).length })),
       neighborhood: NEIGHBORHOODS.map((n) => ({ id: n.id, name: n.name, count: byHood.filter((r) => r.p.neighborhood === n.name).length })),
       cuisine: CUISINE_GROUPS.map((g) => ({ value: g.id, count: byCuisine.filter((r) => cuisineGroupOf(r.p) === g.id).length })),
       withinDays: [30, 90, 180, 365].map((days) => { const s = minusDays(DATA_AS_OF, days); return { days, count: byWithin.filter((r) => r.latest.date >= s).length }; }),
@@ -325,15 +341,24 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     search: (query) => search(parseIn(SearchQuery, query)),
     establishment: (params) => detail(placeOr404(parseIn(LicenseNoParams, params).licenseNo)),
     inspections: (params) => ({ items: visitsOf(placeOr404(parseIn(LicenseNoParams, params).licenseNo)).map(toInspection) }),
-    reviews: (params) => ({ items: reviewsOf(placeOr404(parseIn(LicenseNoParams, params).licenseNo).id).map(toReview) }),
+    reviews: (params) => ({ items: reviewsOf(placeOr404(parseIn(LicenseNoParams, params).licenseNo).id).map((r) => toReview(r)) }),
     addReview: (params, body) => {
       const u = requireUser();
       const p = placeOr404(parseIn(LicenseNoParams, params).licenseNo);
       const b = parseIn(ReviewBody, body);
-      const r: SeedReview = { reviewId: db.next.reviewId++, licenseNo: p.id, userId: u.userId, userName: u.name, rating: b.rating, body: b.body, createdAt: bostonDateTime(mockNowMs()) };
+      const createdAt = bostonDateTime(mockNowMs());
+      // UNIQUE (user_id, license_no): posting again replaces the person's review (same id, new rating, text and date)
+      const mine = db.addedReviews.find((r) => r.licenseNo === p.id && r.userId === u.userId);
+      if (mine) {
+        Object.assign(mine, { rating: b.rating, body: b.body, createdAt, userName: u.name });
+        db.addedReviews = [mine, ...db.addedReviews.filter((r) => r !== mine)];
+        commit();
+        return toReview(mine, u.userId);
+      }
+      const r: SeedReview = { reviewId: db.next.reviewId++, licenseNo: p.id, userId: u.userId, userName: u.name, rating: b.rating, body: b.body, createdAt };
       db.addedReviews.unshift(r);
       commit();
-      return toReview(r);
+      return toReview(r, u.userId);
     },
 
     chains: () => ({ items: CHAINS.map((c) => ({ chainId: c.chainId, chainName: c.chainName, locationCount: roster().all.filter((p) => p.chainId === c.chainId).length })) }),
@@ -341,32 +366,53 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       const { id } = parseIn(IdParams, params);
       const c = CHAINS.find((x) => x.chainId === id);
       if (!c) throw new ApiError(404, "not_found", "No chain with that id.");
-      const locations = roster().all.filter((p) => p.chainId === id).sort((a, b) => a.neighborhood.localeCompare(b.neighborhood)).map((p) => summary(p));
+      const locations = roster().all.filter((p) => p.chainId === id).sort((a, b) => a.neighborhood.localeCompare(b.neighborhood) || a.id.localeCompare(b.id)).map((p) => summary(p));
       return { chain: { chainId: c.chainId, chainName: c.chainName, locationCount: locations.length }, locations };
     },
     neighborhoods: () => ({ items: NEIGHBORHOODS.map((n) => ({ ...n })) }),
     violationCategories: () => ({ items: VIOLATION_CATEGORIES.map((c) => ({ ...c })) }),
+    violationTypes: () => ({ items: VIOLATION_TYPES.map((v) => ({ code: v.code, description: v.description, plain: v.plain, severity: v.severity, category: v.category })) }),
 
-    recovery: () => {
-      // v_recovery: one row per failed inspection, the next pass after it (LEAD over later visits), newest fail first
-      const items: RecoveryInsight[] = [];
+    recovery: (query) => {
+      // v_recovery: one row per failed inspection with the next pass after it (and whether the next visit failed again)
+      const q = parseIn(RecoveryQuery, query);
+      const hood = q.neighborhood != null ? neighborhoodById.get(q.neighborhood)?.name ?? "\u0000" : null;
+      const rows: RecoveryInsight[] = [];
       for (const p of roster().all) {
-        const v = visitsOf(p); // newest first
+        if (hood && p.neighborhood !== hood) continue;
+        const v = decided(visitsOf(p)); // newest first, pass / fail / closed only
         let est: EstablishmentSummary | null = null;
         v.forEach((x, i) => {
           if (x.result !== "fail") return;
-          const later = v.slice(0, i).reverse();
+          const later = v.slice(0, i).reverse(); // oldest first
           const next = later.find((y) => y.result === "pass") ?? null;
-          items.push({
-            licenseNo: p.id, businessName: p.name, failDate: x.date, nextPassDate: next?.date ?? null,
+          rows.push({
+            licenseNo: p.id, businessName: businessNameOf(p), failDate: x.date, nextPassDate: next?.date ?? null,
             daysToRecover: next ? daysBetween(x.date, next.date) : null,
             isRepeatFailure: later[0]?.result === "fail",
             establishment: (est ??= summary(p)),
           });
         });
       }
-      items.sort((a, b) => b.failDate.localeCompare(a.failDate) || a.businessName.localeCompare(b.businessName));
-      return { items };
+      rows.sort((a, b) => b.failDate.localeCompare(a.failDate) || a.businessName.localeCompare(b.businessName));
+      const inYear = rows.filter((r) => r.failDate >= yearAgo && r.failDate <= DATA_AS_OF);
+      const recovered = inYear.filter((r) => r.daysToRecover != null);
+      const summaryRow: RecoverySummary = {
+        failedInspections: inYear.length,
+        recoveredShare: inYear.length ? Math.round((recovered.length / inYear.length) * 10_000) / 10_000 : null,
+        medianDaysToRecover: medianDays(recovered.map((r) => r.daysToRecover!)),
+        repeatPlaces: new Set(inYear.filter((r) => r.isRepeatFailure).map((r) => r.licenseNo)).size,
+      };
+      const onePerPlace = (list: RecoveryInsight[]) => { const seen = new Set<string>(); return list.filter((r) => !seen.has(r.licenseNo) && !!seen.add(r.licenseNo)); };
+      const items =
+        q.kind === "improved"
+          // latest result is a pass after a fail: the place's most recent fail, newest first
+          ? onePerPlace(rows).filter((r) => r.nextPassDate && r.establishment?.latestResult?.category === "pass")
+          : q.kind === "repeat"
+            // the next inspection after a fail (in the 12 months) was another fail: one row per place, its latest such fail
+            ? onePerPlace(inYear.filter((r) => r.isRepeatFailure))
+            : inYear;
+      return { items: items.slice(0, q.limit), summary: summaryRow };
     },
     reviewsVsInspections: (query) => {
       const { minReviews } = parseIn(MinReviewsQuery, query);
@@ -375,7 +421,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
         .filter((x) => x.reviews.length >= minReviews)
         .map(({ p, reviews }) => {
           const s = summary(p);
-          return { licenseNo: p.id, businessName: p.name, reviewCount: reviews.length, averageRating: round1(reviews.reduce((t, r) => t + r.rating, 0) / reviews.length), riskScore: s.riskScore, latestResult: s.latestResult };
+          return { licenseNo: p.id, businessName: s.businessName, reviewCount: reviews.length, averageRating: round1(reviews.reduce((t, r) => t + r.rating, 0) / reviews.length), riskScore: s.riskScore, latestResult: s.latestResult };
         })
         .sort((a, b) => b.reviewCount - a.reviewCount || a.businessName.localeCompare(b.businessName));
       return { items };
@@ -473,7 +519,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
         if (!t) throw new ApiError(400, "validation_error", `violations.${i}.code: unknown violation code.`);
         return { ...t, n: i + 1, status: (x.status === "Corrected" ? "Corrected" : "Cited") as "Corrected" | "Cited", comments: x.comments?.trim() || null };
       });
-      const visit: MockVisit = { inspectionId: db.next.inspectionId++, date: b.date, result: type.category, violations };
+      const visit: MockVisit = { inspectionId: db.next.inspectionId++, date: b.date, result: type.category, code: type.code, violations };
       (db.addedInspections[p.id] ??= []).unshift(visit);
       // trg_inspection_after_insert: a fail or closed result → one alert per follower of this license
       let alertsCreated = 0;

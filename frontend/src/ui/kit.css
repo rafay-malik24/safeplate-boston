@@ -144,7 +144,8 @@
   .uk-card:hover .uk-card__media { transform: translateY(-2px); box-shadow: var(--ui-shadow-1); }
   .uk-card__body { display: grid; gap: 2px; min-width: 0; }
   .uk-card__title { font-size: var(--ui-fs-md); line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .uk-card__link { text-decoration: none; }
+  /* block + 24 px tall: the visible link box meets WCAG 2.5.8 (24 px) on its own; the ::after still makes the whole card the target */
+  .uk-card__link { display: block; min-height: 24px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
   .uk-card__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--ui-r-md); }
   .uk-card__link:focus-visible { outline: none; }
   .uk-card__link:focus-visible::after { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
@@ -235,7 +236,10 @@
   .uk-slot .uk-st { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "d d" "i l"; align-items: center; justify-items: start; gap: 3px 5px; width: 100%; min-height: 52px; padding: 7px 10px 8px 9px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; line-height: 16px; font-weight: 500; transition: border-color var(--ui-dur-press), box-shadow var(--ui-dur-ui); }
   :is(a, button).uk-slot:hover .uk-st { border-color: currentColor; }
   :is(a, button).uk-slot:active .uk-st { transform: scale(.98); }
-  .uk-st .uk-st__d { grid-area: d; padding: 0; border: 0; font-family: var(--ui-font); font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .uk-slot .uk-st { align-content: start; }
+  /* "Aug 31," + "2025": one line when it fits, the year on its own line in a narrow slot (never into the next slot) */
+  .uk-st .uk-st__d { grid-area: d; display: flex; flex-wrap: wrap; column-gap: .28em; min-width: 0; padding: 0; border: 0; font-family: var(--ui-font); font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .uk-st .uk-st__d > span { white-space: nowrap; }
   .uk-st > .uk-icon { grid-area: i; width: 14px; height: 14px; }
   .uk-st .uk-st__l { grid-area: l; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .uk-slot:is([aria-pressed="true"], [aria-current="true"]) .uk-st { box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 4px var(--ui-text); }
@@ -265,7 +269,7 @@
 
   /* ---------- page tabs (ARIA tabs): 3 px accent indicator ---------- */
   .uk-ptabs { border-bottom: 1px solid var(--ui-line); }
-  .uk-ptabs__list { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .uk-ptabs__list { position: relative; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
   .uk-ptabs__list::-webkit-scrollbar { display: none; }
   .uk-ptab { --pad: 14px; position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; height: 52px; padding: 0 var(--pad); border: 0; background: none; color: var(--ui-muted); font-size: var(--ui-fs-md); font-weight: 700; white-space: nowrap; cursor: pointer; transition: color var(--ui-dur-press); }
   .uk-ptab:hover { color: var(--ui-text); }

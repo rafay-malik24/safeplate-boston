@@ -1,24 +1,23 @@
 /**
  * Search facet controls (design-lab/ui/search.js UIS): Latest result (checkboxes + stickers), Risk estimate (two range
  * thumbs + quick ranges), Neighborhood (checkboxes, nearest first, "Show all"), Cuisine (photo chips), Inspected within
- * (radio chips) and Sort (radio rows). Counts on every option come from the API's facets (each with the other filters
+ * (radio chips), Violations (two radio-chip groups over GET /violation-categories: cited / not cited in the last 12
+ * months; the API takes one of each) and Sort (radio rows). Counts on every option come from the API's facets (each with the other filters
  * applied). Changes apply at once (the URL updates in place); the popover / sheet footer's "Show N kitchens" just closes.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import type { Neighborhood, SearchFacets } from "@safeplate/shared";
+import type { Neighborhood, SearchFacets, ViolationCategory } from "@safeplate/shared";
 import { AREA_CHOICES } from "../../app";
-import { CUISINE_GROUPS } from "../../data";
+import { CUISINE_GROUPS, CUISINE_MEDIA } from "../../data";
 import { Chip, Icon, ResultMark, cx, mediaSrc, plural, riskBand, vars } from "../../ui";
 import { slug } from "../restaurant/facts";
 import { FACETS, PRESETS, RESULTS, SORTS, WITHIN, isOn, type FacetId, type Filters, type SortId } from "./params";
 
-/** cuisine group → its photo (design-lab/ui/kit.js PHOTO_BY_GROUP) */
-export const GROUP_PHOTO: Record<string, string> = {
-  bakery: "croissants-baking-sheet", noodles: "pho-overhead", seafood: "sushi-salmon-pink", grill: "eggs-carton-grid",
-  pizza: "pizza-slice-paper", mexican: "tacos-beef-cilantro", indian: "curry-steel-bowls", market: "bell-peppers-market",
-};
 export const groupLabel = (id: string) => CUISINE_GROUPS.find((g) => g.id === id)?.label ?? id;
-export const groupPhoto = (id: string) => (GROUP_PHOTO[id] ? mediaSrc(GROUP_PHOTO[id]!, [480]).src : null);
+/** cuisine group → its illustrative dish (data/photos.ts CUISINE_MEDIA, the same picture as the place cards) */
+export const groupPhoto = (id: string) => (CUISINE_MEDIA[id] ? mediaSrc(CUISINE_MEDIA[id]!, [480]).src : null);
+/** a violation category's label ("pests" → "Pests"), from GET /violation-categories */
+export const violLabel = (slug: string, cats: readonly ViolationCategory[]) => cats.find((c) => c.slug === slug)?.label ?? slug.replace(/-/g, " ");
 
 /** neighborhoods nearest the demo location first (the location chip's list), then A to Z */
 export function orderHoods(items: readonly Neighborhood[]): Neighborhood[] {
@@ -31,6 +30,10 @@ export interface FacetCtx {
   f: Filters;
   facets: SearchFacets | undefined;
   hoods: Neighborhood[];
+  /** GET /violation-categories */
+  cats: ViolationCategory[];
+  /** the categories didn't load: retry */
+  catsRetry?: (() => void) | null;
   set: (next: Filters) => void;
 }
 
@@ -179,6 +182,41 @@ export function WithinFacet({ f, facets, set, single }: FacetCtx & { single: boo
   );
 }
 
+/** Violations: "Cited in the last 12 months" and "Not cited in the last 12 months", one category each (or Any) */
+export function ViolFacet({ f, cats, catsRetry, set, single }: FacetCtx & { single: boolean }) {
+  const a = useId(), b = useId();
+  const group = (name: string, legend: string, value: string | null, pick: (slug: string | null) => Filters) => (
+    <fieldset className="sr-fs sr-subfs">
+      <legend className="sr-sublegend">{legend}</legend>
+      <div className="sr-chips">
+        {[{ slug: null as string | null, label: "Any" }, ...cats].map((c) => (
+          <label key={c.slug ?? "any"} className="sr-chip">
+            <input type="radio" name={name} className="sr-hide" checked={value === c.slug} onChange={(e) => { if (e.target.checked) set(pick(c.slug)); }} />
+            <span>{c.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+  return (
+    <Fieldset id="viol" single={single}>
+      {cats.length ? (
+        <>
+          {group(a, "Cited in the last 12 months", f.viol, (slug) => ({ ...f, viol: slug, noviol: slug && f.noviol === slug ? null : f.noviol }))}
+          {group(b, "Not cited in the last 12 months", f.noviol, (slug) => ({ ...f, noviol: slug, viol: slug && f.viol === slug ? null : f.viol }))}
+        </>
+      ) : catsRetry ? (
+        <div className="sr-violerr" role="alert">
+          <p className="sr-help">The violation types didn't load. Check your connection and try again.</p>
+          <button type="button" className="uk-btn uk-btn--secondary uk-btn--sm" onClick={catsRetry}><span>Try again</span></button>
+        </div>
+      ) : (
+        <p className="sr-help">Loading the violation types…</p>
+      )}
+    </Fieldset>
+  );
+}
+
 export function SortFacet({ f, set, onPick, near }: { f: Filters; set: (next: Filters) => void; onPick?: () => void; near: string }) {
   const name = useId();
   return (
@@ -203,10 +241,11 @@ export function FacetUI({ id, ctx, single, total }: { id: FacetId; ctx: FacetCtx
   if (id === "risk") return <RiskFacet {...ctx} single={single} total={total} />;
   if (id === "hood") return <HoodFacet {...ctx} single={single} />;
   if (id === "cuisine") return <CuisineFacet {...ctx} single={single} />;
+  if (id === "viol") return <ViolFacet {...ctx} single={single} />;
   return <WithinFacet {...ctx} single={single} />;
 }
 
-/** the pill's text: "Result" | "Pass" | "Result · 2" | "Risk under 40" | "South End +1" | "Last 30 days" */
+/** the pill's text: "Result" | "Pass" | "Result · 2" | "Risk under 40" | "South End +1" | "Last 30 days" | "Violations · 1" */
 export function pillText(f: Filters, id: FacetId, hoods: Neighborhood[]): string {
   const many = (xs: string[], label: (x: string) => string) => (xs.length === 1 ? label(xs[0]!) : `${label(xs[0]!)} +${xs.length - 1}`);
   const hoodName = (s: string) => hoods.find((n) => slug(n.name) === s || String(n.id) === s)?.name ?? s.replace(/-/g, " ");
@@ -214,5 +253,14 @@ export function pillText(f: Filters, id: FacetId, hoods: Neighborhood[]): string
   if (id === "risk") return !isOn(f, "risk") ? "Risk" : f.lo === 0 ? `Risk under ${f.hi + 1}` : `Risk ${f.lo}–${f.hi}`;
   if (id === "hood") return f.hoods.length ? many(f.hoods, hoodName) : "Neighborhood";
   if (id === "cuisine") return f.cuisines.length ? many(f.cuisines, groupLabel) : "Cuisine";
+  if (id === "viol") { const n = (f.viol ? 1 : 0) + (f.noviol ? 1 : 0); return n ? `Violations · ${n}` : "Violations"; }
   return f.within ? WITHIN.find((w) => w.id === f.within)?.label ?? `Last ${f.within} days` : "Inspected";
+}
+
+/** the removable chips' text for the Violations filter: "Cited: Pests" / "Not cited: Temperature" */
+export function violChips(f: Filters, cats: readonly ViolationCategory[]): { key: "viol" | "noviol"; text: string; sr: string }[] {
+  const out: { key: "viol" | "noviol"; text: string; sr: string }[] = [];
+  if (f.viol) { const l = violLabel(f.viol, cats); out.push({ key: "viol", text: `Cited: ${l}`, sr: ` in the last 12 months. Remove this filter` }); }
+  if (f.noviol) { const l = violLabel(f.noviol, cats); out.push({ key: "noviol", text: `Not cited: ${l}`, sr: ` in the last 12 months. Remove this filter` }); }
+  return out;
 }

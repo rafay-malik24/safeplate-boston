@@ -30,8 +30,8 @@ const RADII = [
 type Radius = (typeof RADII)[number]["v"];
 const RESULTS = [
   { id: "pass", label: "Pass", icon: "pass" },
-  { id: "conditional", label: "Conditional", icon: "conditional" },
   { id: "fail", label: "Fail", icon: "fail" },
+  { id: "closed", label: "Closed", icon: "store" },
 ] as const;
 type ResultId = (typeof RESULTS)[number]["id"];
 

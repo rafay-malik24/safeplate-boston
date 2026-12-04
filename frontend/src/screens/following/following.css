@@ -108,6 +108,7 @@
 
   /* phone */
   .fo-mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
+  .fo-mhead > .fo-title { flex: 1 1 auto; min-width: 0; }
   .fo-seg { position: sticky; top: 0; z-index: 15; margin: 0 calc(-1 * var(--ui-gutter)); padding: 6px var(--ui-gutter) 10px; background: var(--ui-bg); }
   .fo-seg__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); }
   .fo-seg [role="tab"] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: var(--ui-r-pill); background: none; color: var(--ui-text); font-size: var(--ui-fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--ui-dur-ui), box-shadow var(--ui-dur-ui); }

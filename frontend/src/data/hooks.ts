@@ -22,7 +22,6 @@ import { useCallback, useRef } from "react";
 import type { EstablishmentDetail, EstablishmentSummary, Follow, ResponseOf, User } from "@safeplate/shared";
 import { isApiError, type BodyOf, type ParamsOf, type QueryOf } from "./api";
 import { getApi } from "./client";
-import { mostImproved } from "./places";
 
 /* ------------------------------------------------------------------ query keys */
 
@@ -49,8 +48,9 @@ export const qk = {
   chainCompare: (id: number) => [R, "chains", "compare", id] as const,
   neighborhoods: () => [R, "neighborhoods"] as const,
   violationCategories: () => [R, "violation-categories"] as const,
+  violationTypes: () => [R, "violation-types"] as const,
   insights: () => [R, "insights"] as const,
-  recovery: () => [R, "insights", "recovery"] as const,
+  recovery: (q: QueryOf<"recovery"> = {}) => [R, "insights", "recovery", q] as const,
   reviewsVsInspections: (minReviews?: number) => [R, "insights", "reviews-vs-inspections", minReviews ?? null] as const,
   neighborhoodInsights: () => [R, "insights", "neighborhoods"] as const,
   me: () => [R, "auth", "me"] as const,
@@ -160,18 +160,22 @@ export function useChainCompare(id: number | null | undefined) {
   return useQuery({ queryKey: qk.chainCompare(id ?? 0), queryFn: () => getApi().chainCompare({ id: id! }), enabled: !!id });
 }
 export const useNeighborhoods = () => useQuery({ queryKey: qk.neighborhoods(), queryFn: () => getApi().neighborhoods(), staleTime: Infinity });
+/** The most-cited violation types (admin demo picker). */
+export const useViolationTypes = () => useQuery({ queryKey: qk.violationTypes(), queryFn: () => getApi().violationTypes(), staleTime: Infinity });
 export const useViolationCategories = () => useQuery({ queryKey: qk.violationCategories(), queryFn: () => getApi().violationCategories(), staleTime: Infinity });
 
-/** v_recovery rows: one per failed inspection, newest fail first. */
-export const useRecovery = () => useQuery({ queryKey: qk.recovery(), queryFn: () => getApi().recovery(), ...RELEASE });
-/** "Passed again after a failed inspection" (the lab's rule over useRecovery); data = RecoveryInsight[]. */
-export function useMostImproved(opts: { limit?: number; neighborhood?: string | null } = {}) {
-  return useQuery({
-    queryKey: qk.recovery(),
-    queryFn: () => getApi().recovery(),
-    ...RELEASE,
-    select: (d) => mostImproved(d.items, opts),
-  });
+/**
+ * /insights/recovery: data = { items, summary }. kind "improved" = places whose latest result is a pass after a
+ * fail (one row per place, newest fail first); "repeat" = places whose next inspection after a fail was another
+ * fail; "all" (default) = every failed inspection in the 12 months before the as-of date. `neighborhood` = an id.
+ */
+export function useRecovery(query: QueryOf<"recovery"> = {}, opts: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: qk.recovery(query), queryFn: () => getApi().recovery(query), ...RELEASE, enabled: opts.enabled ?? true });
+}
+/** "Passed again after a failed inspection" (kind=improved from the API); data = RecoveryInsight[]. */
+export function useMostImproved(opts: { limit?: number; neighborhood?: number | null; enabled?: boolean } = {}) {
+  const query: QueryOf<"recovery"> = { kind: "improved", ...(opts.limit ? { limit: opts.limit } : {}), ...(opts.neighborhood ? { neighborhood: opts.neighborhood } : {}) };
+  return useQuery({ queryKey: qk.recovery(query), queryFn: () => getApi().recovery(query), ...RELEASE, enabled: opts.enabled ?? true, select: (d) => d.items });
 }
 export function useReviewsVsInspections(minReviews?: number) {
   return useQuery({
@@ -225,12 +229,19 @@ function onSignedOut(qc: QueryClient) {
   qc.setQueryData(qk.me(), null);
   qc.removeQueries({ queryKey: [R, "me"] });
   qc.removeQueries({ queryKey: qk.csrf() });
+  void qc.invalidateQueries({ queryKey: qk.allReviews() }); // `mine` flags belong to the person who left
+}
+/** A signed-in-only request answered 401 (the session ended elsewhere or expired): treat it as signed out. */
+export function onUnauthorized(qc: QueryClient) {
+  if (qc.getQueryData(qk.me()) == null) return;
+  onSignedOut(qc);
 }
 
 /** login.signIn({ email, password }) → User; errors are ApiError (401 = "Email or password is incorrect."). */
 export function useLogin() {
   const qc = useQueryClient();
   const m = useMutation({
+    mutationKey: ["login"],
     mutationFn: (v: Sealed<BodyOf<"login">>) => getApi().login(v.open()),
     onSuccess: (user) => onSignedIn(qc, user),
     gcTime: 0,
@@ -241,6 +252,7 @@ export function useLogin() {
 export function useRegister() {
   const qc = useQueryClient();
   const m = useMutation({
+    mutationKey: ["register"],
     mutationFn: (v: Sealed<BodyOf<"register">>) => getApi().register(v.open()),
     onSuccess: (user) => onSignedIn(qc, user),
     gcTime: 0,
@@ -419,10 +431,18 @@ export function useReadAllAlerts() {
 
 /* ------------------------------------------------------------------ reviews + admin */
 
+/**
+ * addReview.mutate({ licenseNo, rating, body }): one review per person per place, so posting again replaces theirs.
+ * The returned review (mine: true) goes to the top of the cached list at once; the list and the summary refetch.
+ */
 export function useAddReview() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: ParamsOf<"addReview"> & BodyOf<"addReview">) => getApi().addReview({ licenseNo: v.licenseNo }, { rating: v.rating, body: v.body }),
+    onSuccess: (review, v) => {
+      const prev = qc.getQueryData<ResponseOf<"reviews">>(qk.reviews(v.licenseNo));
+      if (prev) qc.setQueryData<ResponseOf<"reviews">>(qk.reviews(v.licenseNo), { items: [{ ...review, mine: true }, ...prev.items.filter((r) => !r.mine && r.reviewId !== review.reviewId)] });
+    },
     onSettled: (_d, _e, v) => {
       void qc.invalidateQueries({ queryKey: qk.reviews(v.licenseNo) });
       void qc.invalidateQueries({ queryKey: qk.establishment(v.licenseNo) });

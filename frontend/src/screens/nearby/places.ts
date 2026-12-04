@@ -1,7 +1,7 @@
 /** Nearby's view of an API row (sp_nearby): the facts F1a's cards, pins, info card and sheet print. */
 import type { NearbyEstablishment, ResultCategory } from "@safeplate/shared";
-import { mediaIdFromPhotoUrl } from "../../data";
-import { formatDate, formatDistance, mediaSrc, placeName, RESULT_LABEL, riskBand } from "../../ui";
+import { placePhoto } from "../../data";
+import { formatDate, formatDistance, placeName, RESULT_LABEL, riskBand } from "../../ui";
 
 export type Place = NearbyEstablishment & { latitude: number; longitude: number };
 export const hasPoint = (p: NearbyEstablishment): p is Place => p.latitude != null && p.longitude != null;
@@ -9,12 +9,8 @@ export const hasPoint = (p: NearbyEstablishment): p is Place => p.latitude != nu
 export const nameOf = (p: Place) => placeName(p);
 export const catOf = (p: Place): ResultCategory | null => p.latestResult?.category ?? null;
 
-/** the place's photo as a responsive srcset; null → PlacePhoto's designed tile */
-export function photoOf(p: Pick<Place, "photoUrl">): { src: string; srcSet?: string } | null {
-  const id = mediaIdFromPhotoUrl(p.photoUrl);
-  if (id) return mediaSrc(id);
-  return p.photoUrl ? { src: p.photoUrl } : null;
-}
+/** the place's picture (cuisine group's illustrative dish, a neutral room after a fail); null → PlacePhoto's designed tile */
+export const photoOf = placePhoto;
 
 export const fmt = {
   dist: (p: Place) => formatDistance(p.distanceM),

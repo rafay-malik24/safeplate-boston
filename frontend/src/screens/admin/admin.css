@@ -34,6 +34,9 @@
   .ad-fs legend { padding: 0; }
   .ad-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .uk-app.is-mobile .ad-results { grid-template-columns: minmax(0, 1fr); }
+  /* the City's wording can be long ("Failed, more time given to fix"): the sticker wraps instead of overflowing */
+  .ad-radio .uk-status { white-space: normal; border-radius: 14px; }
+  .ad-code { font-family: var(--ui-font-mono); font-size: 12px; }
   .ad-radio { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-md); cursor: pointer; }
   .ad-radio:hover { background: var(--ui-tint); }
   .ad-radio:has(input:checked) { border: 2px solid var(--ui-text); padding: 9px 11px; }

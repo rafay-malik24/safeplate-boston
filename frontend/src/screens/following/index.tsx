@@ -13,7 +13,7 @@ import "./following.css";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import type { Alert, Follow, LatestResult } from "@safeplate/shared";
-import { Screen, ZoomLink, useAnnounce, useArea, useIsDesktop } from "../../app";
+import { PushedBack, Screen, ZoomLink, useAnnounce, useArea, useIsDesktop } from "../../app";
 import { placeDistanceM, useAlerts, useFollow, useFollows, useNearby, useReadAlert, useReadAllAlerts, useSession, useUnfollow } from "../../data";
 import {
   Button, Carousel, EmptyState, ErrorState, Icon, IconButton, PlacePhoto, ResultMark, RiskMeter, SkeletonCarousel,
@@ -55,6 +55,7 @@ function Header({ sub }: { sub?: string }) {
   if (!desktop)
     return (
       <div className="fo-mhead">
+        <PushedBack />
         <h1 className="fo-title">Following</h1>
         <IconButton icon="search" label="Find places to follow" to="/search" state={TAB} />
       </div>
@@ -267,7 +268,9 @@ function AlertItem({ a, onRead, onOpen }: { a: Alert; onRead: (a: Alert, btn: HT
   const name = p ? placeName(p) : a.businessName;
   const photo = photoOf(p);
   const prev = a.previousResult ?? null;
-  const facts = violationLine(a.violationCount, a.criticalCount);
+  // the City's wording when it says more than the sticker ("Permit suspended", "Failed, sent to a hearing")
+  const wording = a.result.code === "HE_Pass" || a.result.code === "HE_Fail" ? null : a.result.label || null;
+  const facts = [wording, violationLine(a.violationCount, a.criticalCount)].filter(Boolean).join(" · ") || null;
   return (
     <li className={unread ? "fo-al is-unread" : "fo-al"} data-zoom-origin={`alert-${a.alertId}`}>
       {unread ? <span className="fo-al__dot" aria-hidden="true" /> : null}

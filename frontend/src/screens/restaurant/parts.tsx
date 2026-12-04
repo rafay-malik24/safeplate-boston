@@ -7,7 +7,7 @@
  */
 import { useId, useState, type ReactNode } from "react";
 import type { EstablishmentDetail, Severity } from "@safeplate/shared";
-import { Icon, ResultMark, TextLink, cx, formatDate, plural, riskBand, vars, RISK_BANDS } from "../../ui";
+import { Icon, ResultMark, TextLink, cx, formatDate, plural, riskBand, useAsOf, vars, RISK_BANDS } from "../../ui";
 import { capDate, RESULT_LINE, SEV, SEV_LINE, SEVERITY, type Visit } from "./facts";
 
 type H = 2 | 3 | 4 | 5;
@@ -83,6 +83,7 @@ export function Groups({ visit, level = 4, lines = false }: { visit: Visit; leve
 /** SafePlate's estimate: "61 /100", band word, neutral meter, caption, recent change, "What this means" */
 export function RiskBlock({ place, level = 2, size = "md", title = "Risk estimate" }: { place: EstablishmentDetail; level?: H; size?: "md" | "sm"; title?: string }) {
   const id = useId();
+  const { ref } = useAsOf();
   const [open, setOpen] = useState(false);
   const score = place.riskScore;
   const how = (
@@ -131,7 +132,7 @@ export function RiskBlock({ place, level = 2, size = "md", title = "Risk estimat
       <p className="rd-risk__cap">SafePlate's estimate, 0–100, lower is better. Built from recent City inspections.</p>
       {change ? (
         <p className="rd-risk__chg">
-          {change.to >= change.from ? "Up from " : "Down from "}{change.from} in the {formatDate(capDate(change.at))} update: an older visit left the 24-month window.
+          {change.to >= change.from ? "Up from " : "Down from "}{change.from} in the {formatDate(capDate(change.at, ref))} update: an older visit left the 24-month window.
         </p>
       ) : null}
       {how}
@@ -145,7 +146,7 @@ export function ResultKey({ level = 4 }: { level?: H }) {
     <div className="rd-key">
       <Hn level={level} className="rd-key__t">Reading a result</Hn>
       <ul>
-        {(["pass", "conditional", "fail"] as const).map((k) => (
+        {(["pass", "fail", "closed", "other"] as const).map((k) => (
           <li key={k}><ResultMark category={k} size="sm" /><span>{RESULT_LINE[k]}</span></li>
         ))}
       </ul>

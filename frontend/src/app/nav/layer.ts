@@ -6,6 +6,8 @@ export interface LayerInfo {
   id: number;
   /** the top (visible, interactive) layer */
   active: boolean;
+  /** another page sits under this one in the stack (Back pops to it): show a Back button on the phone */
+  pushed: boolean;
   /** the tab this page lives in (inherited from the page it was pushed from) */
   tab: TabId;
   /** set when the page was opened by a card-photo zoom */
@@ -20,7 +22,7 @@ export interface LayerInfo {
 
 const fallbackRef = { current: null };
 export const LayerContext = createContext<LayerInfo>({
-  id: 0, active: true, tab: "home", zoom: null, scroller: fallbackRef, skeleton: "feed",
+  id: 0, active: true, pushed: false, tab: "home", zoom: null, scroller: fallbackRef, skeleton: "feed",
   setTitle: (t) => { if (t) document.title = t; },
 });
 export const useLayer = () => useContext(LayerContext);

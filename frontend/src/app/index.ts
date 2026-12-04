@@ -1,7 +1,7 @@
 /** What screen builders import from the shell. See docs/DESIGN_SYSTEM.md "APIs for screen builders". */
 export { Screen, Credit, type ScreenProps } from "./Screen";
 export { ZoomLink, useZoomNavigate, useZoomSeed, captureZoom, type ZoomLinkProps } from "./zoom";
-export { MobileHeader, BackButton, LocationChip, Brand, NAV, TABS, type MobileHeaderProps } from "./chrome";
+export { MobileHeader, BackButton, PushedBack, LocationChip, Brand, NAV, TABS, type MobileHeaderProps } from "./chrome";
 export { useNav, type NavApi } from "./nav/NavStage";
 export { useLayer, type LayerInfo } from "./nav/layer";
 export type { TabId, ZoomOrigin } from "./nav/state";

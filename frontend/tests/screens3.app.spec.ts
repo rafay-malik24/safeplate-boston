@@ -28,15 +28,32 @@ function watchErrors(page: Page) {
 const unread = (n: number) => new RegExp(`^Following\\s*,\\s*${n} new alerts?$`);
 const top = (page: Page) => page.locator("#main .sp-layer:not(.is-parked):not([inert])");
 
+
+/** finite animations (page transitions, reveals, fades) have finished: axe never reads a half-faded colour */
+async function calm(page: Page) {
+  await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // a scroll or state change may start a transition a frame later (the phone's compact bar fading in): settle twice
+    for (let i = 0; i < 3; i++) {
+      await frame();
+      const running = document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+      if (!running.length) break;
+      await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+    }
+  });
+}
+
 async function settled(page: Page) {
   await expect(top(page)).toHaveCount(1);
   await expect(top(page).locator(".sp-scroll__content h1").first()).toBeVisible();
   await expect(top(page).locator(".sp-screen__skel")).toHaveCount(0);
   await expect(page.locator("#main .sp-layer:not(.is-parked)")).toHaveCount(1);
+  await calm(page);
   await page.waitForTimeout(250);
 }
 
 async function audit(page: Page, label: string) {
+  await calm(page);
   const violations = (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
   const report = violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.slice(0, 4).map((n) => n.target.join(" ")).join("\n    ")}`).join("\n");
   expect(violations, `${label}\n${report}`).toEqual([]);
@@ -149,7 +166,7 @@ test("sign in: an off-site ?next= is ignored", async ({ page }) => {
   await page.getByLabel("Email").fill("sam@example.com");
   await page.getByLabel("Password", { exact: true }).fill(PW);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL(/localhost:5173\/account$/);
+  await page.waitForURL(/^http:\/\/localhost:\d+\/account$/);
 });
 
 test("create account: password rules up front, 12 characters and 72 bytes, then signed in", async ({ page }) => {
@@ -233,7 +250,8 @@ test("admin: a Fail creates alerts for followers, and they show up in Following"
   await row.click();
   await top(page).getByRole("button", { name: /^Follow Copper Café/ }).click(); // the admin follows it too
   await expect(top(page).getByRole("button", { name: /^Following Copper Café/ })).toBeVisible();
-  await top(page).locator(".ad-radio", { hasText: "Fail" }).click();
+  // the City's result codes: HE_Fail = "Failed"
+  await top(page).locator(".ad-radio", { has: page.locator('input[value="HE_Fail"]') }).click();
   await top(page).getByRole("button", { name: "Record inspection" }).click();
   await expect(top(page).locator(".ad-count")).toHaveText(/2\s*alerts created/);
   await top(page).getByRole("link", { name: "See alerts in Following" }).click();
@@ -276,28 +294,32 @@ test("account: theme and reduce motion apply at once; delete asks first", async 
   expect(errors()).toEqual([]);
 });
 
-test("insights: canonical numbers from the data, the filter scopes them, the chart has a table", async ({ page }) => {
+test("insights: the numbers come from the data, the filter scopes them, the chart has a table", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/insights");
   await settled(page);
+  // what the API says (the mock in dev): the screen hard-codes none of it
+  type Hood = { neighborhood: { name: string }; inspections: number };
+  const data = await page.evaluate(`import("/src/data/client.ts").then(async (m) => ({ meta: await m.getApi().meta(), ni: await m.getApi().neighborhoodInsights() }))`) as
+    { meta: { stats: { inspections: number; passRate: number; establishments: number; neighborhoods: number } }; ni: { items: Hood[]; city: { passed: number; inspections: number } } };
+  const n = (x: number) => x.toLocaleString("en-US");
   const kpis = top(page).locator(".in-kpis");
-  await expect(kpis).toContainText("9,412");
-  await expect(kpis).toContainText("71%");
-  await expect(kpis).toContainText("3,184");
-  await expect(kpis).toContainText("23");
-  await expect(top(page).locator(".in-eyebrow")).toHaveText("Data as of Nov 1, 2026");
+  await expect(kpis).toContainText(n(data.meta.stats.inspections));
+  await expect(kpis).toContainText(`${Math.round((data.ni.city.passed / data.ni.city.inspections) * 100)}%`);
+  await expect(kpis).toContainText(n(data.meta.stats.establishments));
+  await expect(kpis).toContainText(String(data.meta.stats.neighborhoods));
   await top(page).getByRole("button", { name: "Show the numbers" }).click();
   await expect(top(page).locator(".in-card table").first().locator("tbody tr")).toHaveCount(12);
   await top(page).getByRole("group", { name: "Neighborhood" }).getByRole("button", { name: "Back Bay" }).click();
   await expect(page).toHaveURL(/neighborhood=back-bay/);
-  await expect(kpis).toContainText("830");
+  await expect(kpis).toContainText(n(data.ni.items.find((h) => h.neighborhood.name === "Back Bay")!.inspections));
   await audit(page, "/insights?neighborhood=back-bay");
   // the full list (popover on desktop, sheet on the phone)
-  await top(page).getByRole("button", { name: /^All 23/ }).click();
+  await top(page).getByRole("button", { name: new RegExp(`^All ${data.meta.stats.neighborhoods}`) }).click();
   const menu = page.getByRole("dialog", { name: "Neighborhood" });
   await expect(menu).toBeVisible();
   await menu.getByRole("button", { name: /^West Roxbury/ }).click();
   await expect(page).toHaveURL(/neighborhood=west-roxbury/);
-  await expect(kpis).toContainText("182");
+  await expect(kpis).toContainText(n(data.ni.items.find((h) => h.neighborhood.name === "West Roxbury")!.inspections));
   expect(errors()).toEqual([]);
 });

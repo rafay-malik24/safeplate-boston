@@ -25,7 +25,7 @@
   .ch-foot { color: var(--ui-muted); font-size: 13px; line-height: 18px; max-width: 90ch; }
 
   /* desktop table */
-  .ch-tablewrap { border: 1px solid var(--ui-line-strong); border-radius: var(--ui-r-lg); background: var(--ui-surface); overflow-x: auto; }
+  .ch-tablewrap { position: relative; border: 1px solid var(--ui-line-strong); border-radius: var(--ui-r-lg); background: var(--ui-surface); overflow-x: auto; }
   .ch-table { width: 100%; border-collapse: collapse; font-size: var(--ui-fs-sm); line-height: 20px; }
   .ch-table thead th { padding: 10px 14px; background: var(--ui-surface-2); color: var(--ui-text); font-size: 12px; line-height: 16px; font-weight: 700; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--ui-line-strong); }
   .ch-table thead th.n { text-align: right; }

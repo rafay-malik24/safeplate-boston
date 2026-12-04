@@ -9,12 +9,13 @@ import { Link, useNavigate } from "react-router";
 import { useIsDesktop } from "../lib/useMedia";
 import { IconButton } from "../ui/Button";
 import { cx } from "../ui/cx";
-import { AS_OF_LABEL } from "../ui/format";
+import { useAsOf } from "../ui/asOf";
 import { Icon, type IconName } from "../ui/Icon";
 import { SearchField } from "../ui/SearchField";
 import { AREA_CHOICES, useArea } from "./area";
 import { useUnreadAlerts } from "./badges";
 import { useNav } from "./nav/NavStage";
+import { useLayer } from "./nav/layer";
 import type { TabId } from "./nav/state";
 import { useReduceMotion } from "./preferences";
 import { TAB_ROOT } from "./routes";
@@ -79,6 +80,7 @@ function RailLink({ item, unread }: { item: NavItem; unread: number }) {
 /** desktop left rail: brand + collapse button, the six destinations, the data credit */
 export function Rail({ id, onToggle, collapsed }: { id: string; onToggle: () => void; collapsed: boolean }) {
   const unread = useUnreadAlerts();
+  const asOf = useAsOf();
   return (
     <nav className="uk-rail" id={id} aria-label="Main">
       <div className="uk-rail__head">
@@ -88,7 +90,7 @@ export function Rail({ id, onToggle, collapsed }: { id: string; onToggle: () => 
       <ul className="uk-rail__list">
         {NAV.map((n) => <RailLink key={n.id} item={n} unread={unread} />)}
       </ul>
-      <p className="uk-rail__foot">Data: City of Boston, Analyze Boston<br />Results as of {AS_OF_LABEL}</p>
+      <p className="uk-rail__foot">Data: City of Boston, Analyze Boston{asOf.label ? <><br />Results as of {asOf.label}</> : null}</p>
     </nav>
   );
 }
@@ -219,11 +221,13 @@ export interface MobileHeaderProps {
 export function MobileHeader({ back, title, location, bell = true, end, always }: MobileHeaderProps) {
   const desktop = useIsDesktop();
   const unread = useUnreadAlerts();
+  const layer = useLayer();
   if (desktop && !always) return null;
   const b = back ? (typeof back === "object" ? back : {}) : null;
   return (
     <header className="uk-mhead">
-      {b ? <BackButton label={b.label} fallback={b.fallback} /> : location !== false ? <LocationChip /> : null}
+      {b ? <BackButton label={b.label} fallback={b.fallback} /> : layer.pushed ? <BackButton /> : null}
+      {!b && location !== false ? <LocationChip /> : null}
       {title ? <p className="uk-mhead__title">{title}</p> : <span className="uk-mhead__grow" />}
       <div className="uk-mhead__end">
         {end}
@@ -231,6 +235,17 @@ export function MobileHeader({ back, title, location, bell = true, end, always }
       </div>
     </header>
   );
+}
+
+/**
+ * Back for a tab's root page opened deeper in a stack (Home's "See all" → Search, the bell → Following): on the phone
+ * a pushed page always has a visible Back button (the edge swipe is only a shortcut). `bar` = its own header row.
+ */
+export function PushedBack({ bar, className }: { bar?: boolean; className?: string }) {
+  const desktop = useIsDesktop();
+  const layer = useLayer();
+  if (desktop || !layer.pushed) return null;
+  return bar ? <div className={cx("uk-mhead", className)}><BackButton /></div> : <BackButton className={className} />;
 }
 
 /** "Skip to content": first in the tab order; lands on the current page's h1 */

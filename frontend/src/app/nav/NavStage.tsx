@@ -11,12 +11,17 @@
  *           tab = cross-fade with a tiny scale; Back with nothing under it = the new page slides in from the left
  *   desktop push = fade + rise 10 px; Back = fade out; tab = cross-fade
  *   reduced motion (OS or in-app) = instant
+ *   phone edge swipe (design-lab/app-ui.js edge()): drag from the left edge of a pushed page and the page follows the
+ *           finger with the one under it sliding back in; let go past 35 % (or with a flick) and it pops from where
+ *           it is, else it settles back. A tap on the edge strip goes to whatever is under it. It is a shortcut only:
+ *           every pushed page has a Back button (MobileHeader / PushedBack), and browser Back works.
  * A change of only the query string or hash on the same path updates the top page in place (filters, tabs).
  * After a navigation, focus moves to the new page's h1 (once it exists) and the title is announced politely;
  * after Back, focus returns to the control you left from.
  */
 import { animate, type AnimationPlaybackControls, type DOMKeyframesDefinition } from "motion/react";
-import { Component, createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode, type RefObject } from "react";
+import { Component, createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ErrorInfo, type FocusEvent, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { UNSAFE_LocationContext, useLocation, useMatches, useNavigate, useNavigationType, useOutlet, type Location, type NavigationType } from "react-router";
 import { useAnnounce } from "../../lib/announce";
 import { useIsDesktop } from "../../lib/useMedia";
@@ -106,6 +111,8 @@ export const useNav = () => useContext(NavCtx);
 /* ------------------------------------------------------------------ the controller (used by Shell) */
 
 interface LayerEls { outer: HTMLDivElement | null; inner: HTMLDivElement | null; dim: HTMLDivElement | null; content: HTMLDivElement | null; scroller: HTMLDivElement | null }
+/** the phone's edge-swipe Back: begin (true when a drag may start), move (px dragged), end (px, px/ms flick speed) */
+interface EdgeApi { begin: () => boolean; move: (dx: number) => void; end: (dx: number, v: number) => void; cancel: (dx: number) => void }
 type Part = [Element | null | undefined, DOMKeyframesDefinition, { duration: number; ease?: readonly number[] | "linear"; times?: number[] }];
 
 export function useNavController(stage: RefObject<HTMLElement | null>) {
@@ -135,6 +142,10 @@ export function useNavController(stage: RefObject<HTMLElement | null>) {
   const activeEls = useRef(new Map<number, HTMLElement>());
   const titles = useRef(new Map<number, string>());
   const running = useRef<{ seq: number; finish: () => void } | null>(null);
+  /** px an edge swipe had dragged when it let go: the pop continues from there */
+  const dragged = useRef<number | null>(null);
+  /** the layer under the top, shown (not parked) while an edge swipe drags */
+  const [peekId, setPeekId] = useState<number | null>(null);
   const top = st.stack[st.stack.length - 1]!;
   const topRef = useRef(top);
   topRef.current = top;
@@ -233,11 +244,18 @@ export function useNavController(stage: RefObject<HTMLElement | null>) {
       for (const el of touched) { el.style.transform = ""; el.style.opacity = ""; el.style.transformOrigin = ""; el.style.zIndex = ""; el.classList.remove("is-entering", "is-zooming"); }
       if (running.current?.finish === finish) running.current = null;
       setSt((s) => (s.tr?.seq === tr.seq ? { ...s, leaving: [], tr: null } : s));
+      setPeekId(null);
       afterFocus();
     };
     const ctrls: AnimationPlaybackControls[] = [];
     const st0 = stage.current;
-    if (tr.kind === "init" || reduce || !inL?.outer || !outL?.outer || !st0) { finish(); return; }
+    const drag = dragged.current;
+    dragged.current = null;
+    if (tr.kind === "init" || reduce || !inL?.outer || !outL?.outer || !st0) {
+      if (drag != null) { touched.push(...[inL?.outer, inL?.dim, outL?.outer].filter((x): x is HTMLDivElement => !!x)); }
+      finish();
+      return;
+    }
 
     const W = st0.offsetWidth, H = st0.offsetHeight;
     const S = st0.getBoundingClientRect();
@@ -255,6 +273,18 @@ export function useNavController(stage: RefObject<HTMLElement | null>) {
       OUT.outer!.classList.add("is-entering");
       OUT.outer!.style.zIndex = "2";
       parts.push([OUT.outer, { transform: ["translateX(0%)", "translateX(100%)"] }, T(MS.push)], [IN.outer, { transform: ["translateX(-30%)", "translateX(0%)"] }, T(MS.push)], [IN.dim, { opacity: [1, 0] }, T(MS.push)]);
+    };
+    /* the pop continuing from where an edge swipe let go (design-lab popParts with `drag`) */
+    const popFrom = (dx: number) => {
+      const p0 = Math.min(1, dx / (W || 1));
+      const t = { duration: sec(Math.max(140, MS.push * (1 - p0))), ease: EASE_OUT };
+      OUT.outer!.classList.add("is-entering");
+      OUT.outer!.style.zIndex = "2";
+      parts.push(
+        [OUT.outer, { transform: [`translateX(${dx}px)`, "translateX(100%)"] }, t],
+        [IN.outer, { transform: [`translateX(${-30 * (1 - p0)}%)`, "translateX(0%)"] }, t],
+        [IN.dim, { opacity: [1 - p0, 0] }, t],
+      );
     };
     const tab = () => {
       parts.push([IN.outer, { opacity: [0, 1], transform: ["scale(0.985)", "scale(1)"] }, T(MS.tab, EASE_CSS_OUT)], [OUT.outer, { opacity: [1, 0] }, T(MS.tabOut, EASE_CSS_IN)]);
@@ -323,7 +353,8 @@ export function useNavController(stage: RefObject<HTMLElement | null>) {
       if (tr.kind === "tab" || tr.kind === "replace") tab();
       else if (tr.kind === "pop" || tr.kind === "unzoom") fadeOut();
       else fade();
-    } else if (tr.kind === "tab" || tr.kind === "replace") tab();
+    } else if (drag != null && (tr.kind === "pop" || tr.kind === "unzoom")) popFrom(drag);
+    else if (tr.kind === "tab" || tr.kind === "replace") tab();
     else if (tr.kind === "back-new") backNew();
     else if (tr.kind === "pop") pop();
     else if (tr.kind === "unzoom") { const r = originRect(); if (r) unzoom(r); else pop(); }
@@ -342,6 +373,70 @@ export function useNavController(stage: RefObject<HTMLElement | null>) {
     if (st.stack.length > 1) navigate(-1);
     else navigate(fallback ?? TAB_ROOT[top.tab], { replace: true, state: { sp: { nav: "back" } } });
   }, [st.stack.length, navigate, top.tab]);
+  /* the phone's edge swipe: the top page follows the finger, the page under it slides back in */
+  const under = st.stack.length > 1 ? st.stack[st.stack.length - 2]! : null;
+  const edgeOn = !desktop && !!under && !st.tr && st.leaving.length === 0;
+  const dragEls = () => {
+    const t = els.current.get(topRef.current.id), u = under ? els.current.get(under.id) : undefined;
+    return t?.outer && u?.outer ? { t: t.outer, u: u.outer, dim: u.dim, W: stage.current?.offsetWidth || window.innerWidth } : null;
+  };
+  const clearDrag = (e: NonNullable<ReturnType<typeof dragEls>>) => {
+    for (const el of [e.t, e.u, e.dim]) { if (el) { el.style.transform = ""; el.style.opacity = ""; el.style.zIndex = ""; } }
+    e.t.classList.remove("is-entering");
+  };
+  const edgeRef = useRef<EdgeApi | null>(null);
+  edgeRef.current = edgeOn ? {
+    begin: () => {
+      if (running.current) return false;
+      flushSync(() => setPeekId(under!.id));
+      const e = dragEls();
+      if (!e) { setPeekId(null); return false; }
+      e.t.classList.add("is-entering");
+      e.t.style.zIndex = "2";
+      e.u.style.transform = "translateX(-30%)";
+      if (e.dim) e.dim.style.opacity = "1";
+      return true;
+    },
+    move: (dx) => {
+      const e = dragEls();
+      if (!e) return;
+      const p = Math.min(1, dx / e.W);
+      e.t.style.transform = `translateX(${dx}px)`;
+      e.u.style.transform = `translateX(${-30 * (1 - p)}%)`;
+      if (e.dim) e.dim.style.opacity = String(1 - p);
+    },
+    end: (dx, v) => {
+      const e = dragEls();
+      if (!e) return;
+      if (dx > e.W * 0.35 || v > 0.45) {
+        if (reduce) clearDrag(e); else dragged.current = dx;
+        back();
+        return;
+      }
+      edgeRef.current?.cancel(dx);
+    },
+    cancel: (dx) => {
+      const e = dragEls();
+      if (!e) { setPeekId(null); return; }
+      const p = Math.min(1, dx / e.W);
+      const done = () => { clearDrag(e); setPeekId(null); };
+      if (reduce || dx <= 0) { done(); return; }
+      const t = { duration: sec(260), ease: EASE_OUT };
+      const runs = [
+        animate(e.t, { transform: [`translateX(${dx}px)`, "translateX(0px)"] }, t),
+        animate(e.u, { transform: [`translateX(${-30 * (1 - p)}%)`, "translateX(-30%)"] }, t),
+        ...(e.dim ? [animate(e.dim, { opacity: [1 - p, 1] }, t)] : []),
+      ];
+      Promise.all(runs.map((r) => r.finished)).then(done, done);
+    },
+  } : null;
+  const edge = useMemo<EdgeApi>(() => ({
+    begin: () => edgeRef.current?.begin() ?? false,
+    move: (dx) => edgeRef.current?.move(dx),
+    end: (dx, v) => edgeRef.current?.end(dx, v),
+    cancel: (dx) => edgeRef.current?.cancel(dx),
+  }), []);
+
   const scrollToTop = useCallback(() => {
     els.current.get(topRef.current.id)?.scroller?.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   }, [reduce]);
@@ -377,8 +472,10 @@ export function useNavController(stage: RefObject<HTMLElement | null>) {
         key={l.id}
         layer={l}
         active={isTop && !leaving}
-        parked={!isTop && !inTr && !leaving}
+        pushed={st.stack.indexOf(l) > 0}
+        parked={!isTop && !inTr && !leaving && l.id !== peekId}
         inert={!isTop || leaving}
+        edge={isTop && edgeOn ? edge : null}
         register={register}
         onReady={onReady}
         setTitle={setTitle}
@@ -410,8 +507,66 @@ function ReadySignal({ id, onReady }: { id: number; onReady: (id: number) => voi
   return null;
 }
 
-function LayerView({ layer, active, parked, inert, register, onReady, setTitle }: {
-  layer: Layer; active: boolean; parked: boolean; inert: boolean;
+/**
+ * The edge strip (design-lab .ui-edge): 16 px at the left of a pushed page on the phone, aria-hidden (a pointer
+ * shortcut; the page's Back button does the same). touch-action pan-y: a vertical swipe still scrolls the page.
+ */
+function EdgeStrip({ api }: { api: EdgeApi }) {
+  const st = useRef<{ id: number; x: number; y: number; lastX: number; lastT: number; v: number; dx: number; drag: boolean } | null>(null);
+  const passClick = (el: HTMLElement, x: number, y: number) => {
+    el.style.pointerEvents = "none";
+    const under = document.elementFromPoint(x, y) as HTMLElement | null;
+    el.style.pointerEvents = "";
+    const target = under?.closest<HTMLElement>("a, button, input, select, textarea, label, [role=button], [tabindex]") ?? under;
+    if (target && target !== el) target.click();
+  };
+  return (
+    <div
+      className="sp-edge"
+      aria-hidden="true"
+      onPointerDown={(e) => {
+        if (e.button > 0) return;
+        st.current = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: performance.now(), v: 0, dx: 0, drag: false };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* capture not supported */ }
+      }}
+      onPointerMove={(e) => {
+        const s = st.current;
+        if (!s || e.pointerId !== s.id) return;
+        const now = performance.now();
+        s.dx = Math.max(0, e.clientX - s.x);
+        s.v = (e.clientX - s.lastX) / Math.max(1, now - s.lastT);
+        s.lastX = e.clientX; s.lastT = now;
+        if (!s.drag && s.dx > 8 && s.dx > Math.abs(e.clientY - s.y)) { if (!api.begin()) { st.current = null; return; } s.drag = true; }
+        if (s.drag) api.move(s.dx);
+      }}
+      onPointerUp={(e) => {
+        const s = st.current;
+        if (!s || e.pointerId !== s.id) return;
+        st.current = null;
+        if (!s.drag) { if (Math.abs(e.clientY - s.y) < 10) passClick(e.currentTarget, e.clientX, e.clientY); return; }
+        api.end(s.dx, s.v);
+      }}
+      onPointerCancel={() => { const s = st.current; st.current = null; if (s?.drag) api.cancel(s.dx); }}
+    />
+  );
+}
+
+/**
+ * WCAG 2.4.11 for tall focus targets: the browser scrolls a focused element into view past scroll-padding-top (the
+ * sticky bars), but leaves one that is already partly visible where it is, so a tall panel reached by Shift+Tab can
+ * keep its top under a sticky nav. Bring that top just below the bars.
+ */
+function keepFocusClear(e: FocusEvent<HTMLDivElement>) {
+  const sc = e.currentTarget, el = e.target as HTMLElement;
+  if (el === sc || !el.matches(":focus-visible")) return;
+  const pad = parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0;
+  const line = sc.getBoundingClientRect().top + pad;
+  const r = el.getBoundingClientRect();
+  if (r.top < line - 1 && r.bottom > line) sc.scrollTop -= line - r.top;
+}
+
+function LayerView({ layer, active, pushed, parked, inert, edge, register, onReady, setTitle }: {
+  layer: Layer; active: boolean; pushed: boolean; parked: boolean; inert: boolean; edge: EdgeApi | null;
   register: (id: number, part: keyof LayerEls, el: HTMLDivElement | null) => void;
   onReady: (id: number) => void;
   setTitle: (id: number, title: string | null) => void;
@@ -419,9 +574,9 @@ function LayerView({ layer, active, parked, inert, register, onReady, setTitle }
   const scroller = useRef<HTMLDivElement | null>(null);
   const loc = useMemo(() => ({ location: layer.location, navigationType: layer.navType }), [layer.location, layer.navType]);
   const info = useMemo<LayerInfo>(() => ({
-    id: layer.id, active, tab: layer.tab, zoom: layer.zoom, scroller, skeleton: layer.meta.skeleton,
+    id: layer.id, active, pushed, tab: layer.tab, zoom: layer.zoom, scroller, skeleton: layer.meta.skeleton,
     setTitle: (t) => setTitle(layer.id, t),
-  }), [layer.id, active, layer.tab, layer.zoom, layer.meta.skeleton, setTitle]);
+  }), [layer.id, active, pushed, layer.tab, layer.zoom, layer.meta.skeleton, setTitle]);
   const id = layer.id;
   return (
     <div ref={(el) => register(id, "outer", el)} className={cx("sp-layer", parked && "is-parked")} inert={inert} tabIndex={-1} data-layer={id} data-screen={layer.meta.id}>
@@ -432,6 +587,7 @@ function LayerView({ layer, active, parked, inert, register, onReady, setTitle }
           tabIndex={0}
           role="region"
           aria-label={layer.meta.title}
+          onFocus={keepFocusClear}
         >
           <div ref={(el) => register(id, "content", el)} className="sp-scroll__content">
             <LayerContext.Provider value={info}>
@@ -448,6 +604,7 @@ function LayerView({ layer, active, parked, inert, register, onReady, setTitle }
         </div>
       </div>
       <div ref={(el) => register(id, "dim", el)} className="sp-layer__dim" aria-hidden="true" />
+      {edge ? <EdgeStrip api={edge} /> : null}
     </div>
   );
 }

@@ -74,9 +74,4 @@
   .ha-rows .uk-card--tile .uk-slots.has-more { grid-template-columns: repeat(var(--uk-slots, 3), minmax(0, 1fr)); }
   .ha-rows .uk-card--tile .uk-slots__more { display: none; }
   .ha-rows .uk-card--tile .uk-slot .uk-st { padding: 7px 6px 8px 7px; }
-  /* a date with its year ("Aug 31, 2025") wraps after the comma instead of running into the next slot
-     (tiles are 256-280 px; phone rows are 288 px at 320) */
-  .ha-rows .uk-slot .uk-st { align-content: start; }
-  .ha-rows .uk-st .uk-st__d { white-space: normal; }
-  .ha-rows .uk-card--tile .uk-st .uk-st__d { font-size: 13px; }
 }

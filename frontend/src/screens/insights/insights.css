@@ -48,6 +48,7 @@
   .in-c-pass { background: var(--ui-pass); }
   .in-c-conditional { background: var(--ui-cond); }
   .in-c-fail { background: var(--ui-fail); }
+  .in-c-other { background: var(--ui-line-strong); }
 
   /* card grid */
   .in-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; margin-top: 24px; align-items: start; }
@@ -106,7 +107,8 @@
   .in-toggle[aria-expanded="true"] .uk-icon { transform: rotate(180deg); }
 
   /* tables */
-  .in-tablewrap { margin-top: 8px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-md); overflow-x: auto; }
+  /* position: relative keeps the cells' sr-only text (absolutely positioned) inside the scroller, never widening the page */
+  .in-tablewrap { position: relative; margin-top: 8px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-md); overflow-x: auto; }
   .in-table { width: 100%; border-collapse: collapse; font-size: var(--ui-fs-sm); line-height: 20px; }
   .in-table caption { padding: 0; text-align: left; }
   .in-table thead th { padding: 8px 12px; background: var(--ui-surface-2); font-size: 12px; line-height: 16px; font-weight: 700; text-align: left; white-space: nowrap; vertical-align: bottom; }
@@ -116,6 +118,8 @@
   .in-table td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .in-table tbody td.n { text-align: right; }
   .uk-app.is-mobile .in-table thead th, .uk-app.is-mobile .in-table tbody th, .uk-app.is-mobile .in-table tbody td { padding-inline: 8px; }
+  /* long neighborhood names ("South Boston Waterfront") wrap on the phone so the table fits at 320 px */
+  .uk-app.is-mobile .in-table tbody th { white-space: normal; overflow-wrap: anywhere; min-width: 7.5em; }
   .in-table .uk-status { font-size: 12px; }
   .in-table .uk-status time { font-family: var(--ui-font); font-variant-numeric: tabular-nums; letter-spacing: 0; padding-left: .5em; }
 
@@ -237,4 +241,29 @@
     .in-kpis:not(.uk-hscroll) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .in-rv { grid-template-columns: minmax(0, 1fr); }
   }
+
+  /* recovery after a fail: three numbers, then two short lists of places (each a link) */
+  .in-rec { gap: 0; }
+  .in-rec__stats { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .in-rec__stats.is-stack { grid-template-columns: minmax(0, 1fr); }
+  .in-rec__stat { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "i k" "v v" "s s"; align-items: center; gap: 4px 10px; padding: 14px 16px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-md); background: var(--ui-bg); }
+  .in-rec__stat .in-kpi__ic { grid-area: i; }
+  .in-rec__k { grid-area: k; font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); font-weight: 600; }
+  .in-rec__v { grid-area: v; font-family: var(--ui-font-head); font-size: var(--ui-fs-2xl); line-height: var(--ui-lh-2xl); font-weight: 700; font-variant-numeric: tabular-nums; font-variation-settings: var(--ui-display-variation); }
+  .in-rec__s { grid-area: s; color: var(--ui-muted); font-size: 13px; line-height: 18px; }
+  .in-rec__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; margin-top: 20px; }
+  .uk-app.is-mobile .in-rec__cols { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .in-rec__col { min-width: 0; }
+  .in-rec__h { margin: 0 0 4px; font-size: var(--ui-fs-md); line-height: var(--ui-lh-md); }
+  .in-rec__list { list-style: none; margin: 0; padding: 0; }
+  .in-rec__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "a m" "l m"; align-items: center; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--ui-line); }
+  .in-rec__item:first-child { border-top: 0; }
+  .in-rec__a { grid-area: a; justify-self: start; display: inline-flex; align-items: center; min-height: 24px; color: var(--ui-text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--ui-line-strong); text-underline-offset: 3px; overflow-wrap: anywhere; }
+  .in-rec__a:hover { text-decoration-color: currentColor; }
+  .in-rec__line { grid-area: l; color: var(--ui-muted); font-size: 13px; line-height: 18px; }
+  .in-rec__item > .uk-status { grid-area: m; }
+  .uk-app.is-mobile .in-rec__item { grid-template-columns: minmax(0, 1fr); grid-template-areas: "a" "l" "m"; }
+  .uk-app.is-mobile .in-rec__item > .uk-status { justify-self: start; margin-top: 4px; }
+  .in-rec__empty { margin: 8px 0 0; color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); }
+  .in-rec__all { color: var(--ui-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 }

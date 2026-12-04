@@ -30,6 +30,20 @@ function watchErrors(page: Page) {
   return () => errors.filter((e) => !/Download the React DevTools/.test(e));
 }
 
+/** finite animations (page transitions, reveals, fades) have finished: axe never reads a half-faded colour */
+async function calm(page: Page) {
+  await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // a scroll or state change may start a transition a frame later (the phone's compact bar fading in): settle twice
+    for (let i = 0; i < 3; i++) {
+      await frame();
+      const running = document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+      if (!running.length) break;
+      await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+    }
+  });
+}
+
 /** the visible page: its h1 is there, nothing is loading, no transition is running */
 async function settled(page: Page) {
   const top = page.locator("#main .sp-layer:not(.is-parked):not([inert])");
@@ -37,10 +51,12 @@ async function settled(page: Page) {
   await expect(top.locator(".sp-scroll__content h1").first()).toBeVisible();
   await expect(top.locator(".sp-screen__skel")).toHaveCount(0);
   await expect(page.locator("#main .sp-layer:not(.is-parked)")).toHaveCount(1);
+  await calm(page);
   await page.waitForTimeout(250);
 }
 
 async function audit(page: Page, label: string) {
+  await calm(page);
   const raw = (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations;
   // WCAG 2.5.8 "equivalent" exception for overlapping map markers (same action in the 44 px list).
   const violations = raw

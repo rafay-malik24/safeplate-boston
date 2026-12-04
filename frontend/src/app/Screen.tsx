@@ -25,7 +25,7 @@ import { animate } from "motion/react";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useIsDesktop } from "../lib/useMedia";
 import { cx } from "../ui/cx";
-import { AS_OF_LABEL } from "../ui/format";
+import { useAsOf } from "../ui/asOf";
 import { PageSkeleton, type SkeletonKind } from "../ui/Skeleton";
 import { EASE_CSS_OUT, EASE_OUT, MS, sec } from "./motion";
 import { useLayer } from "./nav/layer";
@@ -48,9 +48,10 @@ export interface ScreenProps {
 
 /** "Data: City of Boston, Analyze Boston · results as of … · Risk is SafePlate's estimate …" (kit.js K.credit) */
 export function Credit({ className }: { className?: string }) {
+  const asOf = useAsOf();
   return (
     <p className={cx("uk-credit", className)}>
-      Data: City of Boston, Analyze Boston · results as of {AS_OF_LABEL} · Risk is SafePlate's estimate, 0–100, lower is better.
+      Data: City of Boston, Analyze Boston{asOf.label ? ` · results as of ${asOf.label}` : ""} · Risk is SafePlate's estimate, 0–100, lower is better.
     </p>
   );
 }

@@ -13,10 +13,11 @@ import type { EstablishmentSummary, LatestResult } from "@safeplate/shared";
 import { MobileHeader, Screen, ZoomLink, useAnnounce, useIsDesktop } from "../../app";
 import { isApiError, useChainCompare } from "../../data";
 import {
-  AS_OF_ISO, AS_OF_LABEL, Button, ChipGroup, EmptyState, ErrorState, Icon, PlacePhoto, ResultMark, RiskMeter, Skeleton,
+  Button, ChipGroup, EmptyState, ErrorState, Icon, PlacePhoto, ResultMark, RiskMeter, Skeleton,
   cx, formatDate, plural, riskBand,
 } from "../../ui";
 import { ago, daysBetween } from "../restaurant/facts";
+import { useAsOf, type AsOf } from "../../ui";
 import { cardPhoto } from "../restaurant/photo";
 import "./chain.css";
 
@@ -40,9 +41,9 @@ interface Row {
   where: string;
 }
 
-function rowsOf(list: EstablishmentSummary[]): Row[] {
+function rowsOf(list: EstablishmentSummary[], ref: string): Row[] {
   return list.map((p) => {
-    const recent = (p.recentResults ?? (p.latestResult ? [p.latestResult] : [])).filter((r) => daysBetween(r.date, AS_OF_ISO) <= 365);
+    const recent = (p.recentResults ?? (p.latestResult ? [p.latestResult] : [])).filter((r) => daysBetween(r.date, ref) <= 365);
     return {
       p,
       latest: p.latestResult,
@@ -107,8 +108,9 @@ export default function ChainScreen() {
 function Compare({ name, locations }: { name: string; locations: EstablishmentSummary[] }) {
   const desktop = useIsDesktop();
   const announce = useAnnounce();
+  const asOf = useAsOf();
   const [sort, setSort] = useState<{ key: Key; dir: Dir }>({ key: "location", dir: "asc" });
-  const rows = useMemo(() => rowsOf(locations), [locations]);
+  const rows = useMemo(() => rowsOf(locations, asOf.ref), [locations, asOf.ref]);
   const sorted = useMemo(() => sortRows(rows, sort.key, sort.dir), [rows, sort]);
 
   const pick = (key: Key) => {
@@ -131,13 +133,13 @@ function Compare({ name, locations }: { name: string; locations: EstablishmentSu
       <header className="ch-head">
         <p className="ch-eyebrow"><Icon name="store" size={16} />Chain comparison</p>
         <h1 className="ch-name">{name}</h1>
-        <p className="ch-sub">{plural(rows.length, "location")} in Boston. Each one has its own license and its own City inspections · results as of {AS_OF_LABEL}.</p>
+        <p className="ch-sub">{plural(rows.length, "location")} in Boston. Each one has its own license and its own City inspections{asOf.label ? ` · results as of ${asOf.label}` : ""}.</p>
       </header>
 
       <dl className="ch-sum">
         <div className="ch-cell"><dt>Locations</dt><dd>{rows.length}<small>{[...new Set(rows.map((r) => r.where))].join(" · ")}</small></dd></div>
         <div className="ch-cell"><dt>Latest results</dt><dd>{resultLine}<small>At each location's most recent visit</small></dd></div>
-        <div className="ch-cell"><dt>Critical violations, last 12 months</dt><dd>{crit}<small>Across {plural(rows.reduce((n, r) => n + r.visits12, 0), "visit")} since {formatDate(minusYear())}</small></dd></div>
+        <div className="ch-cell"><dt>Critical violations, last 12 months</dt><dd>{crit}<small>Across {plural(rows.reduce((n, r) => n + r.visits12, 0), "visit")} since {formatDate(minusYear(asOf))}</small></dd></div>
         <div className="ch-cell"><dt>Risk estimates</dt><dd>{lo == null ? "Not estimated" : lo === hi ? `${lo}` : `${lo}–${hi}`}<small>SafePlate's estimate, 0–100, lower is better</small></dd></div>
       </dl>
 
@@ -150,7 +152,7 @@ function Compare({ name, locations }: { name: string; locations: EstablishmentSu
           <div className="ch-tablewrap">
             <table className="ch-table">
               <caption className="sr-only">
-                {name}: {plural(rows.length, "location")} in Boston compared. Latest City result with its date; risk estimate is SafePlate's estimate, 0 to 100, lower is better; critical violations cited in the 12 months to {AS_OF_LABEL}; last inspection. Column headers sort the table.
+                {name}: {plural(rows.length, "location")} in Boston compared. Latest City result with its date; risk estimate is SafePlate's estimate, 0 to 100, lower is better; critical violations cited in the 12 months to {asOf.label ?? "the latest data"}; last inspection. Column headers sort the table.
               </caption>
               <thead>
                 <tr>
@@ -183,7 +185,7 @@ function Compare({ name, locations }: { name: string; locations: EstablishmentSu
                     <td><ResultMark latest={r.latest} size="sm" /></td>
                     <td><RiskCell score={r.p.riskScore} /></td>
                     <td className={cx("n", !r.critical12 && "is-zero")}>{r.critical12}<small>{plural(r.visits12, "visit")}</small></td>
-                    <td>{r.latest ? <><b className="ch-when">{ago(r.latest.date)}</b><small>{plural(r.p.inspectionCount ?? 0, "inspection")} on file</small></> : "None yet"}</td>
+                    <td>{r.latest ? <><b className="ch-when">{ago(r.latest.date, asOf.ref)}</b><small>{plural(r.p.inspectionCount ?? 0, "inspection")} on file</small></> : "None yet"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -216,7 +218,7 @@ function Compare({ name, locations }: { name: string; locations: EstablishmentSu
                       <div><dt>Latest result</dt><dd><ResultMark latest={r.latest} size="sm" /></dd></div>
                       <div><dt>Risk estimate</dt><dd><RiskCell score={r.p.riskScore} /></dd></div>
                       <div><dt>Critical, last 12 months</dt><dd>{r.critical12} <small>in {plural(r.visits12, "visit")}</small></dd></div>
-                      <div><dt>Last inspection</dt><dd>{r.latest ? ago(r.latest.date) : "None yet"}</dd></div>
+                      <div><dt>Last inspection</dt><dd>{r.latest ? ago(r.latest.date, asOf.ref) : "None yet"}</dd></div>
                     </dl>
                   </article>
                 </li>
@@ -225,7 +227,7 @@ function Compare({ name, locations }: { name: string; locations: EstablishmentSu
           </>
         )}
         <p className="ch-foot">
-          Critical violations are the City's most serious kind (they can make people sick directly), counted at visits since {formatDate(minusYear())}. Risk is SafePlate's estimate, 0–100, lower is better: our reading of the City's data, not a City grade.
+          Critical violations are the City's most serious kind (they can make people sick directly), counted at visits since {formatDate(minusYear(asOf))}. Risk is SafePlate's estimate, 0–100, lower is better: our reading of the City's data, not a City grade.
         </p>
       </section>
     </div>
@@ -238,8 +240,8 @@ function RiskCell({ score }: { score: number | null }) {
 }
 
 const photoProps = (p: EstablishmentSummary) => { const ph = cardPhoto(p); return ph ? { src: ph.src, srcSet: ph.srcSet } : {}; };
-function minusYear() {
-  const d = new Date(AS_OF_ISO + "T12:00:00Z");
+function minusYear(asOf: AsOf) {
+  const d = new Date(asOf.ref + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() - 365);
   return d.toISOString().slice(0, 10);
 }

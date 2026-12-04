@@ -1,9 +1,10 @@
 /**
  * Client-side helpers over API rows (no fetching): distances and walk time from a point the user chose, the
- * Cuisine filter's groups, the re-rank finder's food groups, risk bands, and the lab's "passed again" rule.
+ * Cuisine filter's groups, the re-rank finder's food groups and risk bands. ("Passed again after a fail" is the API's
+ * /insights/recovery?kind=improved.)
  * Locations passed in are used for the calculation only; nothing here stores or logs them.
  */
-import type { EstablishmentSummary, RecoveryInsight } from "@safeplate/shared";
+import type { EstablishmentSummary } from "@safeplate/shared";
 import { CUISINE_GROUPS, type CuisineGroupId } from "./mock/roster";
 
 export { CUISINE_GROUPS, type CuisineGroupId };
@@ -49,20 +50,3 @@ export const RISK_BANDS = [
   { from: 60, to: 79, word: "Elevated" }, { from: 80, to: 100, word: "High" },
 ] as const;
 export const riskBandOf = (score: number) => RISK_BANDS.find((b) => score <= b.to) ?? RISK_BANDS[RISK_BANDS.length - 1];
-
-/**
- * "Passed again after a failed inspection" (design-lab kit.js K.data.improved): per place, its most recent
- * fail that a later pass followed, for places whose latest result is a pass; newest fail first.
- */
-export function mostImproved(rows: readonly RecoveryInsight[], opts: { limit?: number; neighborhood?: string | null } = {}): RecoveryInsight[] {
-  const seen = new Set<string>();
-  const out: RecoveryInsight[] = [];
-  for (const r of rows) {
-    if (seen.has(r.licenseNo)) continue;
-    seen.add(r.licenseNo); // rows are newest fail first, so the first row per place is its latest fail
-    if (!r.nextPassDate || r.establishment?.latestResult?.category !== "pass") continue;
-    if (opts.neighborhood && r.establishment.neighborhood !== opts.neighborhood) continue;
-    out.push(r);
-  }
-  return opts.limit ? out.slice(0, opts.limit) : out;
-}

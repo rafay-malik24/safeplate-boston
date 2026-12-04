@@ -3,8 +3,13 @@
  * rng call order, so every visit, violation, note and follower count matches the lab. The generated latest visit
  * is the roster's result, date, violation and critical counts (a non-lab place may have a City closure after
  * it, see CLOSURES). Dates use the Boston clock (time.ts).
+ *
+ * Results use the City's codes (data/results.ts): the lab's "conditional" becomes HE_FailExt ("Failed, more time
+ * given to fix", a fail), a fail is HE_Fail (some HE_Hearing), the closure HE_Closure. Some histories also get a
+ * row the City files without a pass or fail (HE_Filed / HE_NotReq), from their own seed so the lab facts stay.
  */
 import type { ResultCategory, Severity } from "@safeplate/shared";
+import { RESULT_CODES, resultCode, type ResultCode } from "../results";
 import { rng, seedOf, type RosterPlace, type RosterResult } from "./roster";
 import { bostonDate, bostonMidnight, DAY_MS } from "./time";
 
@@ -56,13 +61,8 @@ const POOL: Record<Severity, ViolationKey[]> = {
   1: ["cloths", "thermo", "floors", "allergen", "lighting"],
 };
 
-/** RESULT_TYPE rows the mock uses (PASS/COND/FAIL are placeholders until the real map, DECISIONS 2026-11-26). */
-export const RESULT_TYPES = [
-  { code: "PASS", label: "Pass", category: "pass" },
-  { code: "COND", label: "Conditional pass", category: "conditional" },
-  { code: "FAIL", label: "Fail", category: "fail" },
-  { code: "CLOSED", label: "Closed", category: "closed" },
-] as const satisfies readonly { code: string; label: string; category: ResultCategory }[];
+/** RESULT_TYPE rows (the City's codes, db/schema/02_lookups.sql); /admin accepts any of them. */
+export const RESULT_TYPES: readonly ResultCode[] = RESULT_CODES;
 
 /**
  * City closures added on top of the generator (which only makes pass / conditional / fail). Only on places that
@@ -72,7 +72,11 @@ export const RESULT_TYPES = [
 const CLOSURES: Readonly<Record<string, { date: string; keys: ViolationKey[]; note: string }>> = {
   "Copper Café|Downtown": { date: "2026-10-30", keys: ["pests", "coldHold", "handSink"], note: "Rodent activity in dry storage not corrected since the last visit." },
 };
-export const resultOf = (category: ResultCategory) => RESULT_TYPES.find((t) => t.category === category) ?? RESULT_TYPES[0];
+/** a visit's RESULT_TYPE row (unknown codes read as "other") */
+export const resultOf = (code: string): ResultCode => resultCode(code) ?? { code, label: code, category: "other" };
+/** the generator's result → the City's code (the lab's conditional = failed, more time given to fix) */
+const codeFor = (r: RosterResult, hearing: boolean) => (r === "pass" ? "HE_Pass" : r === "conditional" ? "HE_FailExt" : hearing ? "HE_Hearing" : "HE_Fail");
+const categoryOf = (r: RosterResult): ResultCategory => (r === "pass" ? "pass" : "fail");
 
 export interface MockViolation extends ViolationType {
   /** 1..n within the visit (the lab's id); the API id is inspectionId × 100 + this */
@@ -83,7 +87,10 @@ export interface MockViolation extends ViolationType {
 export interface MockVisit {
   inspectionId: number;
   date: string;
+  /** RESULT_TYPE.category */
   result: ResultCategory;
+  /** RESULT_TYPE.result_code */
+  code: string;
   violations: MockViolation[];
   /** a follow-up visit two to three weeks after a fail */
   reinspection?: boolean;
@@ -122,7 +129,8 @@ export function historyOf(p: RosterPlace): MockHistory {
   if (hit) return hit;
   const seed = seedOf(p);
   const r = rng(seed);
-  const visits: MockVisit[] = [{ inspectionId: 0, date: p.inspected, result: p.result, violations: violationsFor(r, p.violations, p.critical, p.result) }];
+  const hearing = seed % 9 === 0;
+  const visits: MockVisit[] = [{ inspectionId: 0, date: p.inspected, result: categoryOf(p.result), code: codeFor(p.result, hearing), violations: violationsFor(r, p.violations, p.critical, p.result) }];
   const prevCount = 2 + Math.floor(r() * 3);
   let d = bostonMidnight(p.inspected);
   for (let i = 0; i < prevCount; i++) {
@@ -131,26 +139,38 @@ export function historyOf(p: RosterPlace): MockHistory {
     const result: RosterResult = roll < 0.66 ? "pass" : roll < 0.9 ? "conditional" : "fail";
     const total = result === "pass" ? Math.floor(r() * 3) : result === "conditional" ? 2 + Math.floor(r() * 3) : 4 + Math.floor(r() * 4);
     const crit = result === "fail" ? 1 + Math.floor(r() * 2) : result === "conditional" ? Math.floor(r() * 2) : 0;
-    const visit: MockVisit = { inspectionId: 0, date: bostonDate(d), result, violations: violationsFor(r, total, crit, result) };
+    const visit: MockVisit = { inspectionId: 0, date: bostonDate(d), result: categoryOf(result), code: codeFor(result, false), violations: violationsFor(r, total, crit, result) };
     // a failed visit is followed by a re-inspection two to three weeks later
     if (result === "fail") {
       const re = d + (14 + Math.floor(r() * 8)) * DAY_MS;
       const date = bostonDate(re);
       const count = Math.floor(r() * 2);
-      visits.push({ inspectionId: 0, date, result: "pass", violations: violationsFor(r, count, 0, "pass"), reinspection: true });
+      visits.push({ inspectionId: 0, date, result: "pass", code: "HE_Pass", violations: violationsFor(r, count, 0, "pass"), reinspection: true });
     }
     visits.push(visit);
   }
   const closure = p.source !== "lab" ? CLOSURES[p.name + "|" + p.neighborhood] : undefined;
   if (closure) {
     visits.push({
-      inspectionId: 0, date: closure.date, result: "closed",
+      inspectionId: 0, date: closure.date, result: "closed", code: "HE_Closure",
       violations: closure.keys.map((k, i) => ({ ...VT[k], n: i + 1, status: "Cited" as const, comments: i === 0 ? closure.note : null })),
     });
   }
   visits.sort((a, b) => b.date.localeCompare(a.date));
-  visits.forEach((v, i) => { v.inspectionId = seed * 10 + (visits.length - i); });
-  const out = { visits, followerCount: 9 + Math.floor(r() * 80) };
+  const followerCount = 9 + Math.floor(r() * 80);
+  // a row the City filed without a pass or fail, between two visits at least 10 days apart (own seed: lab facts stay)
+  const o = rng(seed * 31 + 11);
+  if (o() < 0.2) {
+    const gaps = visits.slice(0, -1).map((v, i) => [v, visits[i + 1]!] as const).filter(([newer, older]) => bostonMidnight(newer.date) - bostonMidnight(older.date) > 10 * DAY_MS);
+    const pick = gaps.length ? gaps[Math.floor(o() * gaps.length)]! : null;
+    if (pick) {
+      const date = bostonDate(bostonMidnight(pick[1].date) + (2 + Math.floor(o() * 4)) * DAY_MS);
+      visits.push({ inspectionId: 0, date, result: "other", code: o() < 0.65 ? "HE_Filed" : "HE_NotReq", violations: [] });
+      visits.sort((a, b) => b.date.localeCompare(a.date));
+    }
+  }
+  visits.forEach((v, i) => { v.inspectionId = seed * 20 + (visits.length - i); });
+  const out = { visits, followerCount };
   cache.set(p.id, out);
   return out;
 }

@@ -10,9 +10,9 @@ import "../login/auth.css";
 import "./account.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Screen, useAnnounce, usePreferences, type ThemePref } from "../../app";
+import { PushedBack, Screen, useAnnounce, usePreferences, type ThemePref } from "../../app";
 import { useAlerts, useDeleteMe, useFollows, useSession } from "../../data";
-import { Button, FieldError, Icon, ResultMark, Segmented, Sheet, TextLink, useToast, AS_OF_LABEL, plural, type IconName } from "../../ui";
+import { Button, FieldError, Icon, ResultMark, Segmented, Sheet, TextLink, useToast, useAsOf, plural, type IconName } from "../../ui";
 import { AuthTabs, WhyPanel } from "../login/auth";
 import { EmailAlertsCard } from "./alertPrefs";
 
@@ -32,6 +32,7 @@ export default function AccountScreen() {
   const announce = useAnnounce();
   return (
     <Screen title="Account" skeleton="form" loading={session.status === "loading"}>
+      <PushedBack bar />
       <div className="ac-head">
         <div className="ac-head__t">
           <h1 className="ac-title" ref={title} tabIndex={-1}>Account</h1>
@@ -256,20 +257,21 @@ function Disclosure({ title, children }: { title: string; children: ReactNode })
 }
 
 function AboutCard() {
-  const res = (kind: "pass" | "conditional" | "fail", line: string) => (
+  const asOf = useAsOf();
+  const res = (kind: "pass" | "fail" | "closed", line: string) => (
     <div className="ac-res"><ResultMark category={kind} /><p>{line}</p></div>
   );
   return (
     <section className="ac-card">
-      <CardHead icon="database" title="About the data" line={`Data: City of Boston, Analyze Boston · as of ${AS_OF_LABEL}`} />
+      <CardHead icon="database" title="About the data" line={`Data: City of Boston, Analyze Boston${asOf.label ? ` · as of ${asOf.label}` : ""}`} />
       <ul className="ac-disc" role="list">
         <Disclosure title="Where results come from">
           <p>Every result comes from the City of Boston's food inspection records and active food establishment licenses, published on Analyze Boston. Each result shows its inspection date.</p>
         </Disclosure>
-        <Disclosure title="What Pass, Conditional and Fail mean">
+        <Disclosure title="What Pass, Fail and Closed mean">
           {res("pass", "The kitchen met the food code on the day of the inspection.")}
-          {res("conditional", "Problems were found that must be fixed by a set date, then checked again.")}
-          {res("fail", "Serious problems were found. The City re-inspects, and the result can change.")}
+          {res("fail", "The inspector found violations that must be fixed. The City inspects again, and the result can change.")}
+          {res("closed", "The City closed the kitchen or suspended its permit until the problems were fixed.")}
         </Disclosure>
         <Disclosure title="How the risk estimate works">
           <p>Risk is SafePlate's estimate from a place's inspections over the last 24 months, 0–100, lower is better. It is not a City grade.</p>

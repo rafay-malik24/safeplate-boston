@@ -1,17 +1,16 @@
 /**
  * preset=improved ("Most improved"): the places whose latest result is a pass after a failed inspection
- * (data/places mostImproved over /insights/recovery). The search route can't filter by that, so this list is
+ * (/insights/recovery?kind=improved). The search route can't filter by that, so this list is
  * filtered, counted (facets) and sorted here with the same rules as the search route, from the rows the API sent.
  */
 import type { EstablishmentSummary, Neighborhood, RecoveryInsight, SearchFacets } from "@safeplate/shared";
-import { distanceM } from "../../data";
-import { AS_OF_ISO } from "../../ui";
+import { distanceM, LATEST_CATEGORIES } from "../../data";
+import { minusDays } from "../../ui";
 import { slug } from "../restaurant/facts";
 import type { Filters } from "./params";
 
 type Facet = "result" | "hood" | "cuisine" | "within";
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-const minus = (days: number) => { const d = new Date(AS_OF_ISO + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
 
 export interface LocalResult {
   items: EstablishmentSummary[];
@@ -21,7 +20,9 @@ export interface LocalResult {
   why: Map<string, RecoveryInsight>;
 }
 
-export function improvedSearch(rows: readonly RecoveryInsight[], f: Filters, hoods: readonly Neighborhood[], origin: { lat: number; lng: number }): LocalResult {
+/** `ref` = the data's as-of date ("inspected within N days" counts back from it) */
+export function improvedSearch(rows: readonly RecoveryInsight[], f: Filters, hoods: readonly Neighborhood[], origin: { lat: number; lng: number }, ref: string): LocalResult {
+  const minus = (days: number) => minusDays(ref, days);
   const list = rows.filter((r) => r.establishment).map((r) => ({ r, p: r.establishment! }));
   const tokens = norm(f.q).split(/\s+/).filter(Boolean);
   const hoodNames = new Set(f.hoods.map((tk) => hoods.find((n) => String(n.id) === tk || slug(n.name) === tk)?.name).filter((x): x is string => !!x));
@@ -47,7 +48,7 @@ export function improvedSearch(rows: readonly RecoveryInsight[], f: Filters, hoo
   const pool = (skip: Facet) => list.filter((x) => match(x.p, skip)).map((x) => x.p);
   const byR = pool("result"), byH = pool("hood"), byC = pool("cuisine"), byW = pool("within");
   const facets: SearchFacets = {
-    result: (["pass", "conditional", "fail", "closed"] as const).map((value) => ({ value, count: byR.filter((p) => p.latestResult?.category === value).length })),
+    result: LATEST_CATEGORIES.map((value) => ({ value, count: byR.filter((p) => p.latestResult?.category === value).length })),
     neighborhood: hoods.map((n) => ({ id: n.id, name: n.name, count: byH.filter((p) => p.neighborhood === n.name).length })),
     cuisine: [...new Set(list.map((x) => x.p.cuisineGroup).filter((x): x is string => !!x))].map((value) => ({ value, count: byC.filter((p) => p.cuisineGroup === value).length })),
     withinDays: [30, 90, 180, 365].map((days) => { const s = minus(days); return { days, count: byW.filter((p) => date(p) >= s).length }; }),

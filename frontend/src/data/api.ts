@@ -34,7 +34,7 @@ export type BodyOf<R extends RouteName> = Def<R> extends { body: infer S extends
 
 /**
  * health · meta · nearby · search · establishment · inspections · reviews · addReview · chains · chainCompare ·
- * neighborhoods · violationCategories · recovery · reviewsVsInspections · neighborhoodInsights · register ·
+ * neighborhoods · violationCategories · violationTypes · recovery · reviewsVsInspections · neighborhoodInsights · register ·
  * login · logout · me · csrf · follows · follow · unfollow · alerts · readAlert · deleteMe · adminInspection ·
  * adminDeleteReview (exactly the keys of `routes`).
  */

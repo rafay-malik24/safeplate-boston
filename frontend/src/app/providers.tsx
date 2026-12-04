@@ -7,12 +7,19 @@
 import type { ReactNode } from "react";
 import { Outlet } from "react-router";
 import { DataProvider } from "../data/DataProvider";
-import { useUnreadCount } from "../data/hooks";
+import { useMeta, useUnreadCount } from "../data/hooks";
+import { AsOfProvider } from "../ui/asOf";
 import { AnnouncerProvider } from "../lib/announce";
 import { ToastProvider } from "../ui/Toast";
 import { AreaProvider } from "./area";
 import { UnreadAlertsProvider } from "./badges";
 import { PreferencesProvider } from "./preferences";
+
+/** the data's as-of date (every "results as of …" line) comes from /meta */
+function AsOfFromData({ children }: { children: ReactNode }) {
+  const meta = useMeta();
+  return <AsOfProvider iso={meta.data?.asOf ?? meta.data?.stats?.periodEnd ?? null}>{children}</AsOfProvider>;
+}
 
 /** the badge count comes from the signed-in user's alerts (0 when signed out) */
 function UnreadFromData({ children }: { children: ReactNode }) {
@@ -24,11 +31,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <DataProvider>
       <PreferencesProvider>
         <AreaProvider>
-          <UnreadFromData>
-            <AnnouncerProvider>
-              <ToastProvider>{children}</ToastProvider>
-            </AnnouncerProvider>
-          </UnreadFromData>
+          <AsOfFromData>
+            <UnreadFromData>
+              <AnnouncerProvider>
+                <ToastProvider>{children}</ToastProvider>
+              </AnnouncerProvider>
+            </UnreadFromData>
+          </AsOfFromData>
         </AreaProvider>
       </PreferencesProvider>
     </DataProvider>

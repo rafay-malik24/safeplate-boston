@@ -41,6 +41,7 @@
 
   /* phone header + sticky search */
   .sr-mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; }
+  .sr-mhead > .sr-title { flex: 1 1 auto; min-width: 0; }
   .sr-mbar { position: sticky; z-index: 15; top: 0; margin-inline: calc(-1 * var(--ui-gutter)); padding: 4px var(--ui-gutter) 0; background: var(--ui-bg); border-bottom: 1px solid var(--ui-line); }
   .sr-mbar.is-open { border-bottom-color: transparent; padding-bottom: 8px; }
   .sr-qrow { display: flex; align-items: center; gap: 4px; }
@@ -93,6 +94,13 @@
   .sr-legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; font-family: var(--ui-font-head); font-weight: 700; font-size: var(--ui-fs-md); line-height: var(--ui-lh-md); font-variation-settings: var(--ui-display-variation); }
   .sr-legend + * { clear: both; }
   .sr-help { margin: 0 0 10px; color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); }
+  /* Violations: two radio-chip groups inside the facet */
+  .sr-subfs + .sr-subfs { margin-top: 16px; }
+  .sr-all .sr-fs.sr-subfs { padding: 0; border-top: 0; }
+  .sr-sublegend { float: left; width: 100%; padding: 0; margin: 0 0 8px; font-weight: 700; font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); }
+  .sr-sublegend + * { clear: both; }
+  .sr-violchip { flex: none; gap: 6px; padding-right: 12px; }
+  .sr-violerr { display: grid; gap: 8px; justify-items: start; }
   .sr-hide { position: absolute; left: 0; top: 0; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
   .sr-checks { display: grid; }
   .sr-check { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px; margin: 0 -8px; border-radius: var(--ui-r-sm); cursor: pointer; font-size: var(--ui-fs-md); }

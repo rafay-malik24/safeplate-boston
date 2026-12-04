@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 5173;
+// Tests run on the mock data, on their own port, so `npm run dev` (real API on 5173) can keep running.
+const PORT = 5199;
 
 export default defineConfig({
   testDir: "./tests",
@@ -34,7 +35,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
+    command: `npx vite --port ${PORT} --strictPort --bypass-lock`,
+    env: { VITE_API: "mock" },
     port: PORT,
     reuseExistingServer: true,
     timeout: 60_000,
