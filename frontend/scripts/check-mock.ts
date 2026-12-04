@@ -11,7 +11,7 @@
  */
 import { routes, type RouteName } from "@safeplate/shared";
 import { ApiError, type SafePlateApi } from "../src/data/api";
-import { createMockApi } from "../src/data/mock/adapter";
+import { createMockApi, searchKey, soundex } from "../src/data/mock/adapter";
 import { CANON, CANON_SUMS, NEIGHBORHOODS } from "../src/data/mock/city";
 import { historyOf } from "../src/data/mock/history";
 import { businessNameOf, CENTERS, roster } from "../src/data/mock/roster";
@@ -82,6 +82,33 @@ ok(both.total === 0, "search: cited and not cited for one category = nothing");
 const mixed = parse("search", await api.search({ violation: "temperature", excludeViolation: "pests", limit: 50 }));
 ok(mixed.items.every((x) => !pests.items.some((y) => y.licenseNo === x.licenseNo)), "search: violation + excludeViolation together");
 await expectError("search: bad sort", 400, () => api.search({ sort: "loudest" as never }));
+
+// text matching (sp_search): normal form, filler words, close spellings, "similar"
+ok(searchKey("Joe's  Café & Bar") === "joes cafe bar" && soundex("Pizzatalia") === soundex("pizatalia") && soundex("Starbucks") === soundex("starbuks"), "search: normal form (apostrophes dropped, & = space) + SOUNDEX");
+ok(pho.similar === false, "search: an exact match is not similar");
+const fig = parse("search", await api.search({ q: "Fig and Fennel", limit: 50 }));
+ok(fig.total > 0 && fig.similar === false && fig.items.every((x) => x.businessName.startsWith("Fig & Fennel")), "search: filler words dropped, & = space (Fig and Fennel finds Fig & Fennel)");
+const typo = parse("search", await api.search({ q: "larkspor", limit: 50 }));
+ok(typo.total > 0 && typo.similar === true && typo.items.every((x) => /^larkspur/i.test(x.businessName)), "search: a close spelling (larkspor) comes back as Larkspur with similar = true");
+const some = parse("search", await api.search({ q: "harbor and fennel", limit: 50 }));
+ok(some.total > 0 && some.similar === true && some.items.every((x) => /harbor|fennel/i.test(x.businessName)), "search: no place has every word, so places with some of them, similar = true");
+const across = parse("search", await api.search({ q: "noodle fenway", limit: 50 }));
+ok(across.total > 0 && !across.similar && across.items.every((x) => x.neighborhood === "Fenway"), "search: words can match the name, cuisine, neighborhood or street");
+
+// suggestions (sp_suggest)
+const sgHarb = parse("suggest", await api.suggest({ q: "harb", lat: DEMO_POINT.lat, lng: DEMO_POINT.lng }));
+ok(sgHarb.places.length === 6 && sgHarb.places.every((p, i, a) => /^harbor /i.test(p.businessName) && p.distanceM != null && (i === 0 || a[i - 1]!.distanceM! <= p.distanceM)), "suggest: names starting with q, nearest first, default limit 6");
+ok(sgHarb.places.every((p) => p.latestResult == null || /^\d{4}-\d{2}-\d{2}$/.test(p.latestResult.date)), "suggest: places carry their dated latest result");
+const sgEnd = parse("suggest", await api.suggest({ q: "end" }));
+ok(sgEnd.neighborhoods.map((n) => n.name).join(",") === "North End,South End,West End" && sgEnd.neighborhoods.every((n) => n.count > 0), "suggest: neighborhoods with a word starting with q (end: North, South, West End)");
+const sgBak = parse("suggest", await api.suggest({ q: "bak", limit: 3 }));
+ok(sgBak.places.length === 3 && sgBak.places.every((p) => p.distanceM === null) && sgBak.cuisines[0]?.label === "Bakery" && sgBak.cuisines[0].group === "bakery" && sgBak.cuisines[0].count > 0, "suggest: cuisine labels with their group + count; limit; no point = no distance");
+const sgTypo = parse("suggest", await api.suggest({ q: "larkspor" }));
+ok(sgTypo.places.length > 0 && sgTypo.places.every((p) => /^larkspur /i.test(p.businessName)), "suggest: close spellings when no name matches as typed");
+const sgFill = parse("suggest", await api.suggest({ q: "fig and fennel" }));
+ok(sgFill.places.length > 0 && sgFill.places.every((p) => p.businessName.startsWith("Fig & Fennel")), "suggest: filler words dropped");
+await expectError("suggest: empty q", 400, () => api.suggest({ q: " " }), "suggest");
+await expectError("suggest: limit over 10", 400, () => api.suggest({ q: "ha", limit: 11 }), "suggest");
 
 const juniper = roster().byName.get("Juniper Grill")!;
 const det = parse("establishment", await api.establishment({ licenseNo: juniper.id }));

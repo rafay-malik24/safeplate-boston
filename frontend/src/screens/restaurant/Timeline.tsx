@@ -4,12 +4,13 @@
  * stop). The selected visit opens below: its result, what the result means, the severity counts, what changed since
  * the visit before, its violations grouped Critical / Major / Minor in plain language, and Older / Newer buttons.
  * After a fail it says what happened next ("Passed again 18 days later"). Rows the City filed without a pass or fail
- * show as "Other". A slot link from a card (/r/:id?visit=YYYY-MM-DD) opens on that visit.
+ * show as "Other". A slot link from a card (/r/:id?visit=YYYY-MM-DD) opens on that visit. When the row is wider than
+ * its column, desktop shows Newer / Older scroll buttons beside it (a mouse can't swipe; the phone swipes).
  */
 import { animate } from "motion/react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useAnnounce, useReduceMotion } from "../../app";
-import { Button, Icon, ResultMark, cx, formatLong, formatShort, resultIcon, resultTone, useAsOf, RESULT_LABEL } from "../../ui";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useAnnounce, useIsDesktop, useReduceMotion } from "../../app";
+import { Button, Icon, IconButton, ResultMark, cx, formatLong, formatShort, resultIcon, resultTone, useAsOf, RESULT_LABEL } from "../../ui";
 import { afterFailLine, ago, changeLine, RESULT_LINE, RESULT_WORD, SEV, SEVERITY, visitSummary, type Visit } from "./facts";
 import { Groups, SevGlyph } from "./parts";
 
@@ -34,6 +35,29 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
   const reduce = useReduceMotion();
   const announce = useAnnounce();
   const { ref } = useAsOf();
+  const desktop = useIsDesktop();
+
+  // desktop scroll buttons: hidden while the row fits, each disabled at its end
+  const [edge, setEdge] = useState({ start: true, end: true });
+  const sync = useCallback(() => {
+    const L = list.current;
+    if (!L) return;
+    const max = L.scrollWidth - L.clientWidth - 2;
+    setEdge({ start: L.scrollLeft <= 2, end: L.scrollLeft >= max });
+  }, []);
+  useEffect(() => {
+    const L = list.current;
+    if (!L) return;
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(L);
+    L.addEventListener("scroll", sync, { passive: true });
+    return () => { ro.disconnect(); L.removeEventListener("scroll", sync); };
+  }, [sync, n]);
+  const page = (dir: 1 | -1) => {
+    const L = list.current;
+    if (L) L.scrollBy({ left: dir * Math.max(200, L.clientWidth - 120), behavior: reduce ? "auto" : "smooth" });
+  };
 
   // keep the selected slot in the row's view (no page scroll)
   const reveal = (i: number, smooth: boolean) => {
@@ -103,7 +127,7 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
 
   return (
     <div className="rx-tl">
-      <div className="rx-tl__bar">
+      <div className={cx("rx-tl__bar", desktop && !(edge.start && edge.end) && "has-nav")}>
         <div ref={list} className="rx-tl__list" role="tablist" aria-label={`City inspections of ${name}, newest first`}>
           {groups.map((g) => (
             <div key={g.y} className="rx-tl__g" role="none">
@@ -140,6 +164,12 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
             </div>
           ))}
         </div>
+        {desktop && !(edge.start && edge.end) ? (
+          <span className="rx-tl__nav">
+            <IconButton icon="chevron-left" label="Scroll to newer visits" variant="outline" disabled={edge.start} onClick={() => page(-1)} />
+            <IconButton icon="chevron-right" label="Scroll to older visits" variant="outline" disabled={edge.end} onClick={() => page(1)} />
+          </span>
+        ) : null}
       </div>
 
       <div ref={panel} className="rx-tl__panel" role="tabpanel" id={`${uid}-panel`} aria-labelledby={tabId(sel)} tabIndex={0}>

@@ -145,7 +145,7 @@ export function CuisineFacet({ f, facets, set, single }: FacetCtx & { single: bo
   const name = useId();
   return (
     <Fieldset id="cuisine" single={single}>
-      <div className="sr-chips">
+      <div className="sr-chips sr-chips--grid">
         {CUISINE_GROUPS.map((g) => {
           const on = f.cuisines.includes(g.id);
           const ph = groupPhoto(g.id);
@@ -154,7 +154,7 @@ export function CuisineFacet({ f, facets, set, single }: FacetCtx & { single: bo
               <input type="checkbox" name={name} className="sr-hide" checked={on}
                 onChange={(e) => set({ ...f, cuisines: e.target.checked ? [...f.cuisines, g.id] : f.cuisines.filter((x) => x !== g.id) })} />
               <span className="sr-chip__ph" aria-hidden="true">{ph ? <img src={ph} alt="" loading="lazy" decoding="async" /> : null}</span>
-              <span>{g.label}</span>
+              <span className="sr-chip__t">{g.label}</span>
               <Count n={facets?.cuisine.find((x) => x.value === g.id)?.count} />
             </label>
           );

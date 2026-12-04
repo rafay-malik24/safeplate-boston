@@ -112,6 +112,8 @@
   .uk-hscroll > * { flex: none; scroll-snap-align: start; }
   .uk-app.is-mobile .uk-hscroll { margin-inline: calc(-1 * var(--ui-gutter)); padding-inline: var(--ui-gutter); scroll-padding-inline: var(--ui-gutter); }
   .uk-hscroll.is-wrap { flex-wrap: wrap; overflow: visible; margin-inline: 0 !important; padding-inline: 2px !important; }
+  /* desktop: a row of chips wraps rather than hiding chips past the edge (a mouse can't swipe a hidden scroller) */
+  .uk-app.is-desktop .uk-chiprow { flex-wrap: wrap; overflow: visible; }
 
   /* chips + pills [P]: 40 px, radius 999; selected = ink fill (never orange: 2.5:1 on steel-white) */
   .uk-chip, .uk-pill {

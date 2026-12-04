@@ -18,7 +18,18 @@
   .uk-cat__label { max-width: 76px; }
 
   .ha-cats { margin-top: var(--ui-s4); }
-  .uk-app.is-desktop .ha-cats { margin-top: 0; }
+  /* desktop: every cuisine in view (a mouse can't swipe): two rows of 8, one row of 16 on wide screens, 4 across when
+     the column is narrow; the photo shrinks to its cell and the label wraps in it */
+  .uk-app.is-desktop .ha-cats { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--ui-s3) var(--ui-s2); margin-top: 0; overflow: visible; }
+  .uk-app.is-desktop .ha-cats .uk-cat { width: 100%; }
+  .uk-app.is-desktop .ha-cats .uk-cat__label { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
+  .uk-app.is-desktop .ha-cats .uk-cat__media { width: min(64px, 100%); }
+  .uk-app.is-desktop .ha-cats .uk-cat__img { width: 100%; height: auto; aspect-ratio: 1; }
+  .uk-app.is-desktop .ha-cats .uk-cat__img img { display: block; }
+  @container page (max-width: 639.98px) { .uk-app.is-desktop .ha-cats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container page (min-width: 1600px) { .uk-app.is-desktop .ha-cats { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+  /* desktop carousels run to the stage edge (cards scroll under the gutter, as on the phone), first card on the column */
+  .uk-app.is-desktop .ha-rows .uk-track { margin-inline: calc(-1 * var(--ui-gutter)); padding-inline: var(--ui-gutter); scroll-padding-inline: var(--ui-gutter); }
   .ha-chips { margin-top: var(--ui-s1); }
   .ha-alert { position: relative; display: flex; align-items: center; gap: var(--ui-s3); margin-top: var(--ui-s4); padding: var(--ui-s3) var(--ui-s4); border: 1px solid var(--ui-line); border-radius: var(--ui-r-lg); background: var(--ui-surface); text-decoration: none; color: var(--ui-text); }
   .ha-alert:hover { border-color: var(--ui-line-strong); }
@@ -64,6 +75,7 @@
   .ha-choose :focus-visible { outline-color: var(--ui-on-primary-ground); }
   .uk-app.is-mobile .ha-choose { grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-s3); padding: var(--ui-s4); }
   .uk-app.is-mobile .ha-choose__plates { display: none; }
+  @container page (max-width: 759.98px) { .uk-app.is-desktop .ha-choose__plates { display: none; } .uk-app.is-desktop .ha-choose { grid-template-columns: minmax(0, 1fr) auto; } }
   .uk-app.is-mobile .ha-choose__title { font-size: var(--ui-fs-md); line-height: var(--ui-lh-md); }
   .uk-app.is-mobile .ha-choose__body { font-size: 13px; line-height: 18px; }
   @container (max-width: 359px) { .uk-app.is-mobile .ha-choose { grid-template-columns: 1fr; } .uk-app.is-mobile .ha-choose__go { justify-self: start; } }

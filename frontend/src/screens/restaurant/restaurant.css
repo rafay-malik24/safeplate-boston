@@ -134,7 +134,7 @@
   .ra-crumbs li { display: inline-flex; align-items: center; gap: 6px; }
   .ra-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ui-text); font-weight: 600; text-decoration: none; }
   .ra-crumbs a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .ra-hero { position: relative; height: 300px; border-radius: var(--ui-r-lg); overflow: hidden; background: var(--ui-surface-2); }
+  .ra-hero { position: relative; height: clamp(300px, 20cqi, 420px); border-radius: var(--ui-r-lg); overflow: hidden; background: var(--ui-surface-2); }
   .ra-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .ra-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(0 0 0 / .28) 0, rgb(0 0 0 / 0) 32%, rgb(0 0 0 / 0) 70%, rgb(0 0 0 / .16)); }
   .uk-app.is-desktop .ra-hero::after { background: linear-gradient(180deg, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / .16)); }
@@ -144,7 +144,7 @@
   .uk-app.is-mobile .ra-hero__cap { bottom: 40px; }
   .ra-hero__end { display: flex; gap: 8px; }
   .ra-hero__btns { position: absolute; z-index: 2; top: calc(var(--ui-safe-top) + 6px); left: 12px; right: 12px; display: flex; justify-content: space-between; }
-  .ra-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 var(--ui-s6); align-items: start; margin-top: -104px; padding-inline: var(--ui-s6); }
+  .ra-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 24%, 440px); gap: 0 var(--ui-s6); align-items: start; margin-top: -104px; padding-inline: var(--ui-s6); }
   .ra-col { min-width: 0; }
   .ra-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 20px; align-items: start; padding: var(--ui-s6) 28px; border-radius: var(--ui-r-lg); background: var(--ui-surface); border: 1px solid var(--ui-line); box-shadow: var(--ui-shadow-1); }
   .ra-logo { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; background: var(--ui-surface-2); box-shadow: 0 0 0 4px var(--ui-surface); }
@@ -191,6 +191,18 @@
   .ra-vgroup + .ra-vgroup { margin-top: var(--ui-s6); padding-top: var(--ui-s5); border-top: 1px solid var(--ui-line); }
   .ra-vgroup .rd-group__h { font-size: var(--ui-fs-md); line-height: 22px; }
   .ra-aside { position: sticky; top: var(--ui-s6); display: grid; gap: var(--ui-s3); }
+  /* a narrow desktop page (rail open under ~1240 px): one column, the latest result + Follow panel right under the
+     name card (the column's parts become the grid's items so the panel can sit between them) */
+  @container page (max-width: 1023.98px) {
+    .uk-app.is-desktop .ra-layout { grid-template-columns: minmax(0, 1fr); }
+    .uk-app.is-desktop .ra-col { display: contents; }
+    .uk-app.is-desktop .ra-col > * { order: 2; min-width: 0; }
+    .uk-app.is-desktop .ra-col > .ra-card { order: 0; }
+    .uk-app.is-desktop .ra-aside { order: 1; position: static; margin-top: var(--ui-s4); }
+    /* the section tabs stay whole: a little tighter, and they wrap rather than hide one past the edge */
+    .uk-app.is-desktop .ra-tabs__list { flex-wrap: wrap; overflow: visible; }
+    .uk-app.is-desktop .ra-tab { --pad: 10px; font-size: var(--ui-fs-sm); }
+  }
   /* the lab panel keeps .rd-card's 24 px padding (its sections inset 22 px more, hairlines inset too) */
   .ra-panel { box-shadow: var(--ui-shadow-1); }
   .ra-panel__sec { display: grid; gap: var(--ui-s3); padding: 18px 22px; }
@@ -227,6 +239,9 @@
   .rx-tl__bar { margin: -6px -8px 0; padding: 0 8px 8px; border-bottom: 1px solid var(--ui-line); }
   .rx-tl__list { position: relative; display: flex; gap: 22px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: 6px 6px 14px; }
   .rx-tl__list::-webkit-scrollbar { display: none; }
+  .rx-tl__bar.has-nav { display: flex; align-items: flex-start; gap: 12px; }
+  .rx-tl__bar.has-nav .rx-tl__list { flex: 1 1 auto; min-width: 0; }
+  .rx-tl__nav { flex: none; display: inline-flex; gap: var(--ui-s2); margin-top: 26px; }
   .rx-tl__g { display: grid; gap: 8px; flex: none; }
   .rx-tl__y { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .07em; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
   .rx-tl__y::after { content: ""; flex: 1 1 auto; min-width: 12px; height: 1px; background: var(--ui-line-strong); }

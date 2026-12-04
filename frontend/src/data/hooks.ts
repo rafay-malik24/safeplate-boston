@@ -4,6 +4,7 @@
  *   useX()            → UseQueryResult<ResponseOf<"x">>         (data: the route's response; loading/error as usual)
  *   useSearch(q)      → infinite; data: { items, total, facets, pages }; fetchNextPage / hasNextPage
  *   useSearchPage(q)  → one page (keeps the previous page while the next loads)
+ *   useSuggest(q)     → { places, cuisines, neighborhoods } while typing (idle under 2 characters; keeps the last list)
  *   useAlerts()       → data: { items, unread }; useUnreadCount() → number (0 signed out)
  *   useFollows()      → data: { items }; useIsFollowing(licenseNo) → boolean; useFollowToggle()
  *   mutations         → UseMutationResult; follow / unfollow / readAlert update the cache at once and roll back on error
@@ -40,6 +41,7 @@ export const qk = {
   nearby: (q: QueryOf<"nearby">) => [R, "establishments", "nearby", q] as const,
   search: (q: SearchKey) => [R, "establishments", "search", q] as const,
   searchPage: (q: QueryOf<"search">) => [R, "establishments", "search-page", q] as const,
+  suggest: (q: QueryOf<"suggest">) => [R, "establishments", "suggest", q] as const,
   establishment: (licenseNo: string) => [R, "establishments", "detail", licenseNo] as const,
   inspections: (licenseNo: string) => [R, "establishments", "inspections", licenseNo] as const,
   reviews: (licenseNo: string) => [R, "establishments", "reviews", licenseNo] as const,
@@ -90,10 +92,31 @@ export function useSearch(query: QueryOf<"search"> = {}, opts: { enabled?: boole
     queryFn: ({ pageParam }) => getApi().search({ ...key, offset: pageParam }),
     initialPageParam: query.offset ?? 0,
     getNextPageParam: (last) => (last.offset + last.limit < last.total ? last.offset + last.limit : undefined),
-    select: (data) => ({ ...data, items: data.pages.flatMap((p) => p.items), total: data.pages[0]?.total ?? 0, facets: data.pages[0]?.facets }),
+    select: (data) => ({ ...data, items: data.pages.flatMap((p) => p.items), total: data.pages[0]?.total ?? 0, facets: data.pages[0]?.facets, similar: data.pages[0]?.similar ?? false }),
     placeholderData: keepPreviousData,
     enabled: opts.enabled ?? true,
     ...(query.lat != null ? { gcTime: LOCATION_GC } : {}),
+  });
+}
+
+/** Suggestions need this many characters (the API takes 1, but one letter matches half of Boston). */
+export const SUGGEST_MIN = 2;
+
+/**
+ * Suggestions while typing (GET /establishments/suggest): places, cuisine labels and neighborhoods for `q`. Idle until
+ * q has SUGGEST_MIN characters; the previous list stays while the next loads, so the dropdown doesn't flicker. The
+ * point, when given, is used for that request only and dropped from memory a minute after nothing uses it.
+ */
+export function useSuggest(query: QueryOf<"suggest"> | null) {
+  const on = !!query && query.q.trim().length >= SUGGEST_MIN;
+  return useQuery({
+    queryKey: qk.suggest(query ?? { q: "" }),
+    queryFn: () => getApi().suggest(query!),
+    enabled: on,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+    retry: false,
+    ...(query?.lat != null ? { gcTime: LOCATION_GC } : {}),
   });
 }
 

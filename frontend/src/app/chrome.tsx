@@ -11,7 +11,8 @@ import { IconButton } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { useAsOf } from "../ui/asOf";
 import { Icon, type IconName } from "../ui/Icon";
-import { SearchField } from "../ui/SearchField";
+import { useRecents } from "../components/recents";
+import { choiceHref, recentOf, SearchCombobox, type Choice } from "../components/SearchCombobox";
 import { AREA_CHOICES, useArea } from "./area";
 import { useUnreadAlerts } from "./badges";
 import { useNav } from "./nav/NavStage";
@@ -95,16 +96,32 @@ export function Rail({ id, onToggle, collapsed }: { id: string; onToggle: () => 
   );
 }
 
+/** the top bar's search pill with suggestions: a pick opens the place, or Search with that text or filter */
+function SiteSearch() {
+  const navigate = useNavigate();
+  const area = useArea();
+  const recents = useRecents();
+  const [open, setOpen] = useState(false);
+  const choose = (c: Choice) => {
+    const r = recentOf(c);
+    if (r) recents.add(r);
+    navigate(choiceHref(c));
+  };
+  return (
+    <SearchCombobox className="uk-top__search" region="Site search" placeholder="Search restaurants, cuisines, neighborhoods"
+      value="" open={open} setOpen={setOpen} onChoose={choose} recents={recents.list} onClearRecents={recents.clear} origin={area.origin} />
+  );
+}
+
 /** desktop fixed top bar (64 px): [open sidebar + brand when collapsed] location chip, search pill, alerts + account */
 export function TopBar({ railId, collapsed, onToggle }: { railId: string; collapsed: boolean; onToggle: () => void }) {
-  const navigate = useNavigate();
   const unread = useUnreadAlerts();
   return (
     <header className="uk-top">
       <IconButton icon="sidebar" label="Open sidebar" tooltip="below" className="uk-top__menu" aria-controls={railId} aria-expanded={!collapsed} data-rail-toggle="" onClick={onToggle} />
       <Brand city={false} className="uk-top__brand" />
       <LocationChip />
-      <SearchField className="uk-top__search" region="Site search" onSubmit={(q) => navigate(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search")} />
+      <SiteSearch />
       <div className="uk-top__end">
         <IconButton icon="bell" label="Alerts" to="/following" variant="outline" badge={unread} badgeLabel={unread === 1 ? "new alert" : "new alerts"} />
         <Link className="uk-avatar" to="/account" aria-label="Account"><Icon name="user" size={22} /></Link>

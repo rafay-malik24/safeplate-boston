@@ -2,6 +2,7 @@
    Account card heads: icon circle + title, plain paragraphs, icon rows). One readable column. */
 @layer components {
   .dc { max-width: 760px; }
+  .uk-app.is-desktop .dc { margin-inline: auto; }
   .dc-head { display: grid; gap: 6px; padding-top: 4px; }
   .uk-app.is-mobile .dc-head { padding-top: 4px; }
   .dc-eyebrow { display: inline-flex; align-items: center; gap: 6px; width: max-content; max-width: 100%; min-height: 28px; margin: 0 0 4px; padding: 0 10px 0 8px; border-radius: 999px; background: var(--ui-surface-2); font-size: 13px; line-height: 18px; font-weight: 600; }
@@ -22,7 +23,7 @@
   .dc-list > li .uk-icon { margin-top: 1px; }
   .dc-list b { display: block; font-size: var(--ui-fs-md); line-height: 22px; font-weight: 600; }
   .dc-list span { color: var(--ui-muted); }
-  .dc-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .dc-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; }
   .uk-app.is-mobile .dc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dc-stats li { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--ui-r-md); background: var(--ui-bg); }
   .dc-stats b { font-size: var(--ui-fs-xl); line-height: var(--ui-lh-xl); font-variant-numeric: tabular-nums; }

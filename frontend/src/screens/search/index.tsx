@@ -1,6 +1,7 @@
 /**
- * Search `/search` (design-lab/ui/search.js): a search field with suggestions (recent searches kept on this device
- * only, cuisines, neighborhoods; restaurants with their dated result as you type), filter pills (Result, Risk,
+ * Search `/search` (design-lab/ui/search.js): a search field with suggestions (components/SearchCombobox: recent
+ * searches kept on this device only; as you type, places with their dated result, cuisines and neighborhoods from
+ * GET /establishments/suggest), filter pills (Result, Risk,
  * Neighborhood, Cuisine, Inspected, Violations) + Sort — desktop pills open popovers and "All filters" a side panel; on the phone
  * every pill opens a bottom sheet — a live result count (announced politely), results as cards (desktop grid) or
  * rows (phone) loaded a page at a time (useSearch, "Show more kitchens"), and empty / error states.
@@ -9,7 +10,8 @@
  * risk, viol, noviol, sort, preset, focus; the API-style names Home writes are accepted and rewritten), written with
  * setSearchParams(…, { replace: true }) so the page updates in place, Back leaves Search, and Home's "See all" links
  * (/search?…) open pre-filtered. `preset` shows a Home row's list ("Recently inspected", "Most improved") as a
- * removable pill and the heading; a Violations filter ("Cited: Pests", "Not cited: Temperature") shows as removable chips. The field takes focus on arrival only from a search entry (?focus=1 or router
+ * removable pill and the heading; a Violations filter ("Cited: Pests", "Not cited: Temperature") shows as removable chips. When no place matched every word of q, one calm line says the results are similar names
+ * (the API's `similar`). The field takes focus on arrival only from a search entry (?focus=1 or router
  * state { focusSearch: true }).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -24,11 +26,11 @@ import { slug } from "../restaurant/facts";
 import { useFollowActions } from "../restaurant/follow";
 import { cardPhoto } from "../restaurant/photo";
 import { FacetUI, SortFacet, groupLabel, orderHoods, pillText, violChips, type FacetCtx } from "./Facets";
-import { Field, type Choice, type FieldHandle } from "./Field";
 import { improvedSearch } from "./improved";
 import { activeFacets, ALIASES, clearAll, clearFacet, FACETS, parseFilters, PRESET_META, SORTS, toQuery, writeFilters, type FacetId, type Filters } from "./params";
 import { Popover } from "./Popover";
-import { useRecents } from "./recents";
+import { useRecents } from "../../components/recents";
+import { recentOf, SearchCombobox, type Choice, type SearchComboboxHandle } from "../../components/SearchCombobox";
 import "./search.css";
 
 type Panel = FacetId | "sort" | "all";
@@ -73,6 +75,8 @@ export default function SearchScreen() {
   const data = q.data;
   const busy = q.isPlaceholderData || (q.isFetching && !q.isFetchingNextPage && !data);
   const total = data && !q.isPlaceholderData ? data.total : null;
+  // no place matched every word of q: the results are close spellings or places matching some of the words
+  const similar = !improved && !!f.q && !!sq.data?.similar && total != null && total > 0;
 
   /* ---- URL updates (in place) ---- */
   const set = useCallback((next: Filters) => {
@@ -81,7 +85,7 @@ export default function SearchScreen() {
   const setKeepFocus = useCallback((next: Filters) => { toResults(); set(next); }, [set]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a search entry: ?focus=1 (removed once used) or router state { focusSearch: true }
-  const field = useRef<FieldHandle>(null);
+  const field = useRef<SearchComboboxHandle>(null);
   const [autoFocus] = useState(() => sp.get("focus") === "1" || !!(location.state as { focusSearch?: boolean } | null)?.focusSearch);
   // one URL for one search: drop ?focus, rewrite the API-style names (results, cuisines, neighborhoods, withinDays,
   // riskMin / riskMax) to ours, and neighborhood ids to their slugs once the list is here
@@ -102,7 +106,9 @@ export default function SearchScreen() {
     if (total == null) return;
     if (firstAnnounce.current) { firstAnnounce.current = false; return; }
     const t = window.setTimeout(() => {
-      announce(total
+      announce(similar
+        ? `No exact match for “${f.q}”. Showing ${plural(total, "similar kitchen")}${on.length ? ` with ${plural(on.length, "filter")}` : ""}, ${sortOf.short}.`
+        : total
         ? `${plural(total, "kitchen")} ${total === 1 ? "matches" : "match"}${f.q ? ` “${f.q}”` : ""}${on.length ? ` with ${plural(on.length, "filter")}` : ""}, ${sortOf.short}.`
         : `No kitchens match${f.q ? ` “${f.q}”` : " these filters"}. Clear filters to see more.`);
     }, 500);
@@ -132,17 +138,17 @@ export default function SearchScreen() {
 
   /* ---- field choices ---- */
   const [sugOpen, setSugOpen] = useState(false);
+  // the list is showing (the phone hides the filters and results meanwhile)
+  const [sugShown, setSugShown] = useState(false);
   const [sugHost, setSugHost] = useState<HTMLDivElement | null>(null);
   const choose = (c: Choice) => {
-    if (c.kind === "query") { if (c.value) recents.add({ kind: "q", value: c.value.toLowerCase(), label: c.value }); set({ ...f, q: c.value }); return; }
-    if (c.kind === "place") { recents.add({ kind: "place", value: c.place.licenseNo, label: c.place.dbaName || c.place.businessName }); navigate(`/r/${encodeURIComponent(c.place.licenseNo)}`); return; }
-    if (c.kind === "hood") { recents.add({ kind: "hood", value: c.slug, label: c.label }); set({ ...clearAll(f), q: "", hoods: [c.slug] }); return; }
-    if (c.kind === "cuisine") { recents.add({ kind: "cuisine", value: c.id, label: groupLabel(c.id) }); set({ ...clearAll(f), q: "", cuisines: [c.id] }); return; }
-    const r = c.recent;
-    if (r.kind === "q") choose({ kind: "query", value: r.label });
-    else if (r.kind === "place") { recents.add(r); navigate(`/r/${encodeURIComponent(r.value)}`); }
-    else if (r.kind === "hood") choose({ kind: "hood", slug: r.value, label: r.label });
-    else choose({ kind: "cuisine", id: r.value });
+    const r = recentOf(c);
+    if (!r) { set({ ...f, q: "" }); return; } // an empty search: every kitchen (filters kept)
+    recents.add(r.kind === "cuisine" ? { ...r, label: groupLabel(r.value) } : r);
+    if (r.kind === "q") set({ ...f, q: c.kind === "query" ? c.value : r.label });
+    else if (r.kind === "place") navigate(`/r/${encodeURIComponent(r.value)}`);
+    else if (r.kind === "hood") set({ ...clearAll(f), q: "", hoods: [r.value] });
+    else set({ ...clearAll(f), q: "", cuisines: [r.value] });
   };
 
   /* ---- panels: desktop popovers + "All filters" sheet; phone sheets ---- */
@@ -273,6 +279,9 @@ export default function SearchScreen() {
         <span>{busy || total == null ? "Searching…" : plural(total, "kitchen")}</span>
         <span className="sr-count__s">{busy || total == null ? "" : `· ${f.q ? `for “${f.q}” · ` : ""}${sortOf.short}`}</span>
       </h2>
+      {similar && !busy ? (
+        <p className="sr-similar"><Icon name="info" size={18} /><span>No exact match for “{f.q}”. Showing similar names.</span></p>
+      ) : null}
       {q.isError && !data ? (
         <ErrorState level={3} title="Results didn't load" body="We couldn't reach the City data just now. Check your connection and try again." onRetry={() => void q.refetch()} retrying={q.isFetching} />
       ) : busy ? (
@@ -294,20 +303,22 @@ export default function SearchScreen() {
   );
 
   const fieldEl = (
-    <Field
+    <SearchCombobox
       ref={field}
+      className="sr-field"
+      region="Search results"
+      placeholder={mobile ? "Name, cuisine or neighborhood" : "Search restaurants, cuisines, neighborhoods"}
       value={f.q}
       mobile={mobile}
       open={sugOpen}
       setOpen={setSugOpen}
+      onShownChange={setSugShown}
       onChoose={choose}
       recents={recents.list}
       onClearRecents={recents.clear}
-      hoods={hoods}
-      base={query}
+      origin={area.origin}
       host={sugHost}
       autoFocus={autoFocus}
-      announce={announce}
     />
   );
 
@@ -321,14 +332,14 @@ export default function SearchScreen() {
               <h1 className="sr-title">{title}</h1>
               <IconButton icon="bell" label="Alerts" to="/following" badge={unread} badgeLabel={unread === 1 ? "new alert" : "new alerts"} />
             </div>
-            <div ref={bar} className={cx("sr-mbar", sugOpen && "is-open")}>
+            <div ref={bar} className={cx("sr-mbar", sugShown && "is-open")}>
               {fieldEl}
-              <div role="group" aria-label="Filters and sort" className="uk-hscroll uk-chiprow sr-mpills" hidden={sugOpen}>
+              <div role="group" aria-label="Filters and sort" className="uk-hscroll uk-chiprow sr-mpills" hidden={sugShown}>
                 {presetChip}{allPill}{sortPill}{violChipEls}{facetPills}
               </div>
             </div>
             <div ref={setSugHost} className="sr-sughost" />
-            <div className="sr-body" hidden={sugOpen}>
+            <div className="sr-body" hidden={sugShown}>
               {results}
               <Credit />
             </div>
@@ -352,7 +363,7 @@ export default function SearchScreen() {
               <div className="sr-bar__end">{sortPill}</div>
               {([...facetIds, "sort"] as Panel[]).map((id) => (
                 <Popover key={id} id={`sr-pop-${id}`} open={panel === id} anchor={() => pillEl(id)} host={bar}
-                  title={panelTitle(id)} width={id === "cuisine" || id === "viol" ? 420 : id === "sort" ? 340 : 360}
+                  title={panelTitle(id)} width={id === "cuisine" ? 560 : id === "viol" ? 420 : id === "sort" ? 340 : 360}
                   onClose={(back) => { setPanel(null); if (back) pillEl(id)?.focus({ preventScroll: true }); }}
                   footer={panelFoot(id, "sm")}>
                   {panel === id ? panelBody(id, true) : null}

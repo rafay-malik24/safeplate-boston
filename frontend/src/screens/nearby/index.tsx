@@ -56,7 +56,7 @@ function Card({ p, selected, phone, nearest, onPick, onHot, refCb }: {
         className="nb-c"
       >
         <span className="nb-c__zoom" data-zoom-photo="">
-          <PlacePhoto name={nameOf(p)} src={ph?.src} srcSet={ph?.srcSet} sizes={phone ? "92vw" : nearest ? "600px" : "300px"} neighborhood={p.neighborhood} result={catOf(p)} />
+          <PlacePhoto name={nameOf(p)} src={ph?.src} srcSet={ph?.srcSet} sizes={phone ? "92vw" : nearest ? "600px" : "300px"} neighborhood={p.neighborhood} />
         </span>
         <span aria-hidden="true" className="nb-c__fade" />
         <span className="nb-c__status"><ResultMark latest={p.latestResult} size="sm" /></span>
@@ -101,7 +101,7 @@ function InfoCard({ p, fromLabel, reducedMotion, onClose, onOpen }: { p: Place; 
       <div ref={root} role="group" aria-labelledby={titleId} className="nb-info__card">
         <div className="nb-info__media">
           <div className="nb-info__photo">
-            <PlacePhoto name={nameOf(p)} src={ph?.src} srcSet={ph?.srcSet} sizes="300px" neighborhood={p.neighborhood} result={catOf(p)} eager />
+            <PlacePhoto name={nameOf(p)} src={ph?.src} srcSet={ph?.srcSet} sizes="300px" neighborhood={p.neighborhood} eager />
           </div>
           <span aria-hidden="true" className="nb-info__fade" />
           <h2 id={titleId} className="uk-display nb-info__title">{nameOf(p)}</h2>

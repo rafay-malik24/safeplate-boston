@@ -320,7 +320,7 @@ export default function ChooseScreen() {
                   <ZoomLink to={`/r/${encodeURIComponent(p.id)}`} zoomId={p.id} name={p.name} className="rr-in">
                     <span className="sr-only">{srLine(p, i, k, t.m, t.level)}</span>
                     <span className="rr-plate" data-zoom-photo="" aria-hidden="true">
-                      <PlacePhoto name={p.name} src={ph?.src} srcSet={ph?.srcSet} sizes="200px" neighborhood={p.hood} result={p.kind} />
+                      <PlacePhoto name={p.name} src={ph?.src} srcSet={ph?.srcSet} sizes="200px" neighborhood={p.hood} />
                     </span>
                   </ZoomLink>
                   <div className="rr-cap" aria-hidden="true">

@@ -66,7 +66,7 @@
   .nb-rm .nb-c .nb-c__reveal { position: static; transform: none; }
 
   /* ---------- desktop: the list beside a sticky map */
-  .nb--desk { display: grid; grid-template-columns: minmax(0, min(38rem, 54%)) minmax(0, 1fr); min-height: 100%; }
+  .nb--desk { display: grid; grid-template-columns: minmax(0, min(max(38rem, 36%), 54%)) minmax(0, 1fr); min-height: 100%; }
   .nb-side { min-width: 0; padding: var(--ui-s6) var(--ui-s8) var(--ui-s12); }
   .nb-mapcol { position: relative; min-width: 0; border-left: 1px solid var(--ui-line); }
   .nb-sticky { position: sticky; top: 0; height: calc(100dvh - var(--ui-top-h)); }

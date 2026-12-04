@@ -153,7 +153,7 @@ export function Swarm({ place, scopes }: { place: EstablishmentDetail; scopes: R
                   style={{ transform: `translate(${d.x.toFixed(1)}px,${d.y.toFixed(1)}px)`, opacity: d.on ? 1 : 0 }} />
               ))}
             </g>
-            <FocusMark W={W} x={lay.x(risk)} mid={geo.mid} r={geo.r} stemTop={stemTop} label={`${name} · ${risk}`} />
+            <FocusMark W={W} x={lay.x(risk)} mid={geo.mid} r={geo.r} stemTop={stemTop} name={name} risk={risk} />
           </svg>
         ) : <div className="rd-swarm__ph" />}
         <div ref={tip} className={cx("rd-tip", hd && hd.y - 56 < 0 && "is-below")} aria-hidden="true"
@@ -187,14 +187,20 @@ export function Swarm({ place, scopes }: { place: EstablishmentDetail; scopes: R
   );
 }
 
-function FocusMark({ W, x, mid, r, stemTop, label }: { W: number; x: number; mid: number; r: number; stemTop: number; label: string }) {
-  const anchor = x > W - 130 ? "end" : x < 130 ? "start" : "middle";
+function FocusMark({ W, x, mid, r, stemTop, name, risk }: { W: number; x: number; mid: number; r: number; stemTop: number; name: string; risk: number }) {
+  // "Name · 61" over this kitchen's dot, kept inside the plot (13 px bold ≈ 8 px a character); a long name is
+  // shortened on a narrow plot, the score never is
+  const per = 8, tail = ` · ${risk}`;
+  const fit = Math.max(4, Math.floor((W - 4) / per) - tail.length);
+  const label = (name.length > fit ? name.slice(0, fit - 1).trimEnd() + "…" : name) + tail;
+  const tw = label.length * per;
+  const left = Math.max(2, Math.min(x - tw / 2, W - 2 - tw));
   return (
     <g className="focus">
       <line className="stem" x1={x} x2={x} y1={stemTop} y2={mid - r * 3 - 2} />
       <circle className="halo" cx={x} cy={mid} r={r * 3 + 3} />
       <circle className="core" cx={x} cy={mid} r={r * 2.6} />
-      <text className="ink" x={x + (anchor === "start" ? -4 : anchor === "end" ? 4 : 0)} y={14} textAnchor={anchor}>{label}</text>
+      <text className="ink" x={left} y={14} textAnchor="start">{label}</text>
     </g>
   );
 }

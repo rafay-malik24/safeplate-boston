@@ -12,7 +12,7 @@
 import { z } from "zod";
 import {
   AdminInspectionBody, FollowBody, IdParams, LicenseNoParams, LoginBody, MinReviewsQuery, NearbyQuery, Password,
-  RecoveryQuery, RegisterBody, ReviewBody, routes, SearchQuery,
+  RecoveryQuery, RegisterBody, ReviewBody, routes, SearchQuery, SuggestQuery,
   type Alert, type EstablishmentDetail, type EstablishmentSummary, type Follow, type Inspection, type LatestResult,
   type RecoveryInsight, type RecoverySummary, type ResponseOf, type ResultCategory, type Review, type RiskScope, type RouteName,
   type SearchFacets, type User,
@@ -89,6 +89,40 @@ function parseIn<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
 }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+/** fn_search_key: lower case, accents off, apostrophes dropped ("Joe's" -> "joes"), any other run of non-letters ("&") a space. */
+export const searchKey = (s: string) => norm(s).replace(/['’`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const FILLER = new Set(["and", "the", "of", "at", "n"]);
+/** The query's words in search normal form, filler words dropped (unless that leaves none), and the key without them. */
+export function queryWords(q: string): { key: string; words: string[] } {
+  const key = searchKey(q);
+  const all = [...new Set(key.split(" ").filter(Boolean))];
+  const words = all.filter((w) => !FILLER.has(w));
+  if (!words.length) return { key, words: all };
+  return { key: key.split(" ").filter((w) => !FILLER.has(w)).join(" "), words };
+}
+/** a word starts a word somewhere in `key` (LIKE '% w%') */
+const startsWord = (key: string, w: string) => (" " + key).includes(" " + w);
+const SX: Record<string, string> = { b: "1", f: "1", p: "1", v: "1", c: "2", g: "2", j: "2", k: "2", q: "2", s: "2", x: "2", z: "2", d: "3", t: "3", l: "4", m: "5", n: "5", r: "6" };
+/** MySQL SOUNDEX (the original algorithm: vowels dropped first, then repeats; at least 4 characters, not cut at 4). */
+export function soundex(word: string): string {
+  const s = word.toLowerCase().replace(/[^a-z]/g, "");
+  if (!s) return "";
+  let out = s[0]!.toUpperCase(), last = SX[s[0]!] ?? "";
+  for (const ch of s.slice(1)) {
+    const d = SX[ch];
+    if (!d || d === last) continue;
+    out += d;
+    last = d;
+  }
+  return out.padEnd(4, "0");
+}
+/** a query word (4+ letters) sounds like a word of the name (3+ letters, length within 2) */
+const soundsLike = (nameKey: string, w: string) => {
+  if (w.length < 4) return false;
+  const sx = soundex(w);
+  return nameKey.split(" ").some((nw) => nw.length >= 3 && Math.abs(nw.length - w.length) <= 2 && soundex(nw) === sx);
+};
 const groupLabel = (id: string | null) => CUISINE_GROUPS.find((g) => g.id === id)?.label ?? "";
 
 /** v_risk_score (docs/ARCHITECTURE.md 4.4), used only to move a roster estimate when /admin adds a visit. */
@@ -255,19 +289,27 @@ export function createMockApi(options: MockOptions = {}): MockApi {
 
   /* ---------------------------------------------------------------- search */
 
-  const hay = new Map<string, string>();
+  // v_search_text: each place's name, and everything about it (name + cuisine + neighborhood + street), in search normal form
+  const hay = new Map<string, { name: string; all: string }>();
   const haystack = (p: RosterPlace) => {
     let h = hay.get(p.id);
-    if (!h) hay.set(p.id, (h = norm([businessNameOf(p), p.neighborhood, cuisineOf(p) ?? "", groupLabel(cuisineGroupOf(p)), addressOf(p).street].join(" "))));
+    if (!h) {
+      const name = searchKey(businessNameOf(p));
+      hay.set(p.id, (h = { name, all: searchKey([businessNameOf(p), cuisineOf(p) ?? "", groupLabel(cuisineGroupOf(p)), p.neighborhood, addressOf(p).street].join(" ")) }));
+    }
     return h;
   };
   const yearAgo = minusDays(DATA_AS_OF, 365);
 
   type Facet = "result" | "hood" | "cuisine" | "within";
+  /**
+   * sp_search: q's words (normal form, filler words dropped) each start a word in the place's text. When no place
+   * matches every word (with the filters), a word may instead sound like a name word (tier 2); when still nothing,
+   * places matching any name word (tier 3). Either fallback sets similar = true ("showing similar names").
+   */
   function search(q: z.output<typeof SearchQuery>): ResponseOf<"search"> {
     const point = q.lat != null && q.lng != null ? { lat: q.lat, lng: q.lng } : undefined;
-    const text = q.q ? norm(q.q) : "";
-    const tokens = text.split(/\s+/).filter(Boolean);
+    const { key, words } = q.q ? queryWords(q.q) : { key: "", words: [] as string[] };
     const results = new Set<ResultCategory>([...(q.results ?? []), ...(q.result ? [q.result] : [])]);
     const hoodIds = new Set<number>([...(q.neighborhoods ?? []), ...(q.neighborhood ? [q.neighborhood] : [])]);
     const hoods = new Set([...hoodIds].map((id) => neighborhoodById.get(id)?.name).filter((x): x is string => !!x));
@@ -278,11 +320,13 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     const cited = (visits: readonly MockVisit[], slug: string) => visits.some((v) => v.date >= yearAgo && v.violations.some((x) => x.category === slug));
     const rows = roster().all.map((p) => {
       const v = visitsOf(p);
-      return { p, name: businessNameOf(p), latest: decided(v)[0]!, risk: riskOf(p), visits: v, dist: point ? distanceM(point, p) : 0 };
+      const h = haystack(p);
+      const hits = words.filter((w) => startsWord(h.all, w)).length;
+      const nameHits = words.filter((w) => startsWord(h.name, w)).length;
+      return { p, name: businessNameOf(p), latest: decided(v)[0]!, risk: riskOf(p), visits: v, dist: point ? distanceM(point, p) : 0, h, hits, nameHits, sound: 0, okQ: true, rel: 0 };
     });
     type Row = (typeof rows)[number];
-    const match = (r: Row, skip: Facet | null) => {
-      if (tokens.length) { const h = haystack(r.p); if (!tokens.every((t) => h.includes(t))) return false; }
+    const filters = (r: Row, skip: Facet | null) => {
       if (skip !== "result" && results.size && !results.has(r.latest.result)) return false;
       if (r.risk < lo || r.risk > hi) return false;
       if (skip !== "hood" && hoodIds.size && !hoods.has(r.p.neighborhood)) return false;
@@ -292,12 +336,25 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       if (q.excludeViolation && cited(r.visits, q.excludeViolation)) return false;
       return true;
     };
+    let similar = false;
+    if (words.length) {
+      for (const r of rows) r.okQ = r.hits === words.length;
+      if (!rows.some((r) => r.okQ && filters(r, null))) {
+        similar = true;
+        for (const r of rows) {
+          r.sound = words.filter((w) => !startsWord(r.h.all, w) && soundsLike(r.h.name, w)).length;
+          r.okQ = r.hits + r.sound === words.length;
+        }
+        if (!rows.some((r) => r.okQ && filters(r, null))) for (const r of rows) r.okQ = r.nameHits + r.sound >= 1;
+      }
+      for (const r of rows) r.rel = 10 * Number(r.h.name.startsWith(key)) + 6 * Number(startsWord(r.h.name, key)) + 3 * r.nameHits + r.hits + r.sound;
+    }
+    const match = (r: Row, skip: Facet | null) => r.okQ && filters(r, skip);
     const out = rows.filter((r) => match(r, null));
     const near = (a: Row, b: Row) => (point ? a.dist - b.dist : 0) || a.name.localeCompare(b.name);
-    const score = (r: Row) => { const n = norm(r.name); return n.startsWith(text) ? 0 : n.includes(text) ? 1 : tokens.some((t) => n.includes(t)) ? 2 : 3; };
     const sorters: Record<z.output<typeof SearchQuery>["sort"], (a: Row, b: Row) => number> = {
-      // with a point: nearest first (the Search design's "Nearest"); without: newest result first
-      relevance: (a, b) => (text ? score(a) - score(b) : 0) || (point ? near(a, b) : b.latest.date.localeCompare(a.latest.date) || a.name.localeCompare(b.name)),
+      // with a point: nearest first (the Search design's "Nearest") after the best name matches; without: newest result first
+      relevance: (a, b) => (words.length ? b.rel - a.rel : 0) || (point ? near(a, b) : b.latest.date.localeCompare(a.latest.date) || a.name.localeCompare(b.name)),
       name: (a, b) => a.name.localeCompare(b.name) || a.p.neighborhood.localeCompare(b.p.neighborhood),
       risk: (a, b) => a.risk - b.risk || near(a, b),
       recent: (a, b) => b.latest.date.localeCompare(a.latest.date) || near(a, b),
@@ -314,8 +371,53 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     };
     return {
       items: out.slice(q.offset, q.offset + q.limit).map((r) => summary(r.p)),
-      total: out.length, limit: q.limit, offset: q.offset, facets,
+      total: out.length, limit: q.limit, offset: q.offset, facets, similar,
     };
+  }
+
+  /**
+   * sp_suggest: places whose NAME has every word at a word start (sound-alikes when none do), names starting with q
+   * first, then nearest (or A to Z); cuisine labels and neighborhoods with a word starting with q, most places first.
+   */
+  function suggest(q: z.output<typeof SuggestQuery>): ResponseOf<"suggest"> {
+    const point = q.lat != null && q.lng != null ? { lat: q.lat, lng: q.lng } : null;
+    const { key, words } = queryWords(q.q);
+    const all = roster().all;
+    const rows = words.length ? all.map((p) => {
+      const name = haystack(p).name;
+      return { p, name, prefix: words.filter((w) => startsWord(name, w)).length, sound: 0, starts: name.startsWith(key), d: point ? distanceM(point, p) : null };
+    }) : [];
+    let hits = rows.filter((r) => r.prefix === words.length);
+    if (!hits.length) {
+      // close spellings, only when nothing matched as typed
+      for (const r of rows) r.sound = words.filter((w) => soundsLike(r.name, w)).length;
+      hits = rows.filter((r) => r.sound > 0 && r.prefix + r.sound >= words.length);
+    }
+    hits.sort((a, b) => Number(b.starts) - Number(a.starts) || b.prefix - a.prefix || (a.d ?? 1e9) - (b.d ?? 1e9) || businessNameOf(a.p).localeCompare(businessNameOf(b.p)));
+    const places = hits.slice(0, q.limit).map((r) => {
+      const latest = decided(visitsOf(r.p))[0];
+      const l = latest ? latestOf(latest) : null;
+      return {
+        licenseNo: r.p.id, businessName: businessNameOf(r.p), neighborhood: r.p.neighborhood,
+        latestResult: l ? { code: l.code, label: l.label, category: l.category, date: l.date } : null,
+        distanceM: r.d == null ? null : Math.round(r.d),
+      };
+    });
+    const labels = new Map<string, { label: string; group: string; count: number }>();
+    for (const p of all) {
+      const label = cuisineOf(p), group = cuisineGroupOf(p);
+      if (!label || !group) continue;
+      const k = `${label}|${group}`;
+      const c = labels.get(k) ?? { label, group, count: 0 };
+      c.count++;
+      labels.set(k, c);
+    }
+    const mostFirst = <T extends { count: number }>(name: (x: T) => string) => (a: T, b: T) => b.count - a.count || name(a).localeCompare(name(b));
+    const cuisines = key ? [...labels.values()].filter((c) => startsWord(searchKey(c.label), key)).sort(mostFirst((c) => c.label)).slice(0, 3) : [];
+    const neighborhoods = key
+      ? NEIGHBORHOODS.filter((n) => startsWord(searchKey(n.name), key)).map((n) => ({ id: n.id, name: n.name, count: all.filter((p) => p.neighborhood === n.name).length })).sort(mostFirst((n) => n.name)).slice(0, 3)
+      : [];
+    return { places, cuisines, neighborhoods };
   }
 
   /* ---------------------------------------------------------------- handlers, one per route */
@@ -339,6 +441,7 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       return { items };
     },
     search: (query) => search(parseIn(SearchQuery, query)),
+    suggest: (query) => suggest(parseIn(SuggestQuery, query)),
     establishment: (params) => detail(placeOr404(parseIn(LicenseNoParams, params).licenseNo)),
     inspections: (params) => ({ items: visitsOf(placeOr404(parseIn(LicenseNoParams, params).licenseNo)).map(toInspection) }),
     reviews: (params) => ({ items: reviewsOf(placeOr404(parseIn(LicenseNoParams, params).licenseNo).id).map((r) => toReview(r)) }),

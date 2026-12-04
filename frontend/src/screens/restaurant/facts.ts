@@ -149,4 +149,4 @@ export function allViolations(visits: readonly Visit[]): { s: Severity; list: Vi
 }
 
 /** "Juniper Grill" → "juniper-grill" (neighborhood slugs in Search URLs) */
-export const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export { slug } from "../../lib/slug";

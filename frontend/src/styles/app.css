@@ -26,9 +26,10 @@
     --ui-fs-xl: 22px; --ui-lh-xl: 28px;
     --ui-fs-2xl: 28px; --ui-lh-2xl: 34px;
     --ui-fs-3xl: 36px; --ui-lh-3xl: 42px;
-    /* layout */
+    /* layout: the gutter grows with the window (32 px at 1280, 48 at 1920, 64 from 2560) and the column fills the stage
+       up to a wide cap, so big screens get more columns instead of empty sides. Reading pages set their own measure. */
     --ui-rail-w: 240px; --ui-top-h: 64px; --ui-tabs-h: 56px;
-    --ui-gutter: 32px; --ui-max: 1200px; --ui-section-gap: 40px;
+    --ui-gutter: clamp(32px, 2.5vw, 64px); --ui-max: 2400px; --ui-section-gap: 40px;
     --ui-card-w: 280px;
     --ui-safe-top: 0px; --ui-safe-bottom: 0px;
     /* motion [P]: press 150 · chip/tab 200 · sheet 280; navigation timings live in src/app/motion.ts (MS) */
@@ -95,7 +96,7 @@
   /* a page layer = one stack entry (the lab's .ui-page). Pages below the top stay mounted but hidden, so Back
      returns to them as they were (scroll, open panels, the card you tapped). contain: layout makes the layer the
      box for its fixed children, so a screen's floating bars travel with it during a transition. */
-  .sp-layer { position: absolute; inset: 0; contain: layout; background: var(--ui-bg); }
+  .sp-layer { position: absolute; inset: 0; contain: layout; background: var(--ui-bg); container: page / inline-size; }
   .sp-layer:focus { outline: none; }
   .sp-layer.is-parked { visibility: hidden; }
   .sp-layer.is-entering { box-shadow: -10px 0 32px rgb(0 0 0 / .16); }
@@ -175,7 +176,9 @@
   /* desktop top bar [P]: 64 px, location chip, 48 px search pill, alerts + account */
   .uk-top {
     position: fixed; z-index: 20; top: 0; left: var(--ui-rail-x, var(--ui-rail-w)); right: 0; height: var(--ui-top-h);
-    display: flex; align-items: center; gap: var(--ui-s4); padding: 0 var(--ui-gutter);
+    display: flex; align-items: center; gap: var(--ui-s4);
+    /* the same left / right edges as the page column under it (.uk-main), at any width */
+    padding: 0 max(var(--ui-gutter), calc((100vw - var(--ui-rail-x, var(--ui-rail-w)) - var(--ui-max)) / 2));
     background: var(--ui-surface); border-bottom: 1px solid var(--ui-line);
   }
   .uk-top__search { flex: 1 1 auto; max-width: 640px; margin: 0 auto; }

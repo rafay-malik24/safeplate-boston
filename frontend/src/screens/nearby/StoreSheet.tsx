@@ -173,7 +173,7 @@ export function StoreSheet({
       >
         <div className="nb-sheet__media" style={{ height: PHOTO_H }} data-zoom-origin={p.licenseNo}>
           <div ref={photo} className="nb-sheet__photo" data-zoom-photo="">
-            <PlacePhoto name={name} src={ph?.src} srcSet={ph?.srcSet} sizes="92vw" neighborhood={p.neighborhood} result={catOf(p)} eager />
+            <PlacePhoto name={name} src={ph?.src} srcSet={ph?.srcSet} sizes="92vw" neighborhood={p.neighborhood} eager />
           </div>
           <span aria-hidden="true" className="nb-sheet__fade" />
           <div aria-hidden="true" className="nb-sheet__grab" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => (drag.current = null)}>

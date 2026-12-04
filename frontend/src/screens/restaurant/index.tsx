@@ -188,7 +188,7 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
 
   const heroBox = (
     <div className="ra-hero" ref={heroEl}>
-      <PlacePhoto name={name} src={hero?.src} srcSet={hero?.srcSet} sizes={mobile ? "100vw" : "1140px"} eager neighborhood={hood} result={latest?.category ?? null} />
+      <PlacePhoto name={name} src={hero?.src} srcSet={hero?.srcSet} sizes={mobile ? "100vw" : "1140px"} eager neighborhood={hood} />
       {hero ? <p className="ra-hero__cap">{mobile ? "Illustrative photo" : "Illustrative photo, not this kitchen"}</p> : null}
       {mobile ? (
         <div className="ra-hero__btns">
