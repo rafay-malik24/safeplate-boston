@@ -4,8 +4,8 @@
  * transition only the content moves and the tapped tab is already active (the lab's "persistent chrome").
  * Screens put <MobileHeader> at the top of their content on the phone (it scrolls with the page).
  */
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useIsDesktop } from "../lib/useMedia";
 import { IconButton } from "../ui/Button";
 import { cx } from "../ui/cx";
@@ -13,7 +13,7 @@ import { useAsOf } from "../ui/asOf";
 import { Icon, type IconName } from "../ui/Icon";
 import { useRecents } from "../components/recents";
 import { choiceHref, recentOf, SearchCombobox, type Choice } from "../components/SearchCombobox";
-import { AREA_CHOICES, useArea } from "./area";
+import { useArea } from "./area";
 import { useUnreadAlerts } from "./badges";
 import { useNav } from "./nav/NavStage";
 import { useLayer } from "./nav/layer";
@@ -34,13 +34,11 @@ export const NAV: NavItem[] = [
 export const TABS: TabId[] = ["home", "nearby", "search", "following", "account"];
 const TAB_STATE = { sp: { nav: "tab" as const } };
 
-/** brand: our own plate-ring mark + word; a tab link to Home */
-export function Brand({ city = true, className }: { city?: boolean; className?: string }) {
+/** brand: the "SafePlate" wordmark alone (no mark, no city); a tab link to Home */
+export function Brand({ className }: { className?: string }) {
   return (
-    <Link className={cx("uk-brand", className)} to="/" state={TAB_STATE} aria-label="SafePlate Boston, Home">
-      <span className="uk-brand__mark" aria-hidden="true"><i /></span>
+    <Link className={cx("uk-brand", className)} to="/" state={TAB_STATE} aria-label="SafePlate, Home">
       <span className="uk-brand__word" aria-hidden="true">SafePlate</span>
-      {city ? <span className="uk-brand__city" aria-hidden="true">Boston</span> : null}
     </Link>
   );
 }
@@ -85,7 +83,7 @@ export function Rail({ id, onToggle, collapsed }: { id: string; onToggle: () => 
   return (
     <nav className="uk-rail" id={id} aria-label="Main">
       <div className="uk-rail__head">
-        <Brand city={false} />
+        <Brand />
         <IconButton icon="sidebar" label="Collapse sidebar" tooltip className="uk-rail__toggle" aria-controls={id} aria-expanded={!collapsed} data-rail-toggle="" onClick={onToggle} />
       </div>
       <ul className="uk-rail__list">
@@ -119,7 +117,7 @@ export function TopBar({ railId, collapsed, onToggle }: { railId: string; collap
   return (
     <header className="uk-top">
       <IconButton icon="sidebar" label="Open sidebar" tooltip="below" className="uk-top__menu" aria-controls={railId} aria-expanded={!collapsed} data-rail-toggle="" onClick={onToggle} />
-      <Brand city={false} className="uk-top__brand" />
+      <Brand className="uk-top__brand" />
       <LocationChip />
       <SiteSearch />
       <div className="uk-top__end">
@@ -156,54 +154,25 @@ export function TabBar() {
   );
 }
 
-/** location chip + menu: "Showing places near Fenway · near Northeastern". "Current location" is used once, never stored. */
+/**
+ * location chip: "Showing places near Fenway · near Northeastern". A link to the full-screen area picker (/area, the
+ * name-pop screen), opened with the normal push; Back returns. "Your location" there is used once, never stored.
+ */
 export function LocationChip() {
   const area = useArea();
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const btn = useRef<HTMLButtonElement>(null);
-  const close = (focus: boolean) => { setOpen(false); if (focus) btn.current?.focus(); };
-  useEffect(() => {
-    if (!open) return;
-    wrap.current?.querySelector<HTMLButtonElement>(".uk-pop__opt")?.focus();
-    const down = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("pointerdown", down);
-    return () => document.removeEventListener("pointerdown", down);
-  }, [open]);
+  const { pathname } = useLocation();
   return (
-    <div
-      ref={wrap}
-      className="uk-loc"
-      onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); close(true); } }}
-      onBlur={(e) => { if (open && e.relatedTarget && !wrap.current?.contains(e.relatedTarget as Node)) setOpen(false); }}
-    >
-      <button ref={btn} type="button" className="uk-loc__btn" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+    <div className="uk-loc">
+      <Link className="uk-loc__btn" to="/area" aria-current={pathname === "/area" ? "page" : undefined}>
         <Icon name="pin" size={20} />
         <span className="uk-loc__text">
           <span className="sr-only">Showing places near </span>
           <span className="uk-loc__area">{area.label}</span>
           <span className="uk-loc__sub">{area.sub}</span>
+          <span className="sr-only">. Change area</span>
         </span>
         <Icon name="chevron-down" size={16} />
-      </button>
-      <div className="uk-pop" id={id} hidden={!open}>
-        <p className="uk-pop__title">Show places near</p>
-        <ul className="uk-pop__list">
-          {AREA_CHOICES.map((c) => {
-            const on = c.id === area.value;
-            return (
-              <li key={c.id}>
-                <button type="button" className="uk-pop__opt" aria-pressed={on} onClick={() => { area.setArea(c.id); close(true); }}>
-                  <Icon name={c.kind === "here" ? "navigate" : "pin"} size={20} />
-                  <span><span className="uk-pop__main">{c.label}</span><span className="uk-pop__sub">{c.sub}</span></span>
-                  {on ? <Icon name="check" size={20} /> : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      </Link>
     </div>
   );
 }

@@ -42,7 +42,7 @@ async function settle(page) {
 const lic = await firstLicense();
 const chain = await chainId();
 const routes = ["/", "/nearby", "/search", "/search?q=pizza", "/search?viol=pests&noviol=temperature", "/choose", `/r/${lic}`,
-  `/chains/${chain}`, "/insights", "/following", "/account", "/login", "/register", "/about", "/privacy", "/terms", "/nope"];
+  `/chains/${chain}`, "/insights", "/area", "/following", "/account", "/login", "/register", "/about", "/privacy", "/terms", "/nope"];
 
 const browser = await chromium.launch();
 for (const vp of [{ name: "phone", width: 390, height: 844 }, { name: "desktop", width: 1440, height: 900 }]) {

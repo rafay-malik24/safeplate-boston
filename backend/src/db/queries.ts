@@ -43,7 +43,9 @@ export const SQL = {
   ping: "SELECT 1 AS ok",
 
   // ---------- lookups (public, cached)
-  neighborhoods: "SELECT neighborhood_id AS id, name FROM NEIGHBORHOOD ORDER BY name",
+  neighborhoods:
+    "SELECT neighborhood_id AS id, name, places, latitude, longitude, latest_license_no, latest_business_name, latest_code, " +
+    "latest_label, latest_category, latest_at FROM v_neighborhood_summary ORDER BY name",
   violationCategories: "SELECT category_slug AS slug, label FROM VIOLATION_CATEGORY ORDER BY category_slug = 'other', label",
   violationTypes:
     "SELECT code, description, plain, severity, category FROM v_violation_type_usage ORDER BY citations DESC, code LIMIT 40",

@@ -2,12 +2,13 @@
  * Restaurant detail parts (design-lab/ui/restaurant-parts.js UI.rd), laid out by the screen: severity glyph and
  * tiles, a violation in plain language (then the City's code and wording, the inspector's note, corrected on site),
  * a visit's violations grouped Critical / Major / Minor, SafePlate's risk estimate (number + band word + neutral
- * 0–100 meter + "What this means"), the "Reading a result" key, the license facts, the chain card.
+ * 0–100 meter + "What this means"), the "Reading a result" key, the license facts. (The chain's other locations are
+ * ChainCompare.tsx.)
  * Status colours only ever appear inside the result stickers.
  */
 import { useId, useState, type ReactNode } from "react";
 import type { EstablishmentDetail, Severity } from "@safeplate/shared";
-import { Icon, ResultMark, TextLink, cx, formatDate, plural, riskBand, useAsOf, vars, RISK_BANDS } from "../../ui";
+import { Icon, ResultMark, cx, formatDate, plural, riskBand, useAsOf, vars, RISK_BANDS } from "../../ui";
 import { capDate, RESULT_LINE, SEV, SEV_LINE, SEVERITY, type Visit } from "./facts";
 
 type H = 2 | 3 | 4 | 5;
@@ -170,20 +171,5 @@ export function About({ place, visits, since }: { place: EstablishmentDetail; vi
       {row("City inspections", since ? `${plural(visits, "visit")} since ${formatDate(since)}` : "None on file yet")}
       {row("Followers", plural(place.followerCount, "person", "people") + " following")}
     </dl>
-  );
-}
-
-/** the chain card: every location has its own license and inspections; links to the chain comparison */
-export function ChainCard({ place, level = 3 }: { place: EstablishmentDetail; level?: H }) {
-  const c = place.chain;
-  if (!c) return null;
-  const n = place.chainLocationCount ?? null;
-  return (
-    <div className="rd-chain">
-      <span className="rd-chain__icon" aria-hidden="true"><Icon name="store" size={22} /></span>
-      <Hn level={level} className="rd-chain__t">Part of a chain</Hn>
-      <p>{c.name} has {n ? plural(n, "location") : "several locations"} in Boston. Each one has its own license and its own inspections.</p>
-      <TextLink to={`/chains/${c.id}`} sr={`of ${c.name}`}>{n ? `Compare all ${n} locations` : "Compare its locations"}</TextLink>
-    </div>
   );
 }

@@ -249,3 +249,25 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
     never everything.
 - 2026-12-03 · **ETL:** a chunk is retried (up to 3 times) on MySQL deadlock or lock-wait errors, because the app
   may be writing the same rows during a reload.
+- 2026-12-04 · **Rafay's review, round 2:**
+  - **Restaurant page:**
+    - Compare now includes "Compare with other <chain> locations": this location's estimate and rank, the
+      chain median, and every location lowest-first. It replaces the small chain card; the full /chains/:id
+      page stays linked.
+    - Inspections shows the last 8 visits or 2 years, then "Show older visits (N more)". The Violations section
+      does the same.
+  - **Brand:** just the "SafePlate" wordmark top-left; the plate-ring mark and the "Boston" suffix are removed.
+  - **Preloader:** the lab's fx 14 scribble, as the first-load preloader (not a route transition). About 2.1 s,
+    once per session, skippable, never delays data. Skipped under reduced motion and under webdriver unless
+    `?preload=1`.
+  - **Location picker:** the chip opens /area, the lab's fx 28 name pop: "Your location" + every neighborhood.
+    Each neighborhood is measured from its centre (new view v_neighborhood_summary: places, centre, latest
+    inspection; GET /neighborhoods returns them).
+  - **University logos: declined.** They're trademarks used without permission, and a school's logo next to a
+    fail would read as the school's statement (CLAUDE.md: no logos near a food-safety judgment).
+    - **Instead:** a "Campus dining" cuisine label (etl/cuisine_keywords.csv, after the chain rows so a campus
+      Starbucks stays a café). It covers 64 active places and shows a generic dining-hall photo
+      (campus-dining-hall, Unsplash).
+    - The Curry Student Center exclusion row is no longer needed.
+  - **zod jitless** (shared/src/index.ts): zod 4's `new Function("")` probe was reported as a CSP violation in
+    production. Jitless parsing avoids it.

@@ -16,7 +16,7 @@ export default function PrivacyScreen() {
         />
         <div className="dc-secs">
           <DocSection icon="pin" title="Your location">
-            <p>When you choose Current location, your device's position goes with that one search to find places near you. It is never stored or logged, in your browser or on our servers.</p>
+            <p>When you choose Your location, your device's position goes with that one search to find places near you. It is never stored or logged, in your browser or on our servers.</p>
             <p>Without it, SafePlate measures distances from a demo point near Northeastern, and says so wherever it does.</p>
           </DocSection>
           <DocSection icon="lock" title="Signing in">

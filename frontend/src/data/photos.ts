@@ -25,6 +25,8 @@ export const CUISINE_MEDIA: Readonly<Record<string, MediaId>> = {
 const CUISINE_LABEL_MEDIA: Readonly<Record<string, MediaId>> = {
   "Café": "latte-art-cup", "Bubble tea": "latte-art-cup", Diner: "brunch-plate-coffee", Seafood: "oysters-on-ice",
   Chinese: "dumplings-pan-fried", Dessert: "cannoli-orange", "Food store": "bell-peppers-market",
+  // campus dining halls and cafés (Northeastern, BU, BC, Emerson, …): a generic dining hall, never a school's logo
+  "Campus dining": "campus-dining-hall",
 };
 
 /**
@@ -32,7 +34,7 @@ const CUISINE_LABEL_MEDIA: Readonly<Record<string, MediaId>> = {
  * rotated per place so neighbouring cards differ. Illustrative only, like every picture here.
  */
 const GENERIC: readonly MediaId[] = [
-  "plated-entree-dish", "shared-plates-table", "soup-bowl-bread", "brunch-plate-coffee", "steam-stew-pot", "table-setting-glassware",
+  "plated-entree-dish", "shared-plates-table", "soup-bowl-bread", "brunch-plate-coffee", "table-setting-glassware",
 ];
 
 /** Neutral room / kitchen-detail shots for a place whose latest result is a fail or a closure. */

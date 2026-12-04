@@ -3,7 +3,8 @@
  * All public and data-wide, so cached.
  */
 import type { FastifyInstance } from "fastify";
-import { cardsFrom, set } from "../db/map.js";
+import type { ResultCategory } from "@safeplate/shared";
+import { cardsFrom, isoDate, set } from "../db/map.js";
 import { SQL } from "../db/queries.js";
 import { notFound } from "../errors.js";
 import { addRoute } from "../route.js";
@@ -32,7 +33,29 @@ export default async function chains(app: FastifyInstance) {
   });
 
   addRoute(app, "neighborhoods", () =>
-    app.cache.get("neighborhoods", async () => ({ items: await app.db.query<{ id: number; name: string }>(SQL.neighborhoods) })),
+    app.cache.get("neighborhoods", async () => {
+      type HoodRow = {
+        id: number; name: string; places: number; latitude: number | null; longitude: number | null;
+        latest_license_no: string | null; latest_business_name: string | null; latest_code: string | null;
+        latest_label: string | null; latest_category: ResultCategory | null; latest_at: string | null;
+      };
+      const rows = await app.db.query<HoodRow>(SQL.neighborhoods);
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          places: Number(r.places),
+          center: r.latitude == null || r.longitude == null ? null : { lat: Number(r.latitude), lng: Number(r.longitude) },
+          latest: r.latest_license_no && r.latest_code && r.latest_at
+            ? {
+                licenseNo: r.latest_license_no,
+                businessName: r.latest_business_name ?? "",
+                result: { code: r.latest_code, label: r.latest_label ?? r.latest_code, category: r.latest_category ?? "other", date: isoDate(r.latest_at) },
+              }
+            : null,
+        })),
+      };
+    }),
   );
 
   addRoute(app, "violationCategories", () =>

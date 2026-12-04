@@ -40,6 +40,16 @@ export const LatestResult = Result.extend({
 });
 
 export const Neighborhood = z.object({ id: z.number().int().positive(), name: z.string().max(80) });
+/**
+ * GET /neighborhoods rows (the area picker): optional extras on top of id + name. `center` is the average position of
+ * its active places (so choosing a neighborhood measures distances from there); `latest` is its most recent
+ * pass / fail / closed inspection.
+ */
+export const NeighborhoodListItem = Neighborhood.extend({
+  places: z.number().int().nonnegative().optional(),
+  center: z.object({ lat: Latitude, lng: Longitude }).nullable().optional(),
+  latest: z.object({ licenseNo: LicenseNo, businessName: z.string().max(200), result: LatestResult }).nullable().optional(),
+});
 export const ViolationCategory = z.object({
   slug: z.string().max(40), // pests, temperature, hygiene, equipment, ...
   label: z.string().max(60),
@@ -456,6 +466,7 @@ export type Role = z.infer<typeof Role>;
 export type Result = z.infer<typeof Result>;
 export type LatestResult = z.infer<typeof LatestResult>;
 export type Neighborhood = z.infer<typeof Neighborhood>;
+export type NeighborhoodListItem = z.infer<typeof NeighborhoodListItem>;
 export type ViolationCategory = z.infer<typeof ViolationCategory>;
 export type ViolationType = z.infer<typeof ViolationType>;
 export type EstablishmentSummary = z.infer<typeof EstablishmentSummary>;

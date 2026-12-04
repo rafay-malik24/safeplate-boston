@@ -182,5 +182,6 @@ and lines up with the top bar, axe = 0. tests/suggest.app.spec.ts: the search su
 
 ## Known gaps
 - Phone edge-swipe Back is ported from the lab (pushed screens only); every pushed screen also has a visible Back button.
-- Unread badge is a slot (0 until wired); the location chip's list is static (Fenway first, as the lab) while the data
-  layer's demo origin is Copley Square: reconcile when Home / Nearby are built.
+- (Resolved 2026-12-04) The unread badge is wired to the user's alerts. The location chip opens /area (name pop,
+  lab fx 28): "Your location" + every neighborhood from GET /neighborhoods, each measured from its centre; Fenway, the
+  default, keeps the demo point near Northeastern.

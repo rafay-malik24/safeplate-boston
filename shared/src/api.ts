@@ -35,7 +35,7 @@ export const routes = {
 
   chains: { method: "GET", path: "/chains", auth: "public", response: z.object({ items: z.array(S.Chain) }) },
   chainCompare: { method: "GET", path: "/chains/:id/compare", auth: "public", params: S.IdParams, response: S.ChainComparison },
-  neighborhoods: { method: "GET", path: "/neighborhoods", auth: "public", response: z.object({ items: z.array(S.Neighborhood) }) },
+  neighborhoods: { method: "GET", path: "/neighborhoods", auth: "public", response: z.object({ items: z.array(S.NeighborhoodListItem) }) },
   violationCategories: { method: "GET", path: "/violation-categories", auth: "public", response: z.object({ items: z.array(S.ViolationCategory) }) },
   /** The 40 most-cited violation types in the last 12 months (the admin demo's picker). */
   violationTypes: { method: "GET", path: "/violation-types", auth: "public", response: z.object({ items: z.array(S.ViolationType) }) },

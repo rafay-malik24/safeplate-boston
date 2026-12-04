@@ -23,6 +23,7 @@ export const SCREENS: ScreenRoute[] = [
   { id: "nearby", path: "/nearby", title: "Nearby", tab: "nearby", skeleton: "map", load: () => import("../screens/nearby") },
   { id: "search", path: "/search", title: "Search", tab: "search", skeleton: "list", load: () => import("../screens/search") },
   { id: "choose", path: "/choose", title: "Help me choose", tab: null, skeleton: "list", load: () => import("../screens/choose") },
+  { id: "area", path: "/area", title: "Choose an area", tab: null, skeleton: "list", load: () => import("../screens/area") },
   { id: "restaurant", path: "/r/:licenseNo", title: "Restaurant", tab: null, skeleton: "detail", load: () => import("../screens/restaurant") },
   { id: "chain", path: "/chains/:id", title: "Chain comparison", tab: null, skeleton: "list", load: () => import("../screens/chain") },
   { id: "following", path: "/following", title: "Following", tab: "following", skeleton: "list", load: () => import("../screens/following") },

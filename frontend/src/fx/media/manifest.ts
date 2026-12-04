@@ -58,6 +58,7 @@ export type MediaId =
   | "teal-banquette"
   | "bistro-tables-plants"
   | "beer-pints-bar"
+  | "campus-dining-hall"
   | "texture-brushed-steel"
   | "texture-cube-tile"
   | "texture-marble"
@@ -1058,6 +1059,27 @@ export const MEDIA: MediaItem[] = [
       author: "Bohdan Stocek",
       authorUrl: "https://unsplash.com/@bohdans",
       sourceUrl: "https://unsplash.com/photos/vt0O0Av96R4",
+      license: "Unsplash License",
+    },
+  },
+  {
+    id: "campus-dining-hall",
+    kind: 'photo',
+    group: "interior",
+    alt: "A large empty dining hall with rows of long wooden tables and stools under linear ceiling lights, tall windows along the far wall",
+    tags: ["interior", "dining-hall", "cafeteria", "campus", "empty", "wood", "warm"],
+    orientation: "landscape",
+    aspect: 1.3333,
+    width: 1440,
+    height: 1080,
+    sizes: [480, 960, 1440],
+    src: "/media/campus-dining-hall",
+    lqip: "data:image/webp;base64,UklGRuQAAABXRUJQVlA4INgAAABwBQCdASoYABIAPu1ur1IppiQiqAgBMB2JQBdkCYgr94+PgvSE4ayKDHnlrTjGrfenybBAAP7R43ET5r436l4g/jzFpRHpIwsr9gqVKycd44x8fDXRXCCKSUm1ez5+PQn/lZ4VsbFlvQ4pfcAEN/y720RxZTqklLhimNaY9eV8paSfqwm0V6aDSLIX2s/W2TBOtzA++MKt36el/tZ03MmLJokQu3uoDlzD0ReaqfiwTmbfq83kPnvKBo6inM/YwPpx1axQiBUh45r6ef21j5gTjcSKHIj8AAA=",
+    dominant: "#67625a",
+    credit: {
+      author: "Paul Greenberg",
+      authorUrl: "https://unsplash.com/@greenpau",
+      sourceUrl: "https://unsplash.com/photos/xxH2ilmV1WU",
       license: "Unsplash License",
     },
   },

@@ -1,5 +1,4 @@
 pattern,cuisine,cuisine_group
-\bcurry (student )?cent(er|re)\b,-,-
 \b(starbucks|blank street|caffe nero|pavement coffee\w*|blue bottle|peet'?s|koko coffee|thinking cup|capital one cafe|bluestone lane|la colombe)\b,Café,bakery
 \bdunkin,Café,bakery
 \b(panera|au bon pain|flour bakery|tatte)\b,Bakery,bakery
@@ -13,6 +12,7 @@ pattern,cuisine,cuisine_group
 \b(ben ?& ?jerry'?s|j\.? ?p\.? licks|van leeuwen|cold stone|baskin|milk bar|fomu|toscanini'?s|pinkberry|emack)\b,Ice cream,dessert
 \b(halal guys|chicken (and|&) rice guys|saloniki)\b,Mediterranean,mediterranean
 \b(cvs|c v s|walgreens|7-?eleven|target|star market|stop ?& ?shop|whole foods|trader joe'?s|shaw'?s|price rite|dollar tree|dollar general|family dollar|gopuff|hudson|newslink|wegmans|h ?mart|costco|aldi)\b,Market,market
+\b(university|univ|college|campus|dining hall|residence hall|student cent(er|re)|school of|northeastern|harvard|emerson|suffolk|berklee|simmons|wentworth|massart|mass art|umass|emmanuel|wheelock|bunker hill|mcphs|n\.u\.)(?=\W|$),Campus dining,-
 \b(sushi|omakase|sashimi)\b,Sushi,seafood
 \b(seafood|oysters?|lobsters?|clams?|fish|crab|chowder|poke|shrimp|sea foods?)\b,Seafood,seafood
 \b(pho|ramen|noodles?|udon|soba|dumplings?|lamian|vietnamese)\b,Noodles,noodles

@@ -13,6 +13,7 @@ import { AnnouncerProvider } from "../lib/announce";
 import { ToastProvider } from "../ui/Toast";
 import { AreaProvider } from "./area";
 import { UnreadAlertsProvider } from "./badges";
+import { Preloader } from "./Preloader";
 import { PreferencesProvider } from "./preferences";
 
 /** the data's as-of date (every "results as of …" line) comes from /meta */
@@ -44,11 +45,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 }
 
-/** the app's root route element (every app route renders inside) */
+/** the app's root route element (every app route renders inside); the first-load preloader paints over it once per session */
 export default function AppRoot() {
   return (
     <AppProviders>
       <Outlet />
+      <Preloader />
     </AppProviders>
   );
 }

@@ -472,7 +472,30 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       const locations = roster().all.filter((p) => p.chainId === id).sort((a, b) => a.neighborhood.localeCompare(b.neighborhood) || a.id.localeCompare(b.id)).map((p) => summary(p));
       return { chain: { chainId: c.chainId, chainName: c.chainName, locationCount: locations.length }, locations };
     },
-    neighborhoods: () => ({ items: NEIGHBORHOODS.map((n) => ({ ...n })) }),
+    /**
+     * v_neighborhood_summary: each neighborhood's licensed places (the canonical count, as Insights), the average
+     * position of its roster places (`center`) and its most recent pass / fail / closed inspection (`latest`).
+     */
+    neighborhoods: () => {
+      const places = new Map(NEIGHBORHOOD_INSIGHTS.map((x) => [x.neighborhood.id, x.establishments]));
+      return {
+        items: NEIGHBORHOODS.map((n) => {
+          const here = roster().all.filter((p) => p.neighborhood === n.name);
+          let latest: { p: RosterPlace; v: MockVisit } | null = null;
+          for (const p of here) {
+            const v = decided(visitsOf(p))[0];
+            if (v && (!latest || v.date > latest.v.date || (v.date === latest.v.date && p.id < latest.p.id))) latest = { p, v };
+          }
+          const center = here.length
+            ? { lat: Math.round((here.reduce((s, p) => s + p.lat, 0) / here.length) * 1e6) / 1e6, lng: Math.round((here.reduce((s, p) => s + p.lng, 0) / here.length) * 1e6) / 1e6 }
+            : null;
+          return {
+            ...n, places: places.get(n.id) ?? here.length, center,
+            latest: latest ? { licenseNo: latest.p.id, businessName: businessNameOf(latest.p), result: latestOf(latest.v) } : null,
+          };
+        }),
+      };
+    },
     violationCategories: () => ({ items: VIOLATION_CATEGORIES.map((c) => ({ ...c })) }),
     violationTypes: () => ({ items: VIOLATION_TYPES.map((v) => ({ code: v.code, description: v.description, plain: v.plain, severity: v.severity, category: v.category })) }),
 

@@ -1,17 +1,20 @@
 /**
- * Inspection timeline (design-lab/ui/restaurant-d.js, the Inspections section of the store page): every City visit
- * as a dated slot grouped under its year, newest first (ARIA tabs: arrow keys / Home / End move and select, one tab
- * stop). The selected visit opens below: its result, what the result means, the severity counts, what changed since
- * the visit before, its violations grouped Critical / Major / Minor in plain language, and Older / Newer buttons.
- * After a fail it says what happened next ("Passed again 18 days later"). Rows the City filed without a pass or fail
- * show as "Other". A slot link from a card (/r/:id?visit=YYYY-MM-DD) opens on that visit. When the row is wider than
- * its column, desktop shows Newer / Older scroll buttons beside it (a mouse can't swipe; the phone swipes).
+ * Inspection timeline (design-lab/ui/restaurant-d.js, the Inspections section of the store page): City visits as
+ * dated slots grouped under their year, newest first (ARIA tabs: arrow keys / Home / End move and select over the
+ * slots shown, one tab stop). The selected visit opens below: its result, what the result means, the severity counts,
+ * what changed since the visit before, its violations grouped Critical / Major / Minor in plain language, and Older /
+ * Newer buttons. After a fail it says what happened next ("Passed again 18 days later"). Rows the City filed without a
+ * pass or fail show as "Other". A slot link from a card (/r/:id?visit=YYYY-MM-DD) opens on that visit. When the row is
+ * wider than its column, desktop shows Newer / Older scroll buttons beside it (a mouse can't swipe; the phone swipes).
+ * Long histories (the City's data goes back to 2007) start with the last 8 visits or the last 2 years, whichever is
+ * more; "Show older visits" reveals the next window (focus moves to its first visit, which opens), "Show fewer" goes
+ * back. ?visit= and the Older button reveal as far as they need to. Each change is announced politely.
  */
 import { animate } from "motion/react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAnnounce, useIsDesktop, useReduceMotion } from "../../app";
-import { Button, Icon, IconButton, ResultMark, cx, formatLong, formatShort, resultIcon, resultTone, useAsOf, RESULT_LABEL } from "../../ui";
-import { afterFailLine, ago, changeLine, RESULT_LINE, RESULT_WORD, SEV, SEVERITY, visitSummary, type Visit } from "./facts";
+import { Button, Icon, IconButton, ResultMark, cx, formatDate, formatLong, formatShort, plural, resultIcon, resultTone, useAsOf, RESULT_LABEL } from "../../ui";
+import { afterFailLine, ago, changeLine, firstShown, RESULT_LINE, RESULT_WORD, SEV, SEVERITY, shownFor, visitSummary, type Visit } from "./facts";
 import { Groups, SevGlyph } from "./parts";
 
 export interface TimelineProps {
@@ -26,15 +29,23 @@ export interface TimelineProps {
 export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
   const uid = useId();
   const n = visits.length;
+  const { ref } = useAsOf();
   const start = Math.max(0, visits.findIndex((v) => v.date === initial));
-  const [sel, setSel] = useState(start);
+  // the first window is fixed when the timeline opens (the as-of date can arrive a moment later)
+  const [first] = useState(() => firstShown(visits, ref));
+  const [shownState, setShown] = useState(() => shownFor(visits, firstShown(visits, ref), start));
+  const shown = Math.min(n, Math.max(shownState, first));
+  const [selState, setSel] = useState(start);
+  const sel = Math.min(selState, shown - 1);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const list = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const moreBtn = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const user = useRef(false);
+  /** focus / scroll work that has to wait for newly shown slots to render */
+  const pending = useRef<{ tab?: number; more?: boolean; reveal: number } | null>(null);
   const reduce = useReduceMotion();
   const announce = useAnnounce();
-  const { ref } = useAsOf();
   const desktop = useIsDesktop();
 
   // desktop scroll buttons: hidden while the row fits, each disabled at its end
@@ -53,7 +64,7 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
     ro.observe(L);
     L.addEventListener("scroll", sync, { passive: true });
     return () => { ro.disconnect(); L.removeEventListener("scroll", sync); };
-  }, [sync, n]);
+  }, [sync, n, shown]);
   const page = (dir: 1 | -1) => {
     const L = list.current;
     if (L) L.scrollBy({ left: dir * Math.max(200, L.clientWidth - 120), behavior: reduce ? "auto" : "smooth" });
@@ -71,14 +82,49 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
   };
   useLayoutEffect(() => { reveal(sel, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // newly shown slots are in the DOM now: focus / scroll to the one that was asked for
+  useLayoutEffect(() => {
+    const a = pending.current;
+    if (!a) return;
+    pending.current = null;
+    if (a.tab != null) tabs.current[a.tab]?.focus({ preventScroll: true });
+    if (a.more) moreBtn.current?.focus();
+    reveal(a.reveal, true);
+  }, [shown, sel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const visitLine = (x: Visit) => {
+    const tail = afterFailLine(x);
+    return `${formatLong(x.date)}: ${RESULT_WORD[x.category]}, ${visitSummary(x).toLowerCase()}${tail ? `. ${tail}` : ""}`;
+  };
+
+  /** select visit i (revealing older windows when it's hidden); focus = move focus to its slot */
   const select = (i: number, focus = false) => {
     user.current = true;
+    const v = visits[i]!;
+    if (i >= shown) {
+      const to = shownFor(visits, shown, i);
+      setShown(to);
+      setSel(i);
+      pending.current = { tab: focus ? i : undefined, reveal: i };
+      announce(`${plural(to - shown, "older visit")} shown, back to ${formatDate(visits[to - 1]!.date)}. ${visitLine(v)}`);
+      return;
+    }
     setSel(i);
     if (focus) tabs.current[i]?.focus({ preventScroll: true });
     reveal(i, true);
-    const v = visits[i]!;
-    const after = afterFailLine(v);
-    announce(`${formatLong(v.date)}: ${RESULT_WORD[v.category]}, ${visitSummary(v).toLowerCase()}${after ? `. ${after}` : ""}`);
+    announce(visitLine(v));
+  };
+
+  // "Show older visits": the next window shows, and its first (newest) visit opens with focus on its slot
+  const showOlder = () => select(shown, true);
+  // "Show fewer": back to the first window; a hidden selection moves to the oldest visit still shown
+  const showFewer = () => {
+    const keep = sel < first;
+    const to = keep ? sel : first - 1;
+    setShown(first);
+    if (!keep) { user.current = true; setSel(to); }
+    pending.current = { more: true, reveal: to };
+    announce(`Showing the ${first} most recent of ${n} visits.${keep ? "" : ` ${visitLine(visits[to]!)}`}`);
   };
 
   // after a pick: keep the panel's top in view and fade the new visit in (transform + opacity, none under reduced motion)
@@ -93,19 +139,20 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
     return () => a.stop();
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // arrow keys, Home and End move over the slots shown (the Show older button reveals more)
   const onKey = (e: KeyboardEvent, i: number) => {
     let j = -1;
-    if (e.key === "ArrowRight") j = Math.min(n - 1, i + 1);
+    if (e.key === "ArrowRight") j = Math.min(shown - 1, i + 1);
     else if (e.key === "ArrowLeft") j = Math.max(0, i - 1);
     else if (e.key === "Home") j = 0;
-    else if (e.key === "End") j = n - 1;
+    else if (e.key === "End") j = shown - 1;
     if (j < 0) return;
     e.preventDefault();
     select(j, true);
   };
 
   const groups: { y: number; items: number[] }[] = [];
-  visits.forEach((v, i) => {
+  visits.slice(0, shown).forEach((v, i) => {
     const g = groups[groups.length - 1];
     if (!g || g.y !== v.year) groups.push({ y: v.year, items: [i] });
     else g.items.push(i);
@@ -124,6 +171,7 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
   const wording = v.code === "HE_Pass" || v.code === "HE_Fail" || !v.label ? null : v.label;
   const sum = visitSummary(v) + (v.corrected ? ` · ${v.corrected} corrected during the visit` : "");
   const tabId = (i: number) => `${uid}-t${i}`;
+  const next = shown < n ? shownFor(visits, shown, shown) - shown : 0;
 
   return (
     <div className="rx-tl">
@@ -171,6 +219,22 @@ export function Timeline({ name, visits, initial, onPick }: TimelineProps) {
           </span>
         ) : null}
       </div>
+
+      {n > first ? (
+        <div className="rx-more rx-tl__more">
+          <p className="rx-more__count">
+            {shown >= n ? `Showing all ${n} visits` : `Showing the ${shown} most recent of ${n} visits, back to ${formatDate(visits[shown - 1]!.date)}`}
+          </p>
+          <span className="rx-more__acts">
+            {shown < n ? (
+              <Button ref={moreBtn} variant="secondary" size="sm" icon="history" onClick={showOlder}>
+                Show older visits ({next} more)
+              </Button>
+            ) : null}
+            {shown > first ? <Button variant="tertiary" size="sm" onClick={showFewer}>Show fewer</Button> : null}
+          </span>
+        </div>
+      ) : null}
 
       <div ref={panel} className="rx-tl__panel" role="tabpanel" id={`${uid}-panel`} aria-labelledby={tabId(sel)} tabIndex={0}>
         <div className="rx-v__head">

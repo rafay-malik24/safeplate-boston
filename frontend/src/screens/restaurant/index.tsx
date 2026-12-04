@@ -5,8 +5,9 @@
  * it), and stacked sections. Desktop keeps the latest City result, SafePlate's risk estimate and Follow in a sticky side
  * panel; the phone shows them in the card and gets a compact header (Back, name, Follow) once the photo scrolls away.
  * Inspections = option D's timeline (restaurant-d.js: visit slots → the selected visit in plain language).
- * Compare = how the estimate sits among Boston / neighborhood kitchens, the chain's other locations
- * (/chains/:id) and nearby kitchens. Reviews = diners' opinions next to (never mixed with) the City's results.
+ * Compare = how the estimate sits among Boston / neighborhood kitchens, among the chain's other locations (ChainCompare:
+ * a sorted list with this location marked, the full table at /chains/:id) and nearby kitchens. Long inspection and
+ * violation histories start with the recent ones, with Show older / Show fewer. Reviews = diners' opinions next to (never mixed with) the City's results.
  * Opened from a card, the tapped photo and name show at once (useZoomSeed)
  * while the data loads. `?visit=YYYY-MM-DD` opens the timeline on that visit. Unknown license → not found.
  */
@@ -19,13 +20,15 @@ import {
   Button, Carousel, EmptyState, ErrorState, Icon, IconButton, PlaceCard, PlacePhoto, ResultMark, RiskMeter, Skeleton, TextLink,
   cx, formatDate, formatDistance, placeName, plural, useAsOf, useShimmerSync,
 } from "../../ui";
-import { allViolations, ago, latestDecided, SEVERITY, SEV_LINE, slug, visitsOf, visitSummary, type Visit } from "./facts";
+import { ChainCompare } from "./ChainCompare";
+import { allViolations, ago, latestDecided, slug, visitsOf, visitSummary, type Visit } from "./facts";
 import { useFollowActions, type FollowActions } from "./follow";
-import { About, ChainCard, Groups, ResultKey, RiskBlock, SevGlyph, SevTiles, ViolationItem } from "./parts";
+import { About, Groups, ResultKey, RiskBlock, SevTiles } from "./parts";
 import { cardPhoto, heroPhoto } from "./photo";
 import { Reviews, reviewSummaryLine } from "./Reviews";
 import { Swarm } from "./Swarm";
 import { Timeline } from "./Timeline";
+import { ViolationList } from "./Violations";
 import "./restaurant.css";
 
 const SECTIONS = [
@@ -300,31 +303,15 @@ function StorePage({ place: p, visits, visit }: { place: EstablishmentDetail; vi
       </div>
     </div>);
 
-  const vgroups = allViolations(visits).filter((g) => g.list.length);
-  const vCount = vgroups.reduce((n, g) => n + g.list.length, 0);
+  const vCount = useMemo(() => allViolations(visits).reduce((n, g) => n + g.list.length, 0), [visits]);
   const violations = section("violations", "Violations",
     vCount ? `Everything the City recorded at ${visits.length === 1 ? "this visit" : `these ${visits.length} visits`}, most serious first.` : null,
-    <div className="rd-card" key="v">
-      {vCount ? vgroups.map((g) => (
-        <div key={g.s} className="ra-vgroup">
-          <h3 className="rd-group__h"><SevGlyph s={g.s} />{SEVERITY[g.s]}<span className="sr-only">, </span><span className="rd-group__n">{g.list.length}</span></h3>
-          <p className="rd-group__line">{SEV_LINE[g.s]}</p>
-          <ul className="rd-vlist">
-            {g.list.map((e) => {
-              const last = e.seen[0]!;
-              const seen = <p className="rd-v__seen">{e.seen.length > 1 ? `Seen at ${e.seen.length} visits: ${e.seen.map((s) => formatDate(s.date)).join(", ")}` : `Seen ${formatDate(last.date)}`}</p>;
-              const tags = e.seen.length > 1 ? <span className="rd-v__repeat"><Icon name="history" size={16} />Repeat</span> : null;
-              return <ViolationItem key={e.code} x={{ code: e.code, description: e.description, plain: e.plain, comments: e.seen.map((s) => s.comments).find(Boolean) ?? null, status: last.status }} seen={seen} tags={tags} />;
-            })}
-          </ul>
-        </div>
-      )) : <p className="rd-none"><Icon name="check" size={18} />No violations recorded at any of these visits.</p>}
-    </div>);
+    <div className="rd-card" key="v"><ViolationList visits={visits} /></div>);
 
   const compare = section("compare", "Compare", `Each dot is one licensed kitchen${asOf.label ? ` · as of ${asOf.label}` : ""}`,
     <div className="ra-stack" key="c">
       <div className="rd-card"><Swarm place={p} scopes={p.riskCompare ?? []} /></div>
-      {p.chain ? <div className="rd-card"><ChainCard place={p} level={3} /></div> : null}
+      {p.chain ? <div className="rd-card"><ChainCompare place={p} /></div> : null}
       <Nearby place={p} follow={follow} />
     </div>);
 

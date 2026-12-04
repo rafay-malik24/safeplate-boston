@@ -2,11 +2,12 @@
  * Restaurant facts (design-lab/ui/restaurant-parts.js R.facts and friends), computed from the API's
  * EstablishmentDetail + inspections: visits newest first with severity counts, corrected-on-site counts, follow-up
  * flags and what happened after a fail ("Passed again 18 days later"); every violation across visits grouped by
- * severity; relative dates from the data's as-of date (`ref`, never the clock). Pure functions, no fetching.
+ * severity; relative dates from the data's as-of date (`ref`, never the clock); how many visits show before "Show
+ * older visits"; where a location's estimate sits among its chain's locations. Pure functions, no fetching.
  * Visits the City filed without a pass or fail ("other") stay in the timeline but are never the latest result.
  */
 import type { Inspection, ResultCategory, Severity, Violation } from "@safeplate/shared";
-import { daysBetween, formatDate, plural } from "../../ui";
+import { daysBetween, formatDate, minusDays, plural } from "../../ui";
 
 export { daysBetween };
 
@@ -146,6 +147,84 @@ export function allViolations(visits: readonly Visit[]): { s: Severity; list: Vi
     s,
     list: [...by.values()].filter((e) => e.severity === s).sort((a, b) => b.seen[0]!.date.localeCompare(a.seen[0]!.date) || b.seen.length - a.seen.length),
   }));
+}
+
+/* ------------------------------------------------------------------ how much history shows at first */
+
+/** the first window shows at least this many visits; each "Show older visits" reveals at least this many more */
+export const FIRST_VISITS = 8;
+export const MORE_VISITS = 10;
+const WINDOW_DAYS = 730;
+/** never leave one or two visits behind a button: they show with the rest */
+const SLACK = 2;
+const slack = (k: number, n: number) => (n - k <= SLACK ? n : Math.min(k, n));
+
+/** how many visits (newest first) show at first: the last 8, or every visit in the 2 years to `ref`, whichever is more */
+export function firstShown(visits: readonly Visit[], ref: string): number {
+  const cutoff = minusDays(ref, WINDOW_DAYS);
+  let k = 0;
+  while (k < visits.length && visits[k]!.date >= cutoff) k++;
+  return slack(Math.max(FIRST_VISITS, k), visits.length);
+}
+
+/** the next window after `shown`: 10 more, or every visit in the 2 years before the oldest one shown, whichever is more */
+export function nextShown(visits: readonly Visit[], shown: number): number {
+  const n = visits.length;
+  if (shown >= n) return n;
+  const cutoff = minusDays(visits[Math.max(0, shown - 1)]!.date, WINDOW_DAYS);
+  let k = shown;
+  while (k < n && visits[k]!.date >= cutoff) k++;
+  return slack(Math.max(shown + MORE_VISITS, k), n);
+}
+
+/** reveal window by window from `shown` until visit `i` is in view */
+export function shownFor(visits: readonly Visit[], shown: number, i: number): number {
+  let k = shown;
+  while (k <= i && k < visits.length) k = nextShown(visits, k);
+  return k;
+}
+
+/* ------------------------------------------------------------------ chain locations side by side */
+
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return `${n}th`;
+  return n + (["th", "st", "nd", "rd"][n % 10] ?? "th");
+}
+
+/** the middle estimate (the mean of the middle two, rounded, for an even count); null for none */
+export function median(xs: readonly number[]): number | null {
+  if (!xs.length) return null;
+  const s = xs.slice().sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : Math.round((s[m - 1]! + s[m]!) / 2);
+}
+
+/**
+ * One factual line on where this location's estimate sits among the chain's locations (all of them, this one
+ * included). Lower is better; the words are "lowest" / "highest", never "best" / "worst".
+ * "This location: risk estimate 34 (lower is better), 4th lowest of 12 Juniper Grill locations in Boston · chain median 41."
+ */
+export function chainLine(self: number | null, all: readonly (number | null)[], chain: string): string {
+  const n = all.length;
+  if (n <= 1) return `This is the only active ${chain} location in the City's data, so there's no other location to compare it with.`;
+  const scored = all.filter((x): x is number => x != null);
+  const med = median(scored);
+  if (self == null) {
+    return med == null
+      ? `None of the ${n} ${chain} locations has a risk estimate yet (too few recent City inspections), so they're listed by neighborhood.`
+      : `This location has no risk estimate yet (too few recent City inspections), so it's listed last · chain median ${med} across ${plural(scored.length, "location")} with an estimate.`;
+  }
+  const k = scored.length;
+  const head = `This location: risk estimate ${self} (lower is better)`;
+  if (k <= 1) return `${head}, the only one of the ${n} ${chain} locations with an estimate.`;
+  const rank = scored.filter((x) => x < self).length + 1;
+  const ties = scored.filter((x) => x === self).length - 1;
+  const tied = ties > 0 ? "tied for " : "";
+  const pos = rank === 1 ? `${tied}the lowest` : rank + ties === k ? `${tied}the highest` : `${tied}${ordinal(rank)} lowest`;
+  const of = k === n ? `of ${n} ${chain} locations in Boston` : `of the ${k} ${chain} locations with an estimate`;
+  return `${head}, ${pos} ${of} · chain median ${med}.`;
 }
 
 /** "Juniper Grill" → "juniper-grill" (neighborhood slugs in Search URLs) */

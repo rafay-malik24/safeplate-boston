@@ -234,3 +234,32 @@ SELECT e.license_no,
                                           '[\'’`]', ''), '[^[:alnum:]]+', ' ')) AS all_key
 FROM ESTABLISHMENT e
 LEFT JOIN NEIGHBORHOOD n ON n.neighborhood_id = e.neighborhood_id;
+
+
+-- ------------------------------------------------------------------ neighborhoods for the area picker
+
+-- Each neighborhood with its active places, their centre (average position, so "near Fenway" measures from
+-- Fenway), and its most recent pass / fail / closed inspection (a LATERAL top 1 that walks ix_inspection_time
+-- newest first and stops at the first match).
+CREATE OR REPLACE VIEW v_neighborhood_summary AS
+SELECT n.neighborhood_id, n.name,
+       (SELECT COUNT(*) FROM ESTABLISHMENT e WHERE e.neighborhood_id = n.neighborhood_id AND e.license_status = 'Active') AS places,
+       c.latitude, c.longitude,
+       latest.license_no AS latest_license_no, latest.business_name AS latest_business_name,
+       latest.result_code AS latest_code, latest.result_label AS latest_label, latest.category AS latest_category,
+       latest.inspected_at AS latest_at
+FROM NEIGHBORHOOD n
+LEFT JOIN LATERAL (
+  SELECT ROUND(AVG(e.latitude), 6) AS latitude, ROUND(AVG(e.longitude), 6) AS longitude
+  FROM ESTABLISHMENT e
+  WHERE e.neighborhood_id = n.neighborhood_id AND e.license_status = 'Active' AND e.latitude IS NOT NULL
+) AS c ON TRUE
+LEFT JOIN LATERAL (
+  SELECT e.license_no, e.business_name, i.result_code, rt.description AS result_label, rt.category, i.inspected_at
+  FROM INSPECTION i
+  JOIN ESTABLISHMENT e ON e.license_no = i.license_no
+  JOIN RESULT_TYPE rt ON rt.result_code = i.result_code
+  WHERE e.neighborhood_id = n.neighborhood_id AND e.license_status = 'Active' AND rt.category <> 'other'
+  ORDER BY i.inspected_at DESC
+  LIMIT 1
+) AS latest ON TRUE;

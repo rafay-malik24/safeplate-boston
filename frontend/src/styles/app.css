@@ -166,12 +166,9 @@
   .uk-rail__count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--ui-primary); color: var(--ui-on-primary); font-size: var(--ui-fs-xs); font-weight: 700; line-height: 22px; text-align: center; }
   .uk-rail__foot { margin: auto 0 0; padding: 0 var(--ui-s3); color: var(--ui-muted); font-size: var(--ui-fs-xs); line-height: var(--ui-lh-xs); }
 
-  /* brand: our own plate-ring mark + word */
-  .uk-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 var(--ui-s3); text-decoration: none; }
-  .uk-brand__mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ui-primary); flex: none; }
-  .uk-brand__mark i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--ui-on-primary); }
+  /* brand: the "SafePlate" wordmark alone */
+  .uk-brand { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--ui-s3); text-decoration: none; }
   .uk-brand__word { font-family: var(--ui-font-head); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; font-variation-settings: var(--ui-display-variation); }
-  .uk-brand__city { font-size: var(--ui-fs-sm); color: var(--ui-muted); font-weight: 500; }
 
   /* desktop top bar [P]: 64 px, location chip, 48 px search pill, alerts + account */
   .uk-top {
@@ -216,30 +213,34 @@
   .uk-badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--ui-primary); color: var(--ui-on-primary); font: 700 12px/18px var(--ui-font); text-align: center; box-shadow: 0 0 0 2px var(--ui-surface); }
   .uk-tab__badge { top: -6px; right: -12px; }
 
-  /* ---------- location chip + menu ---------- */
+  /* ---------- location chip (a link to the /area picker) ---------- */
   .uk-loc { position: relative; flex: 0 1 auto; min-width: 0; margin-left: calc(-1 * var(--ui-s2)); }
   .uk-loc__btn {
     display: inline-flex; align-items: center; gap: var(--ui-s2); min-height: 44px; max-width: 100%; padding: 0 var(--ui-s3) 0 var(--ui-s2);
-    border: 0; border-radius: var(--ui-r-pill); background: transparent; color: var(--ui-text); cursor: pointer;
+    border: 0; border-radius: var(--ui-r-pill); background: transparent; color: var(--ui-text); cursor: pointer; text-decoration: none;
     transition: background-color var(--ui-dur-press);
   }
-  .uk-loc__btn:hover { background: var(--ui-tint); }
+  .uk-loc__btn:hover, .uk-loc__btn[aria-current] { background: var(--ui-tint); }
   .uk-loc__text { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; }
   .uk-loc__area { flex: none; font-weight: 700; font-size: var(--ui-fs-md); }
   .uk-loc__sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); font-size: var(--ui-fs-sm); }
   @container (max-width: 359px) { .uk-loc__sub { display: none; } }
-  .uk-pop {
-    position: absolute; z-index: 40; top: calc(100% + 6px); left: calc(-1 * var(--ui-s2)); width: min(320px, calc(100cqw - 2 * var(--ui-gutter)));
-    padding: var(--ui-s2); border-radius: var(--ui-r-lg); border: 1px solid var(--ui-line);
-    background: var(--ui-surface); box-shadow: var(--ui-shadow-2);
+
+  /* ---------- first-load preloader (src/app/Preloader.tsx, fx 14 Scribble) ----------
+     the A1 accent ground + wordmark, painted through the scribble (an alpha mask: the stroke's colour never shows) */
+  .sp-pre { position: fixed; z-index: 200; inset: 0; overflow: hidden; transition: opacity 200ms ease-out; -webkit-tap-highlight-color: transparent; }
+  .sp-pre.is-through { pointer-events: none; }
+  .sp-pre.is-leaving { opacity: 0; }
+  .sp-pre__svg { display: block; width: 100%; height: 100%; }
+  .sp-pre mask { mask-type: alpha; }
+  .sp-pre__stroke { fill: none; stroke: var(--ui-text); stroke-linecap: round; stroke-linejoin: round; }
+  .sp-pre__ground { fill: var(--ui-primary-ground); }
+  .sp-pre__word {
+    fill: var(--ui-on-primary-ground); font-family: var(--ui-font-head); font-weight: 700; letter-spacing: -0.02em;
+    font-variation-settings: var(--ui-display-variation);
+    transform-box: fill-box; transform-origin: 50% 50%; animation: sp-pre-wiggle 300ms steps(2, jump-none) infinite;
   }
-  .uk-pop__title { margin: 0; padding: var(--ui-s2) var(--ui-s3) var(--ui-s1); font-size: var(--ui-fs-sm); font-weight: 700; }
-  .uk-pop__list { list-style: none; margin: 0; padding: 0; }
-  .uk-pop__opt { display: flex; align-items: center; gap: var(--ui-s3); width: 100%; min-height: 52px; padding: var(--ui-s2) var(--ui-s3); border: 0; border-radius: var(--ui-r-md); background: none; color: var(--ui-text); text-align: left; cursor: pointer; }
-  .uk-pop__opt:hover { background: var(--ui-tint); }
-  .uk-pop__opt > span { display: grid; flex: 1 1 auto; min-width: 0; }
-  .uk-pop__main { font-weight: 600; font-size: var(--ui-fs-md); line-height: 22px; }
-  .uk-pop__sub { color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); }
+  @keyframes sp-pre-wiggle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
   .uk-credit { margin: var(--ui-s10) 0 0; padding-top: var(--ui-s4); border-top: 1px solid var(--ui-line); color: var(--ui-muted); font-size: var(--ui-fs-xs); line-height: var(--ui-lh-xs); }
 }

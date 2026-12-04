@@ -194,8 +194,11 @@ def build(inspections_csv: Path, licenses_csv: Path):
         text = f"{name} {dba or ''}"
         for rx, label, group in cuisine_rules:
             if rx.search(text):
-                # "-" = a known false match (Northeastern's Curry Student Center isn't Indian food): no cuisine
-                return (None, None) if label == "-" else (label, group)
+                # label "-" = a known false match: no cuisine. group "-" = a label with no Cuisine-filter group
+                # (Campus dining: a picture of its own, but not a cuisine to filter by)
+                if label == "-":
+                    return None, None
+                return label, (None if group in ("", "-") else group)
         if cat == "RF":
             return "Food store", "market"
         return None, None

@@ -202,7 +202,7 @@ const PHOTOS: PhotoSrc[] = [
   { slug: 'beacon-hill-snow', group: 'place', id: 'VtqqOg_eHTM', cdn: 'photo-1613937640023-f83c79201287', author: 'Andrew Spencer', username: 'iam_aspencer', location: 'Beacon Hill, Boston, MA, USA',
     alt: 'Large snowflakes falling past dark red brick rowhouses on Beacon Hill',
     tags: ['boston', 'beacon-hill', 'snow', 'winter', 'brick', 'red'] },
-  // ── dining tables / interiors (5)
+  // ── dining tables / interiors (6)
   { slug: 'table-detail-wood', group: 'interior', id: 'txEs7QQJr7Y', cdn: 'photo-1740990619829-d449616c97c0', author: 'yuk', username: 'yukprince',
     alt: 'Corner of a set restaurant table with a folded black napkin, cutlery, a small plate and a water glass beside a curved wooden chair',
     tags: ['interior', 'table', 'restaurant', 'detail', 'wood', 'warm'] },
@@ -218,6 +218,9 @@ const PHOTOS: PhotoSrc[] = [
   { slug: 'beer-pints-bar', group: 'interior', id: 'vt0O0Av96R4', cdn: 'photo-1687771454203-97d0b08bbeb2', author: 'Bohdan Stocek', username: 'bohdans', location: 'Prague, Czechia', downloaded: '2026-12-03',
     alt: 'A wooden paddle holding five small glasses of beer, pale to dark, on a stainless steel bar counter with a drip tray',
     tags: ['interior', 'bar', 'beer', 'pub', 'glassware', 'steel', 'warm'] },
+  { slug: 'campus-dining-hall', group: 'interior', id: 'xxH2ilmV1WU', cdn: 'photo-1708998111039-b5e9342f2154', author: 'Paul Greenberg', username: 'greenpau', downloaded: '2026-12-04',
+    alt: 'A large empty dining hall with rows of long wooden tables and stools under linear ceiling lights, tall windows along the far wall',
+    tags: ['interior', 'dining-hall', 'cafeteria', 'campus', 'empty', 'wood', 'warm'] },
   // ── textures (4)
   { slug: 'texture-brushed-steel', group: 'texture', id: 'tRrIXmtOmL4', cdn: 'photo-1667892702884-faa077e80d7b', author: 'apryan widodo', username: 'apryan_cahyo',
     alt: 'Brushed stainless steel with fine grain lines and a soft diagonal band of reflected light',
