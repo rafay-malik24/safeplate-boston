@@ -67,3 +67,6 @@ research/fonts/specimens/
 design-lab/posters/*.webp
 design-lab/posters/*.jpg
 design-lab/posters/*.png
+
+# Generated SQL with passwords (npm run db:users)
+db/setup/*.local.sql

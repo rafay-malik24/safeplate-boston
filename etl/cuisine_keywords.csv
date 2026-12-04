@@ -1,0 +1,12 @@
+pattern,cuisine,cuisine_group
+\b(sushi|omakase|sashimi)\b,Sushi,seafood
+\b(seafood|oysters?|lobsters?|clams?|fish|crab|chowder|poke|shrimp|sea foods?)\b,Seafood,seafood
+\b(pho|ramen|noodles?|udon|soba|dumplings?|lamian|banh mi|vietnamese)\b,Noodles,noodles
+\b(pizza|pizzeria|pizzeria)\b,Pizza,pizza
+\b(taqueria|tacos?|burritos?|mexican|cantina|tortilleria|tex-mex)\b,Mexican,mexican
+\b(indian|tandoor\w*|curry|masala|biryani|tikka|punjab\w*|bombay|delhi|himalayan|nepal\w*)\b,Indian,indian
+\b(bakery|bakehouse|bake shop|patisserie|pastry|pastries|boulangerie|donuts?|doughnuts?|bagels?|cannoli|cupcakes?|croissants?|cookies?)\b,Bakery,bakery
+\b(cafe|café|caffe|coffee|coffeehouse|espresso|tea house|tearoom|bubble tea|boba)\b,Café,bakery
+\bdiner\b,Diner,grill
+\b(grill|bbq|b\.b\.q\.?|barbecue|burgers?|steak\w*|smokehouse|kebab|kabob|shawarma|wings)\b,Grill,grill
+\b(market|grocery|supermarkets?|bodega|convenience|mart|food store|variety)\b,Market,market
