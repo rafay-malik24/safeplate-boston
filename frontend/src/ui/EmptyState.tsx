@@ -1,12 +1,14 @@
 /**
  * EmptyState (kit.js K.empty) and ErrorState: a calm, factual message with an icon, a title, a line of body and
  * optional actions. `compact` = a left-aligned row (inside a carousel or a list). ErrorState adds a Try again
- * button (retry) and never blames the user or sounds alarming.
+ * button (retry) and never blames the user or sounds alarming. The full-size ErrorState draws a calm cloud once
+ * (Lottie, decorative; the static icon if it can't load); the compact one keeps the static icon.
  */
 import type { ReactNode } from "react";
 import { Button } from "./Button";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
+import { Lottie, LOTTIE } from "./Lottie";
 
 export interface EmptyStateProps {
   title: string;
@@ -50,7 +52,14 @@ export function ErrorState({ title = "This didn't load", body = "Check your conn
   const H = `h${level}` as "h2";
   return (
     <div className={cx("uk-empty", "uk-empty--error", compact && "uk-empty--compact", className)} role="alert">
-      <span className="uk-empty__icon" aria-hidden="true"><Icon name="offline" size={24} /></span>
+      {compact ? (
+        <span className="uk-empty__icon" aria-hidden="true"><Icon name="offline" size={24} /></span>
+      ) : (
+        <span className="uk-empty__icon uk-empty__icon--anim" aria-hidden="true">
+          <Lottie src={LOTTIE.offline} size={40} />
+          <Icon name="offline" size={24} className="uk-lottie__fallback" />
+        </span>
+      )}
       <H className="uk-empty__title">{title}</H>
       {body ? <p className="uk-empty__body">{body}</p> : null}
       {detail ? <p className="uk-empty__detail">{detail}</p> : null}

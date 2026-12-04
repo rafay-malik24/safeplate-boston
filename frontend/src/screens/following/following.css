@@ -15,6 +15,7 @@
   .fo-sechead__meta { color: var(--ui-muted); font-size: var(--ui-fs-sm); }
   .fo-sechead__end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
   .fo-new { display: inline-block; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--ui-primary); color: var(--ui-on-primary); font-size: 12px; font-weight: 700; line-height: 24px; white-space: nowrap; }
+  .fo-caught { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-muted); font-size: var(--ui-fs-sm); font-weight: 600; white-space: nowrap; }
   .fo-markall { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--ui-r-pill); background: none; color: var(--ui-text); font-size: var(--ui-fs-sm); font-weight: 700; cursor: pointer; white-space: nowrap; }
   .fo-markall:hover { background: var(--ui-tint); }
   .fo-day { margin: 6px 0 4px; font-family: var(--ui-font); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); font-weight: 700; color: var(--ui-muted); letter-spacing: 0; font-variation-settings: normal; }

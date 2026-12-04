@@ -169,7 +169,8 @@ utilities override it. Search landmarks need unique names (`<SearchField region=
 | SearchField | empty, typed (Clear button), focus ring on the pill, disabled, lg |
 | SearchCombobox (src/components) | the Search screen's field and the top bar's: recents when empty, "Search for", places / cuisines / neighborhoods from /establishments/suggest; ARIA 1.2 combobox |
 | Toast | in, paused (hover / focus), action, dismiss; polite live region |
-| EmptyState, ErrorState | default, compact, with actions; error with Try again (loading) |
+| EmptyState, ErrorState | default, compact, with actions; error with Try again (loading); full-size error draws the offline Lottie once |
+| Lottie (trial, `LOTTIE.*`, docs/ANIMATION_CREDITS.md) | loading, playing, paused off-screen, done (rests on last frame), still (reduced motion), failed (empty box); loops stop after 10 s; always aria-hidden; lottie-web light SVG build, lazy chunk |
 | SectionHeader, Carousel | See all link; prev / next (desktop) disabled at the ends, hidden when it fits; empty |
 
 ## Tests

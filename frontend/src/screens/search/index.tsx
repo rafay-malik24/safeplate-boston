@@ -20,7 +20,7 @@ import type { EstablishmentSummary } from "@safeplate/shared";
 import { Credit, PushedBack, Screen, useAnnounce, useArea, useIsDesktop, useLayer, useReduceMotion, useUnreadAlerts } from "../../app";
 import { placeDistanceM, useMostImproved, useNeighborhoods, useSearch, useViolationCategories } from "../../data";
 import {
-  Button, Chip, ErrorState, FilterPill, Icon, IconButton, PlaceCard, PlaceRow, Sheet, SkeletonCard, cx, formatDate, formatDistance, plural, useAsOf,
+  Button, Chip, ErrorState, FilterPill, Icon, IconButton, Lottie, LOTTIE, PlaceCard, PlaceRow, Sheet, SkeletonCard, cx, formatDate, formatDistance, plural, useAsOf,
 } from "../../ui";
 import { slug } from "../restaurant/facts";
 import { useFollowActions } from "../restaurant/follow";
@@ -249,7 +249,10 @@ export default function SearchScreen() {
   const tryChip = (label: string, next: Filters) => <Chip key={label} onClick={() => set(next)}>{label}</Chip>;
   const empty = (
     <div className="sr-empty">
-      <span className="sr-empty__ic" aria-hidden="true"><Icon name="search" size={26} /></span>
+      <span className="sr-empty__ic sr-empty__ic--anim" aria-hidden="true">
+        <Lottie src={LOTTIE.noResults} size={96} />
+        <Icon name="search" size={26} className="uk-lottie__fallback" />
+      </span>
       <h3 className="sr-empty__t">{f.q ? `No kitchens match “${f.q}”` : "No kitchens match these filters"}</h3>
       <p className="sr-empty__b">
         {on.length ? `Filters on: ${[...on.filter((id) => id !== "viol").map((id) => pillText(f, id, hoods)), ...violChips(f, cats).map((c) => c.text)].join(", ")}. ` : ""}

@@ -37,6 +37,9 @@
   .sr-more__t { color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); text-align: center; }
   .sr-empty { display: grid; justify-items: center; gap: 8px; max-width: 560px; margin: 8px auto 0; padding: 40px 24px; text-align: center; border: 1px dashed var(--ui-line-strong); border-radius: var(--ui-r-lg); }
   .sr-empty__ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ui-surface-2); margin-bottom: 4px; }
+  /* no results: the magnifier-over-a-page animation plays once on the same neutral disc (static icon if it can't load) */
+  .sr-empty__ic--anim { width: 96px; height: 96px; }
+  .sr-empty__ic--anim > * { grid-area: 1 / 1; }
   .sr-empty__t { font-size: var(--ui-fs-xl); line-height: var(--ui-lh-xl); overflow-wrap: anywhere; }
   .sr-empty__b { color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); max-width: 44ch; }
   .sr-empty__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }

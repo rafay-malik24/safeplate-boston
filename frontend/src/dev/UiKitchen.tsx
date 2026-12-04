@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import type { EstablishmentSummary, NearbyEstablishment, ResultCategory } from "@safeplate/shared";
 import { MobileHeader, Screen, usePreferences, type ThemePref } from "../app";
 import {
-  Button, Carousel, Chip, ChipGroup, EmptyState, ErrorState, FilterPill, Icon, ICON_NAMES, IconButton, InspectionSlots, mediaSrc,
+  Button, Carousel, Chip, ChipGroup, EmptyState, ErrorState, FilterPill, Icon, ICON_NAMES, IconButton, InspectionSlots, Lottie, LOTTIE, mediaSrc,
   PageSkeleton, PlaceCard, PlacePhoto, PlaceRow, ResultMark, RiskMeter, SearchField, Segmented, SectionHeader, Sheet,
   Skeleton, SkeletonCard, SkeletonLines, SkeletonRows, Tabs, TextArea, TextField, useToast, hasFilled, type SlotItem,
 } from "../ui";
@@ -231,6 +231,14 @@ function Gallery({ theme }: { theme: "light" | "dark" }) {
           <ErrorState level={4} onRetry={() => { setRetrying(true); setTimeout(() => setRetrying(false), 900); }} retrying={retrying} detail="503 · mock adapter" />
           <ErrorState level={4} compact title="Couldn't load alerts" onRetry={() => {}} />
         </div>
+      </Block>
+
+      <Block title="Lottie (trial, docs/ANIMATION_CREDITS.md)">
+        {([["Finding your location (loop, not wired yet)", LOTTIE.locating, true], ["No results", LOTTIE.noResults, false],
+          ["All caught up", LOTTIE.allCaughtUp, false], ["Didn't load", LOTTIE.offline, false]] as const).map(([label, src, loop]) => (
+          <span key={src} className="inline-flex items-center gap-2 text-sm"><Lottie src={src} size={48} loop={loop} />{label}</span>
+        ))}
+        <Note>Decorative (aria-hidden) next to visible text. One-shots rest on their last frame; the loop stops after 10 s. A still frame under Reduce motion.</Note>
       </Block>
 
       <Block title="SectionHeader and Carousel">

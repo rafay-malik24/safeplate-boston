@@ -16,6 +16,7 @@ export { TextField, TextArea, FieldError, type TextFieldProps } from "./TextFiel
 export { SearchField, type SearchFieldProps } from "./SearchField";
 export { ToastProvider, useToast, type ToastOptions } from "./Toast";
 export { EmptyState, ErrorState, type EmptyStateProps, type ErrorStateProps } from "./EmptyState";
+export { Lottie, LOTTIE, type LottieProps } from "./Lottie";
 export { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
 export { Carousel, type CarouselProps } from "./Carousel";
 export { cx, vars } from "./cx";

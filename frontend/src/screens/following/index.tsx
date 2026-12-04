@@ -16,7 +16,7 @@ import type { Alert, Follow, LatestResult } from "@safeplate/shared";
 import { PushedBack, Screen, ZoomLink, useAnnounce, useArea, useIsDesktop } from "../../app";
 import { placeDistanceM, useAlerts, useFollow, useFollows, useNearby, useReadAlert, useReadAllAlerts, useSession, useUnfollow } from "../../data";
 import {
-  Button, Carousel, EmptyState, ErrorState, Icon, IconButton, PlacePhoto, ResultMark, RiskMeter, SkeletonCarousel,
+  Button, Carousel, EmptyState, ErrorState, Icon, IconButton, Lottie, LOTTIE, PlacePhoto, ResultMark, RiskMeter, SkeletonCarousel,
   formatDate, formatDistance, placeName, plural, RESULT_LABEL, resultIcon, useToast,
 } from "../../ui";
 import { bostonDay, dayLabel, monthYear, photoOf, relTime, violationLine } from "./helpers";
@@ -234,7 +234,10 @@ function AlertsSection({ alerts, srHeading }: { alerts: { items: Alert[]; unread
     <section className="fo-sec fo-alerts">
       <div className="fo-sechead">
         <h2 id={hid} ref={heading} tabIndex={-1} className={srHeading ? "sr-only" : undefined}>Alerts</h2>
-        {n ? <span className="fo-new">{n} new</span> : null}
+        {n ? <span className="fo-new">{n} new</span> : alerts.items.length ? (
+          // every alert read: a check draws in once and rests (in the header, away from the alert rows)
+          <span className="fo-caught"><Lottie src={LOTTIE.allCaughtUp} size={28} /><span>All caught up</span></span>
+        ) : null}
         <div className="fo-sechead__end">
           {n ? (
             <button type="button" className="fo-markall" onClick={markAll}>

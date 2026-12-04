@@ -6,7 +6,7 @@ permissive-equivalent: 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0, CC-B
 Research-only tools in research/ (e.g. webappalyzer-js, GPL) are not project dependencies and are not listed.
 
 ## Summary
-- MIT: 180
+- MIT: 181
 - Apache-2.0: 28
 - OFL-1.1: 16
 - MPL-2.0: 14
@@ -76,7 +76,7 @@ docs/IMAGE_CREDITS.md (DDR-010).
 - Map tiles and data: © OpenStreetMap contributors, ODbL 1.0 (attribution shown on every map).
 - City data: City of Boston, Analyze Boston (license verified and logged in docs/DECISIONS.md).
 
-## All packages (262)
+## All packages (263)
 | Package | Version | License | Scope |
 |---|---|---|---|
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | dev |
@@ -270,6 +270,7 @@ docs/IMAGE_CREDITS.md (DDR-010).
 | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 | dev |
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | dev |
 | long | 5.3.2 | Apache-2.0 | runtime |
+| lottie-web | 5.13.0 | MIT | runtime |
 | lru-cache | 11.5.4 | BlueOak-1.0.0 | runtime |
 | lru.min | 1.1.5 | MIT | runtime |
 | lucide-react | 1.81.0 | ISC | runtime |

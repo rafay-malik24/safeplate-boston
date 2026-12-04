@@ -323,7 +323,11 @@
   .uk-empty--compact .uk-empty__actions { justify-content: flex-start; }
   .uk-empty--error { border-style: solid; border-color: var(--ui-line); background: var(--ui-surface); }
   .uk-empty--error .uk-empty__icon { background: var(--ui-fail-bg); color: var(--ui-fail-fg); }
-  .uk-empty__detail { margin: 0; color: var(--ui-muted); font-family: var(--ui-font-mono); font-size: var(--ui-fs-xs); }
+  /* full-page error: the offline animation on a neutral disc (never the fail tint); the static icon shows only
+     if the animation can't load (data-lottie="failed"), e.g. when the connection is really down */
+  .uk-empty--error .uk-empty__icon--anim { width: 64px; height: 64px; background: var(--ui-surface-2); color: var(--ui-muted); }
+  .uk-empty__icon--anim > * { grid-area: 1 / 1; }
+    .uk-empty__detail { margin: 0; color: var(--ui-muted); font-family: var(--ui-font-mono); font-size: var(--ui-fs-xs); }
 
   /* ---------- banner (large accent areas use the accent GROUND, not bright orange) ---------- */
   .uk-banner {
@@ -428,6 +432,15 @@
   .ov-snack .uk-ib { color: inherit; }
   .ov-snack .uk-ib:hover { background: color-mix(in srgb, var(--ui-on-inverse) 14%, transparent); }
   .ov-snack :focus-visible { outline-color: var(--ui-on-inverse); }
+}
+
+/* Lottie (ui/Lottie.tsx): a fixed decorative box; .uk-lottie__fallback (a static icon placed after it in the same
+   grid cell) shows only when the animation failed to load */
+@layer components {
+  .uk-lottie { display: inline-block; flex: none; line-height: 0; vertical-align: middle; pointer-events: none; }
+  .uk-lottie > svg { display: block; }
+  .uk-lottie + .uk-lottie__fallback { display: none; }
+  .uk-lottie[data-lottie="failed"] + .uk-lottie__fallback { display: block; }
 }
 
 /* reduced motion: static shimmer, no spinner turn (index.css stills the rest) */
