@@ -12,7 +12,7 @@
   --ui-primary: #FF5F1F;
   --ui-on-primary: #141618;
   --ui-primary-text: #9A401C;
-  --ui-primary-ground: #EFC0AA;
+  --ui-primary-ground: #FF5F1F;
   --ui-on-primary-ground: #141618;
   --ui-inverse: #141618;
   --ui-on-inverse: #E8EAE6;
@@ -79,8 +79,8 @@
   --ui-primary: #FF7A45;
   --ui-on-primary: #141618;
   --ui-primary-text: #FF7A45;
-  --ui-primary-ground: #432A21;
-  --ui-on-primary-ground: #FF7A45;
+  --ui-primary-ground: #FF7A45;
+  --ui-on-primary-ground: #141618;
   --ui-inverse: #E8EAE6;
   --ui-on-inverse: #141618;
   --ui-focus: #FF7A45;
