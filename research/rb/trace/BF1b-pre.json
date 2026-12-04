@@ -1,1 +1,0 @@
-[{"do":"eval","js":"(()=>{const m=document.querySelector('#map');window.scrollTo(0,m.getBoundingClientRect().top+scrollY-220)})()"},{"do":"wait","ms":2000}]

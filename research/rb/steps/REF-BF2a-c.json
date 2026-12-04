@@ -1,9 +1,0 @@
-[
- {"do":"click","sel":"button.advanced-filters-toggle","sample":["div.talent-grid-controls","div.talent-grid-item"],"sampleMs":1500,"ms":1600,"name":"advanced-open"},
- {"do":"probe","ms":100},
- {"do":"eval","js":"(()=>{const el=document.querySelector('#ancho');return {min:el.min,max:el.max,step:el.step,val:el.value}})()","ms":100},
- {"do":"eval","js":"(()=>{const el=document.querySelector('#ancho');const v=Math.max(+el.min,+el.value-1);el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return v})()","sample":["div.talent-grid-item"],"sampleMs":1500,"ms":1600,"name":"density"},
- {"do":"click","sel":"label.switch","sample":["div.talent-grid-item img"],"sampleMs":1200,"ms":1300,"name":"switch"},
- {"do":"click","sel":"button.shortlist-toggle","sample":["body > div"],"sampleMs":1500,"ms":1600,"name":"shortlist-panel"},
- {"do":"probe","ms":100}
-]

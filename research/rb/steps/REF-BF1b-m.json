@@ -1,6 +1,0 @@
-[
- {"do":"wait","ms":500,"name":"m-load"},
- {"do":"probe","ms":100},
- {"do":"tap","sel":"div.stores-grid li:nth-of-type(1) > button.store-card","sample":["div.stores-grid","div.gm-style"],"sampleMs":1800,"ms":1900,"name":"m-tap-card"},
- {"do":"probe","ms":100}
-]

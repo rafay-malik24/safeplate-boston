@@ -1,5 +1,0 @@
-[
- {"do":"wait","ms":12000,"name":"settled15"},
- {"do":"eval","js":"(()=>{const els=[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>1000&&r.height>600}).map(e=>e.tagName+'.'+(e.className&&e.className.baseVal===undefined?e.className:'').toString().slice(0,50)+' op='+getComputedStyle(e).opacity+' z='+getComputedStyle(e).zIndex+' bg='+getComputedStyle(e).backgroundColor);return els.slice(0,15)})()","ms":100},
- {"do":"click","sel":"button._filter_15a0e_161","ms":1500,"name":"filters"}
-]

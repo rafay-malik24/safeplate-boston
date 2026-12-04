@@ -1,5 +1,0 @@
-[
- {"do":"wait","ms":300},
- {"do":"click","selector":"div.slide-container div.slide:nth-of-type(3)"},
- {"do":"wait","ms":5000}
-]

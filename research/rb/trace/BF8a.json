@@ -1,9 +1,0 @@
-[
- {"do":"wait","ms":300},
- {"do":"drag","from":[720,807],"to":[870,807],"ms":500,"steps":20,"holdMs":100},
- {"do":"wait","ms":2200},
- {"do":"click","selector":"a.Questionnaire_next__JmXB1"},
- {"do":"wait","ms":2500},
- {"do":"click","selector":"a.Questionnaire_next__JmXB1"},
- {"do":"wait","ms":2500}
-]

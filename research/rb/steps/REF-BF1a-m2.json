@@ -1,4 +1,0 @@
-[
- {"do":"tap","sel":"div.stores-grid li:nth-of-type(1) > button.store-card","ms":1500},
- {"do":"eval","js":"(()=>{const t=[...document.querySelectorAll('p,span,a,button,div')].filter(e=>/Obter Dire/.test(e.textContent)&&e.getBoundingClientRect().width>0&&e.children.length<3);let el=t[t.length-1];const chain=[];for(let d=0;el&&d<10;d++,el=el.parentElement){const cs=getComputedStyle(el);chain.push([__rb.sel(el),cs.position,cs.transform.slice(0,40),cs.opacity,cs.transition.slice(0,120),__rb.rect(el).join(',')])}return chain})()","ms":100}
-]
