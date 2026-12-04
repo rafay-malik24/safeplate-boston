@@ -4,10 +4,11 @@
  * the screen's hooks.
  */
 import type { CityStats, EstablishmentSummary } from "@safeplate/shared";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { CUISINE_MEDIA, placeDistanceM, placePhoto, useFollowToggle, type LatLng } from "../../data";
-import { Button, formatDate, formatDistance, Icon, mediaSrc, PlaceCard, PlacePhoto, PlaceRow, placeName, useAsOf, useToast, type SlotItem } from "../../ui";
+import { useIsDesktop, useReduceMotion } from "../../app";
+import { Button, formatDate, formatDistance, Icon, IconButton, mediaSrc, PlaceCard, PlacePhoto, PlaceRow, placeName, useAsOf, useToast, type SlotItem } from "../../ui";
 
 /** the place's picture (the cuisine group's illustrative dish, a neutral room after a fail); null → the designed tile */
 export const photoOf = placePhoto;
@@ -46,9 +47,36 @@ export function FeedCard({ p, from, layout = "tile", extra, eager }: { p: Establ
 
 
 /** K.categories: 64 px round photo tiles + label; tap again to clear. Selected = ring + check + bold label. */
+/**
+ * The cuisine row: one horizontal line that scrolls (Rafay, 2026-12-04). Phones swipe; on desktop, Back / Forward
+ * buttons at the row's ends scroll it (a mouse can't swipe), shown only while there is more to see that way.
+ */
 export function Cuisines({ items, value, onChange }: { items: readonly { id: string; label: string }[]; value: string | null; onChange: (id: string | null) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const desktop = useIsDesktop();
+  const reduce = useReduceMotion();
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const sync = useCallback(() => {
+    const r = row.current;
+    if (!r) return;
+    const max = r.scrollWidth - r.clientWidth - 2;
+    setEdge({ start: r.scrollLeft <= 2, end: r.scrollLeft >= max });
+  }, []);
+  useEffect(() => {
+    const r = row.current;
+    if (!r) return;
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(r);
+    r.addEventListener("scroll", sync, { passive: true });
+    return () => { ro.disconnect(); r.removeEventListener("scroll", sync); };
+  }, [sync, items.length]);
+  const by = (dir: number) => row.current?.scrollBy({ left: dir * Math.max(240, row.current.clientWidth - 160), behavior: reduce ? "auto" : "smooth" });
   return (
-    <div className="uk-hscroll uk-cats ha-cats" role="group" aria-label="Cuisines">
+    <div className="ha-cats-wrap">
+      {desktop && !edge.start ? <IconButton className="ha-cats__nav ha-cats__nav--back" icon="chevron-left" label="Scroll back, cuisines" variant="outline" onClick={() => by(-1)} /> : null}
+      {desktop && !edge.end ? <IconButton className="ha-cats__nav ha-cats__nav--on" icon="chevron-right" label="Scroll on, cuisines" variant="outline" onClick={() => by(1)} /> : null}
+    <div ref={row} className="uk-hscroll uk-cats ha-cats" role="group" aria-label="Cuisines">
       {items.map((it) => {
         const on = value === it.id;
         const ph = mediaSrc(CUISINE_MEDIA[it.id] ?? "table-detail-wood", [480]);
@@ -62,6 +90,7 @@ export function Cuisines({ items, value, onChange }: { items: readonly { id: str
           </button>
         );
       })}
+    </div>
     </div>
   );
 }

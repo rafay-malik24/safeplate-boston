@@ -78,7 +78,7 @@ function measure(page: Page) {
       if (/^(P|H1|H2|H3|LI)$/.test(el.tagName) && !el.classList.contains("rr-tile") && (el.textContent ?? "").trim().length >= 25 && b.width < 120 && b.height > 80) narrow.push(name(el));
       if (window.innerWidth >= 768 && el instanceof HTMLElement && /(auto|scroll)/.test(getComputedStyle(el).overflowX) && getComputedStyle(el).scrollbarWidth === "none" && el.scrollWidth - el.clientWidth > 2) {
         const host = el.closest("section, .uk-row, .rx-tl") ?? el.parentElement;
-        const ctl = host?.querySelector(".uk-arrows button, .rx-tl__nav button");
+        const ctl = host?.querySelector(".uk-arrows button, .rx-tl__nav button, .ha-cats__nav");
         if (!ctl || !ctl.getBoundingClientRect().width) hidden.push(`${name(el)} hides ${el.scrollWidth - el.clientWidth}px`);
       }
     }
@@ -172,13 +172,28 @@ test("narrow desktop (rail open at 900 px): the Restaurant page stacks its side 
   expect(aside!.width).toBeGreaterThan(card!.width - 2); // full width
 });
 
-test("wide desktop: Home shows all 16 cuisines in one row from 1920 px, two rows of 8 at 1280", async ({ page }) => {
+test("desktop: Home's 16 cuisines are one scrolling line, with Back / Forward buttons when it overflows", async ({ page }) => {
   test.skip(isMobile(), "desktop");
-  for (const [width, perRow] of [[1280, 8], [1920, 16]] as const) {
+  for (const width of [1280, 1920]) {
     await page.setViewportSize({ width, height: 1000 });
     await open(page, { path: "/" });
     const tops = await page.locator(`${TOP} .ha-cats .uk-cat`).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(tops.length).toBe(16);
-    expect(new Set(tops).size, `rows of cuisines at ${width} px`).toBe(16 / perRow);
+    expect(new Set(tops).size, `one line of cuisines at ${width} px`).toBe(1);
+    const overflows = await page.locator(`${TOP} .ha-cats`).evaluate((el) => el.scrollWidth > el.clientWidth + 2);
+    const forward = page.locator(`${TOP} .ha-cats__nav--on`);
+    if (!overflows) {
+      await expect(forward).toHaveCount(0);
+      continue;
+    }
+    await expect(page.locator(`${TOP} .ha-cats__nav--back`)).toHaveCount(0); // at the start: nothing to go back to
+    const last = page.locator(`${TOP} .ha-cats .uk-cat`).last();
+    // Forward disappears once the row reaches its end, so click it only while it's there
+    for (let i = 0; i < 10 && (await forward.isVisible()); i++) {
+      await forward.click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(500); // the smooth scroll settles
+    }
+    await expect(last).toBeInViewport();
+    await expect(page.locator(`${TOP} .ha-cats__nav--back`)).toHaveCount(1);
   }
 });

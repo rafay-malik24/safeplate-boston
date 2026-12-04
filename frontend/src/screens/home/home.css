@@ -18,16 +18,12 @@
   .uk-cat__label { max-width: 76px; }
 
   .ha-cats { margin-top: var(--ui-s4); }
-  /* desktop: every cuisine in view (a mouse can't swipe): two rows of 8, one row of 16 on wide screens, 4 across when
-     the column is narrow; the photo shrinks to its cell and the label wraps in it */
-  .uk-app.is-desktop .ha-cats { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--ui-s3) var(--ui-s2); margin-top: 0; overflow: visible; }
-  .uk-app.is-desktop .ha-cats .uk-cat { width: 100%; }
-  .uk-app.is-desktop .ha-cats .uk-cat__label { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
-  .uk-app.is-desktop .ha-cats .uk-cat__media { width: min(64px, 100%); }
-  .uk-app.is-desktop .ha-cats .uk-cat__img { width: 100%; height: auto; aspect-ratio: 1; }
-  .uk-app.is-desktop .ha-cats .uk-cat__img img { display: block; }
-  @container page (max-width: 639.98px) { .uk-app.is-desktop .ha-cats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  @container page (min-width: 1600px) { .uk-app.is-desktop .ha-cats { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+  /* one horizontal line at every width (Rafay); desktop: Back / Forward buttons over the row's ends, on a fade */
+  .ha-cats-wrap { position: relative; }
+  .ha-cats-wrap .ha-cats { scroll-padding-inline: 56px; }
+  .ha-cats__nav { position: absolute; top: 12px; z-index: 2; background: var(--ui-surface); box-shadow: var(--ui-shadow-1); }
+  .ha-cats__nav--back { left: 0; }
+  .ha-cats__nav--on { right: 0; }
   /* desktop carousels run to the stage edge (cards scroll under the gutter, as on the phone), first card on the column */
   .uk-app.is-desktop .ha-rows .uk-track { margin-inline: calc(-1 * var(--ui-gutter)); padding-inline: var(--ui-gutter); scroll-padding-inline: var(--ui-gutter); }
   .ha-chips { margin-top: var(--ui-s1); }

@@ -1,5 +1,5 @@
 /* Help me choose: design-lab/fx/21-re-rank.js CSS in the A1 tokens. The lab's lime card is the large-area accent
-   ground here (--ui-primary-ground / --ui-on-primary-ground: a calm peach in light, deep brown + accent in dark),
+   ground here (--ui-primary-ground / --ui-on-primary-ground: the Stainless orange with ink on it, light and dark),
    never a wall of bright orange. Colour transitions on the card's controls use the lab's scale curve. */
 @layer components {
   .rr { --rr-ease: cubic-bezier(0.19, 1, 0.22, 1); display: flex; flex-direction: column; min-height: 520px; }

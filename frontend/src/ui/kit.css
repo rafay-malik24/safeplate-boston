@@ -330,7 +330,10 @@
     display: flex; align-items: center; gap: var(--ui-s4); padding: var(--ui-s4) var(--ui-s5); border-radius: var(--ui-r-lg);
     background: var(--ui-primary-ground); color: var(--ui-on-primary-ground);
   }
-  .uk-banner__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ui-primary); color: var(--ui-on-primary); flex: none; }
+  .uk-banner__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ui-on-primary-ground); color: var(--ui-primary-ground); flex: none; }
+  /* a primary button on an orange ground is ink (an orange button on orange would vanish) */
+  :is(.uk-banner, .ha-choose, .fo-onb, .rr-card) .uk-btn--primary { background: var(--ui-on-primary-ground); color: var(--ui-primary-ground); }
+  :is(.uk-banner, .ha-choose, .fo-onb, .rr-card) .uk-btn--primary:hover { background: color-mix(in srgb, var(--ui-on-primary-ground) 86%, var(--ui-primary-ground)); }
   .uk-banner__text { display: grid; gap: 4px; min-width: 0; flex: 1 1 auto; }
   .uk-banner__title { font-weight: 700; font-size: var(--ui-fs-md); line-height: 22px; }
   .uk-banner__line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--ui-fs-sm); }

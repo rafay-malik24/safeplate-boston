@@ -26,8 +26,10 @@ export function uiRoles(t: Tokens, theme: "light" | "dark"): Record<string, stri
     "--ui-primary": t.accent, // accent FILL only: primary buttons, tab indicator, badges
     "--ui-on-primary": t.onAccent,
     "--ui-primary-text": t.accentText, // accent safe as text
-    "--ui-primary-ground": t.accentGround, // large accent areas (banners)
-    "--ui-on-primary-ground": t.onAccentGround,
+    // large accent areas (banners, the Help me choose card, the preloader): the Stainless orange itself with ink on
+    // it (Rafay, 2026-12-04: the tinted peach read as pale and dull). onAccent is computed for >= 4.5:1 on accent.
+    "--ui-primary-ground": t.accent,
+    "--ui-on-primary-ground": t.onAccent,
     "--ui-inverse": t.text, // selected chips/pills: ink fill
     "--ui-on-inverse": t.bg,
     "--ui-focus": t.focus,

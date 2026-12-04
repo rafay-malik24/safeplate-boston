@@ -181,7 +181,8 @@ function Picker({ items, error, onRetry, retrying }: { items: readonly Neighborh
       ul.dataset.measure = "1";
       const widest = Math.max(1, ...list.filter((it) => (it.word?.textContent ?? "").length <= LONG).map((it) => it.btn?.scrollWidth ?? 0));
       delete ul.dataset.measure;
-      const fs = Math.max(28, Math.min(58, availW / (widest / 100 + 2.4)));
+      // a little larger than a strict fit (Rafay, 2026-12-04); very long names still wrap
+      const fs = Math.max(32, Math.min(66, availW / (widest / 100 + 2.0)));
       ul.style.setProperty("--ar-fs", `${fs.toFixed(1)}px`);
       list.forEach((it) => {
         if (!it.li || !it.word) return;
@@ -193,14 +194,15 @@ function Picker({ items, error, onRetry, retrying }: { items: readonly Neighborh
       });
     } else {
       // desktop: as large as fits, so the block and the readout share one screen where they can
-      let fs = Math.min(132, W * 0.084);
+      let fs = Math.min(140, W * 0.094);
       ul.style.setProperty("--ar-fs", `${fs.toFixed(1)}px`);
       // the block's top in the page, from layout offsets (a running reveal transform must not change the fit)
       let top = 0;
       for (let e: HTMLElement | null = ul; e && e !== sc; e = e.offsetParent as HTMLElement | null) top += e.offsetTop;
-      const availH = H - top - READ_RESERVE - 24;
-      for (let n = 0; n < 30 && fs > 36 && (ul.offsetHeight > availH || ul.scrollWidth > availW + 1); n++) {
-        fs = Math.max(36, fs * 0.95);
+      // allowed to run about a quarter past the screen (a short scroll) so the type stays large (Rafay, 2026-12-04)
+      const availH = (H - top - READ_RESERVE - 24) * 1.25;
+      for (let n = 0; n < 30 && fs > 46 && (ul.offsetHeight > availH || ul.scrollWidth > availW + 1); n++) {
+        fs = Math.max(46, fs * 0.95);
         ul.style.setProperty("--ar-fs", `${fs.toFixed(1)}px`);
       }
       list.forEach((it) => it.li?.style.removeProperty("--ar-r"));
