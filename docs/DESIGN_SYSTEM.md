@@ -52,8 +52,13 @@ The contrast gate (`tests/contrast.spec.ts`) checks every pair in palettes.ts; t
 
 ### Space, radius, layout
 4-pt spacing `--ui-s1…s16` (4 … 64 px). Radius 8 inputs · 12 images/cards · 16 panels · 24 sheets · 999 pills.
-Desktop: rail 240 px, top bar 64 px, gutter 32, content max 1200, section gap 40, card 280. Phone: top 56, tab bar 56
-+ safe area, gutter 16, section gap 32, card 256. Breakpoint 768 px (`useIsDesktop()`), the same in CSS.
+Desktop: rail 240 px, top bar 64 px, gutter `clamp(32px, 2.5vw, 64px)` (32 at 1280, 48 at 1920, 64 at 2560), content column
+fills the stage up to `--ui-max` 2400 (no empty sides on wide screens; grids gain columns; reading pages keep their own
+measure, e.g. About 760 centred), the top bar's edges follow the column, section gap 40, card 280. Every page layer is a
+`page` size container: use `@container page (…)` for layouts that depend on the stage width (rail open or collapsed).
+On desktop nothing hides in a scroll row a mouse can't reach: chip rows wrap, carousels and the inspection timeline have
+scroll buttons. Phone: top 56, tab bar 56 + safe area, gutter 16, section gap 32, card 256. Breakpoint 768 px
+(`useIsDesktop()`), the same in CSS.
 
 ## Motion (Motion `motion/react` `animate()`, WAAPI-accelerated; transform + opacity only)
 From design-lab/app-ui.js `MS` (`src/app/motion.ts`): EASE_IOS `cubic-bezier(0.32,0.72,0,1)`, EASE_OUT `cubic-bezier(0.22,1,0.36,1)`.
@@ -162,6 +167,7 @@ utilities override it. Search landmarks need unique names (`<SearchField region=
 | Segmented (radiogroup) | checked (ink fill), hover, focus, disabled; full width on the phone |
 | TextField, TextArea, FieldError | default, hover, focus, hint, error (aria-invalid + text), disabled, password Show / Hide |
 | SearchField | empty, typed (Clear button), focus ring on the pill, disabled, lg |
+| SearchCombobox (src/components) | the Search screen's field and the top bar's: recents when empty, "Search for", places / cuisines / neighborhoods from /establishments/suggest; ARIA 1.2 combobox |
 | Toast | in, paused (hover / focus), action, dismiss; polite live region |
 | EmptyState, ErrorState | default, compact, with actions; error with Try again (loading) |
 | SectionHeader, Carousel | See all link; prev / next (desktop) disabled at the ends, hidden when it fits; empty |
@@ -170,7 +176,9 @@ utilities override it. Search landmarks need unique names (`<SearchField region=
 `npx playwright test --project=app-desktop --project=app-mobile` (tests/app.spec.ts): every route → h1, no console
 errors, axe 0 violations, no sideways scroll (document + page scroller) at 1440 / 390 / 320; tab focus + title + live
 announcement; push + Back keeps the page and returns focus; rail collapse remembered; dark before first paint; reduced
-motion instant. `APP_ROUTES="/,/search"` filters. The fx lab (`fx.spec.ts`) and the contrast gate are unchanged.
+motion instant. `APP_ROUTES="/,/search"` filters. tests/wide.app.spec.ts: every main route at 1280 / 1440 / 1680 / 1920 /
+2560 (and 390 / 320 on the phone) — no overflow, nothing cut off at the edges, nothing crushed, the column fills the stage
+and lines up with the top bar, axe = 0. tests/suggest.app.spec.ts: the search suggestions combobox and the "similar names" note. The fx lab (`fx.spec.ts`) and the contrast gate are unchanged.
 
 ## Known gaps
 - Phone edge-swipe Back is ported from the lab (pushed screens only); every pushed screen also has a visible Back button.

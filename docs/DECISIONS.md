@@ -221,3 +221,31 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
     months) replaces the mock list.
   - **Card names.** The link is a 24 px block, so the visible link box meets WCAG 2.5.8 even next to the
     Follow button.
+- 2026-12-03 · **Pictures** (Rafay: no letter tiles; "placeholder Unsplash images related to the type of cuisine").
+  - **No logos:** they're trademarks, there's no legal source for ~4,000 local places, and a brand next to a
+    fail result reads as the brand's statement.
+  - **Cuisine detection widened** (etl/cuisine_keywords.csv): 8 new groups (asian, italian, mediterranean,
+    latin, sandwiches, salads, dessert, bar), named chains, and a "-" row for known false matches
+    (Northeastern's Curry Student Center). Active places with a cuisine went from 42% to 60%.
+  - **13 new Unsplash photos** via research/media.ts (credits in docs/IMAGE_CREDITS.md).
+  - **Photo choice** (frontend/src/data/photos.ts):
+    - fail/closed → neutral room;
+    - otherwise the cuisine label's photo (Café → latte), else the group's;
+    - else a general restaurant-meal photo rotated per place.
+    The initials tile shows only if an image fails to load. The large-photo tiles no longer draw their own
+    result tick (it collided with the Nearby distance badge, the phone hero button and the round plates;
+    each of those already shows the result with its label).
+- 2026-12-03 · **Smarter search** (Rafay: "Burg and Shaw" didn't find "Burg & Shaw"; wants suggestions).
+  - **How it works:** sp_search splits the normalized query into words (fn_search_key + JSON_TABLE) and drops
+    filler words. It then tries three tiers:
+    1. every word starts a word in the name, cuisine, neighborhood or street;
+    2. only if none, SOUNDEX sound-alikes for 4+ letter words;
+    3. only if none, names with at least half the 3+ letter words.
+    Tiers 2 and 3 set `similar: true`. Symbol-only queries match literally (LIKE escaped).
+  - **Suggestions:** new sp_suggest + GET /establishments/suggest (places, cuisines, neighborhoods; about
+    0.2 s). The cuisine test sits in HAVING because a pushed-down WHERE ran fn_search_key per place (2.3 s).
+    Suggest URLs are redacted from logs like nearby/search.
+  - **Tests:** the SQLi test for "100%" now expects the word 100 to match a street (100 Boylston St), still
+    never everything.
+- 2026-12-03 · **ETL:** a chunk is retried (up to 3 times) on MySQL deadlock or lock-wait errors, because the app
+  may be writing the same rows during a reload.

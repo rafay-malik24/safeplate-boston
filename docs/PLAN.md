@@ -166,6 +166,13 @@ Brief: docs/APP_UI_BRIEF.md. DoorDash-like patterns, A1 Stainless light default,
 - [ ] dev:https for LAN geolocation testing on a phone
 
 ## Phase 6: polish
+Rafay's review, 2026-12-03:
+- [x] Nearby: the tile's tick sat under the distance badge (also on the phone Restaurant hero and the round plates in Help me choose)
+- [x] Pictures: no logos; cuisine photos for ~60% (8 new cuisine groups, 13 new Unsplash photos), a general meal photo for the rest
+- [x] Smarter search (filler words, &, apostrophes, words match cuisine/neighborhood/street, SOUNDEX close spellings, similar names) + suggestions while typing (sp_suggest)
+- [x] Wide desktop: layout fills screens up to 2400 px, grids gain columns, nothing clipped from 768 to 2560 px
+- [x] Lottie research (research/app-ui/lottie-usage.md) · [ ] Rafay: approve the Lottie Simple License + lottie-web, pick animations
+- [ ] Home phone search field: suggestions too
 - [ ] PWA (vite-plugin-pwa, no API/tile caching), Lighthouse mobile ≥ 80 perf / 100 a11y (ADR-012)
 - [x] Admin demo of the alert trigger · [x] README for first-time readers (2026-12-03)
 - [ ] Later: settings API for the email-alert preference, forgot/change password, download my data
