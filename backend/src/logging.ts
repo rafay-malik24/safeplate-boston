@@ -5,7 +5,7 @@
  */
 import type { FastifyRequest, FastifyServerOptions } from "fastify";
 
-const LOCATION_ROUTES = /\/establishments\/(nearby|search)\/?$/i;
+const LOCATION_ROUTES = /\/establishments\/(nearby|search|suggest)\/?$/i;
 const LOCATION_KEYS = /^(lat|lng|lon|long|latitude|longitude)(\[\])?$/i;
 
 /** The request URL as it may be logged. */

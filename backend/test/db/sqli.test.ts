@@ -38,11 +38,13 @@ describe("search text", () => {
     expect(body.items).toEqual([]);
   });
 
-  it("LIKE wildcards in q are literal: % and 100% find only the place named with a percent sign", async () => {
-    for (const q of ["%", "100%"]) {
-      const body = ok("search", await c.get(`/establishments/search?q=${enc(q)}`));
-      expect(body.items.map((i: { licenseNo: string }) => i.licenseNo)).toEqual(["FS-1007"]);
-    }
+  it("LIKE wildcards in q are literal: % finds only the place named with a percent sign; 100% means the word 100", async () => {
+    const pct = ok("search", await c.get(`/establishments/search?q=${enc("%")}`));
+    expect(pct.items.map((i: { licenseNo: string }) => i.licenseNo)).toEqual(["FS-1007"]);
+    // words match names and streets, so "100" finds "Corner Cafe 100%" (name, ranked first) and 100 Boylston St; never everything
+    const hundred = ok("search", await c.get(`/establishments/search?q=${enc("100%")}`));
+    expect(hundred.items[0]?.licenseNo).toBe("FS-1007");
+    expect(hundred.items.map((i: { licenseNo: string }) => i.licenseNo).sort()).toEqual(["FS-1001", "FS-1007"]);
   });
 
   it("full-text operators in q are stripped, not interpreted", async () => {

@@ -17,6 +17,7 @@ DROP PROCEDURE IF EXISTS sp_page_reset;
 DROP PROCEDURE IF EXISTS sp_emit_cards;
 DROP PROCEDURE IF EXISTS sp_nearby;
 DROP PROCEDURE IF EXISTS sp_search;
+DROP PROCEDURE IF EXISTS sp_suggest;
 DROP PROCEDURE IF EXISTS sp_establishment_detail;
 DROP PROCEDURE IF EXISTS sp_establishment_history;
 DROP PROCEDURE IF EXISTS sp_risk_distribution;
@@ -116,10 +117,22 @@ END $$
 -- Search active places. Every filter is optional (NULL = off). CSV lists: p_results ('pass,fail'),
 -- p_neighborhoods ('2,11'), p_cuisines ('pizza,bakery'). p_violation / p_exclude_violation: a violation
 -- category slug cited (or never cited) in the 12 months before the as-of date. With a point, distances are
--- computed for this call only and "relevance" puts the nearest first after name matches.
+-- computed for this call only and "relevance" puts the nearest first after the best name matches.
 -- Sort whitelist: relevance | name | risk | recent. limit 1-50, offset 0-10000.
+--
+-- How text matching works (q):
+--   1. The query is put in search normal form (fn_search_key) and split into words with JSON_TABLE; filler words
+--      (and, the, of, at, n) are dropped, so "Burg and Shaw" finds "Burg & Shaw".
+--   2. A word matches a place when it starts a word anywhere in the place's text (names, cuisine, neighborhood,
+--      street: "piz" -> "Pizzatalia", "fenway" -> Fenway), or when it SOUNDS like a word in the name (SOUNDEX,
+--      length within 2: "pizatalia" -> "Pizzatalia", "starbuks" -> "Starbucks").
+--   3. Places matching every word are the results. If none do (with the other filters): close spellings, then
+--      places whose name has at least half of the real words (3+ letters); [total] then says similar = 1.
+--      A query of only symbols ("%") is matched literally against the name instead.
+--   4. Relevance: whole query starts the name (10) or starts a word in it (6), +3 per word found in the name,
+--      +1 per word found anywhere, +1 per sound-alike, + the FULLTEXT score of the words.
 -- Facet counts apply every filter except their own, so each option shows what picking it would give.
--- Result sets: [total] [cards] [recent] [facet: result] [facet: neighborhood] [facet: cuisine] [facet: within days]
+-- Result sets: [total, similar] [cards] [recent] [facet: result] [facet: neighborhood] [facet: cuisine] [facet: within days]
 CREATE PROCEDURE sp_search(
   IN p_q VARCHAR(100), IN p_results VARCHAR(100), IN p_neighborhoods VARCHAR(400), IN p_cuisines VARCHAR(400),
   IN p_risk_min INT, IN p_risk_max INT, IN p_within_days INT,
@@ -127,10 +140,14 @@ CREATE PROCEDURE sp_search(
   IN p_lat DOUBLE, IN p_lng DOUBLE, IN p_sort VARCHAR(16), IN p_limit INT, IN p_offset INT)
 BEGIN
   DECLARE v_as_of DATE;
-  DECLARE v_words VARCHAR(400);
-  DECLARE v_ft VARCHAR(600) DEFAULT '';
-  DECLARE v_like VARCHAR(320);
-  DECLARE v_prefix VARCHAR(320);
+  DECLARE v_key VARCHAR(1000) DEFAULT '';
+  DECLARE v_ft VARCHAR(1000) DEFAULT '';
+  DECLARE v_nwords INT DEFAULT 0;
+  DECLARE v_strict INT DEFAULT 0;
+  DECLARE v_similar BOOLEAN DEFAULT FALSE;
+  DECLARE v_literal BOOLEAN DEFAULT FALSE;
+  DECLARE v_like VARCHAR(320) DEFAULT '';
+  DECLARE v_nlong INT DEFAULT 0;
   DECLARE v_need_risk BOOLEAN;
 
   SELECT as_of INTO v_as_of FROM v_as_of;
@@ -149,21 +166,34 @@ BEGIN
   IF p_lat IS NULL OR p_lng IS NULL OR p_lat NOT BETWEEN 42.0 AND 42.6 OR p_lng NOT BETWEEN -71.4 AND -70.8 THEN
     SET p_lat = NULL; SET p_lng = NULL;
   END IF;
-  -- The risk estimate is the costly column: compute it for every candidate only when filtering or sorting by it.
   SET v_need_risk = (p_risk_min IS NOT NULL OR p_risk_max IS NOT NULL OR p_sort = 'risk');
 
+  -- the query's words (search normal form, filler words dropped), each with its SOUNDEX code
+  DROP TEMPORARY TABLE IF EXISTS tmp_words;
+  CREATE TEMPORARY TABLE tmp_words (w VARCHAR(100) NOT NULL, sx VARCHAR(40) NOT NULL);
   IF p_q IS NOT NULL THEN
-    -- LIKE patterns with %, _ and \ escaped, so user text is matched literally.
-    SET v_like = REPLACE(REPLACE(REPLACE(p_q, '\\', '\\\\'), '%', '\\%'), '_', '\\_');
-    SET v_prefix = CONCAT(v_like, '%');
-    SET v_like = CONCAT('%', v_like, '%');
-    -- Boolean-mode full-text query from words only: "Joe's pizza!" -> "+joe* +pizza*". Operators are stripped,
-    -- and words under 3 characters are dropped (InnoDB doesn't index them; LIKE still matches them).
-    SET v_words = REGEXP_REPLACE(p_q, '[^[:alnum:]]+', ' ');
-    SET v_words = REGEXP_REPLACE(v_words, '\\b[[:alnum:]]{1,2}\\b', ' ');
-    SET v_words = TRIM(REGEXP_REPLACE(v_words, ' +', ' '));
-    IF v_words <> '' THEN
-      SET v_ft = CONCAT('+', REPLACE(v_words, ' ', '* +'), '*');
+    SET v_key = fn_search_key(p_q);
+    INSERT INTO tmp_words (w, sx)
+    SELECT DISTINCT j.w, SOUNDEX(j.w)
+    FROM JSON_TABLE(CONCAT('["', REPLACE(v_key, ' ', '","'), '"]'), '$[*]' COLUMNS (w VARCHAR(100) PATH '$')) AS j
+    WHERE j.w <> '' AND j.w NOT IN ('and', 'the', 'of', 'at', 'n');
+    SELECT COUNT(*) INTO v_nwords FROM tmp_words;
+    IF v_nwords = 0 THEN
+      -- the query was only filler words ("the"): search for them as written
+      INSERT INTO tmp_words (w, sx)
+      SELECT DISTINCT j.w, SOUNDEX(j.w)
+      FROM JSON_TABLE(CONCAT('["', REPLACE(v_key, ' ', '","'), '"]'), '$[*]' COLUMNS (w VARCHAR(100) PATH '$')) AS j
+      WHERE j.w <> '';
+    ELSE
+      SET v_key = TRIM(REGEXP_REPLACE(CONCAT(' ', v_key, ' '), ' (and|the|of|at|n)(?= )', ''));
+    END IF;
+    SELECT COUNT(*), COALESCE(GROUP_CONCAT(IF(CHAR_LENGTH(w) >= 3, CONCAT(w, '*'), NULL) SEPARATOR ' '), '')
+      INTO v_nwords, v_ft FROM tmp_words;
+    SELECT COUNT(*) INTO v_nlong FROM tmp_words WHERE CHAR_LENGTH(w) >= 3;
+    IF v_nwords = 0 THEN
+      -- only symbols ("%", "_"): match them literally in the name, with LIKE's own wildcards escaped
+      SET v_literal = TRUE;
+      SET v_like = CONCAT('%', REPLACE(REPLACE(REPLACE(p_q, '\\', '\\\\'), '%', '\\%'), '_', '\\_'), '%');
     END IF;
   END IF;
 
@@ -171,6 +201,8 @@ BEGIN
   CREATE TEMPORARY TABLE tmp_candidates (
     license_no      VARCHAR(32) NOT NULL PRIMARY KEY,
     business_name   VARCHAR(200) NOT NULL,
+    name_key        VARCHAR(1000) NOT NULL,
+    all_key         VARCHAR(1000) NOT NULL,
     neighborhood_id INT UNSIGNED NULL,
     cuisine_group   VARCHAR(40) NULL,
     latest_category VARCHAR(12) NULL,
@@ -187,19 +219,16 @@ BEGIN
     ok_violation    BOOLEAN NOT NULL
   );
 
-  INSERT INTO tmp_candidates (license_no, business_name, neighborhood_id, cuisine_group, latest_category, latest_at,
-                              risk_score, distance_m, relevance, ok_q, ok_result, ok_hood, ok_cuisine, ok_within, ok_violation)
-  SELECT e.license_no, e.business_name, e.neighborhood_id, e.cuisine_group, latest.category, latest.inspected_at,
+  INSERT INTO tmp_candidates (license_no, business_name, name_key, all_key, neighborhood_id, cuisine_group,
+                              latest_category, latest_at, risk_score, distance_m, relevance,
+                              ok_q, ok_result, ok_hood, ok_cuisine, ok_within, ok_violation)
+  SELECT e.license_no, e.business_name, st.name_key, st.all_key, e.neighborhood_id, e.cuisine_group,
+         latest.category, latest.inspected_at,
          NULL,
          IF(p_lat IS NULL OR e.latitude IS NULL, NULL,
             ST_Distance_Sphere(POINT(p_lng, p_lat), POINT(e.longitude, e.latitude))),
-         IF(p_q IS NULL, 0,
-            MATCH (e.business_name, e.dba_name) AGAINST (v_ft IN BOOLEAN MODE)
-              + 5 * (e.business_name LIKE v_prefix) + 2 * (e.business_name LIKE v_like)),
-         COALESCE(p_q IS NULL
-                  OR MATCH (e.business_name, e.dba_name) AGAINST (v_ft IN BOOLEAN MODE) > 0
-                  OR e.business_name LIKE v_like OR e.dba_name LIKE v_like OR e.address LIKE v_like
-                  OR n.name LIKE v_like OR e.cuisine LIKE v_like, FALSE),
+         IF(v_ft = '', 0, MATCH (e.business_name, e.dba_name) AGAINST (v_ft IN BOOLEAN MODE)),
+         p_q IS NULL OR (v_literal AND (e.business_name LIKE v_like OR COALESCE(e.dba_name, '') LIKE v_like)),
          COALESCE(p_results IS NULL OR FIND_IN_SET(latest.category, p_results) > 0, FALSE),
          COALESCE(p_neighborhoods IS NULL OR FIND_IN_SET(e.neighborhood_id, p_neighborhoods) > 0, FALSE),
          COALESCE(p_cuisines IS NULL OR FIND_IN_SET(e.cuisine_group, p_cuisines) > 0, FALSE),
@@ -218,7 +247,7 @@ BEGIN
               WHERE i.license_no = e.license_no AND i.inspected_at > v_as_of - INTERVAL 12 MONTH
                 AND vt.category = p_exclude_violation AND (iv.status = 'Fail' OR iv.status IS NULL))), FALSE)
   FROM ESTABLISHMENT e
-  LEFT JOIN NEIGHBORHOOD n ON n.neighborhood_id = e.neighborhood_id
+  JOIN v_search_text st ON st.license_no = e.license_no
   LEFT JOIN LATERAL (
     SELECT i.inspected_at, rt.category
     FROM INSPECTION i
@@ -229,6 +258,69 @@ BEGIN
   ) AS latest ON TRUE
   WHERE e.license_status = 'Active';
 
+  IF v_nwords > 0 THEN
+    -- Tier 1: every word starts a word somewhere in the place's text (one pass over place x query word).
+    DROP TEMPORARY TABLE IF EXISTS tmp_match;
+    CREATE TEMPORARY TABLE tmp_match (
+      license_no VARCHAR(32) NOT NULL PRIMARY KEY,
+      hits       INT NOT NULL,
+      name_hits  INT NOT NULL,
+      long_hits  INT NOT NULL,
+      sound_hits INT NOT NULL DEFAULT 0
+    );
+    INSERT INTO tmp_match (license_no, hits, name_hits, long_hits)
+    SELECT c.license_no,
+           SUM(CONCAT(' ', c.all_key) LIKE CONCAT('% ', t.w, '%')),
+           SUM(CONCAT(' ', c.name_key) LIKE CONCAT('% ', t.w, '%')),
+           SUM(CHAR_LENGTH(t.w) >= 3 AND CONCAT(' ', c.name_key) LIKE CONCAT('% ', t.w, '%'))
+    FROM tmp_candidates c
+    CROSS JOIN tmp_words t
+    GROUP BY c.license_no;
+
+    UPDATE tmp_candidates c JOIN tmp_match m ON m.license_no = c.license_no SET c.ok_q = (m.hits = v_nwords);
+    SELECT COUNT(*) INTO v_strict FROM tmp_candidates
+    WHERE ok_q AND ok_result AND ok_hood AND ok_cuisine AND ok_within AND ok_violation;
+
+    IF v_strict = 0 THEN
+      -- Tier 2 (only when tier 1 found nothing): a word that didn't match may instead SOUND like a word in the
+      -- name (SOUNDEX, 4+ letters, length within 2): "pizatalia" -> "Pizzatalia", "starbuks" -> "Starbucks".
+      SET v_similar = TRUE;
+      UPDATE tmp_match m
+      JOIN (
+        SELECT c.license_no,
+               SUM(EXISTS (
+                 SELECT 1
+                 FROM JSON_TABLE(CONCAT('["', REPLACE(c.name_key, ' ', '","'), '"]'), '$[*]'
+                                 COLUMNS (nw VARCHAR(100) PATH '$')) AS nwj
+                 WHERE CHAR_LENGTH(nwj.nw) >= 3 AND SOUNDEX(nwj.nw) = t.sx
+                   AND ABS(CHAR_LENGTH(nwj.nw) - CHAR_LENGTH(t.w)) <= 2)) AS s
+        FROM tmp_candidates c
+        CROSS JOIN tmp_words t
+        WHERE CHAR_LENGTH(t.w) >= 4 AND NOT (CONCAT(' ', c.all_key) LIKE CONCAT('% ', t.w, '%'))
+        GROUP BY c.license_no
+      ) AS x ON x.license_no = m.license_no
+      SET m.sound_hits = x.s;
+      UPDATE tmp_candidates c JOIN tmp_match m ON m.license_no = c.license_no
+      SET c.ok_q = (m.hits + m.sound_hits = v_nwords);
+      SELECT COUNT(*) INTO v_strict FROM tmp_candidates
+      WHERE ok_q AND ok_result AND ok_hood AND ok_cuisine AND ok_within AND ok_violation;
+      IF v_strict = 0 THEN
+        -- Tier 3: places matching at least one name word or sound-alike ("showing similar names")
+        UPDATE tmp_candidates c JOIN tmp_match m ON m.license_no = c.license_no
+        -- (real words only: 3+ letters, and at least half of them, so "' OR 1=1" or a sentence matches nothing)
+        SET c.ok_q = (v_nlong > 0 AND 2 * (m.long_hits + m.sound_hits) >= v_nlong);
+      END IF;
+    END IF;
+
+    UPDATE tmp_candidates c
+    JOIN tmp_match m ON m.license_no = c.license_no
+    SET c.relevance = c.relevance
+                      + 10 * (c.name_key LIKE CONCAT(v_key, '%'))
+                      + 6 * (CONCAT(' ', c.name_key) LIKE CONCAT('% ', v_key, '%'))
+                      + 3 * m.name_hits + m.hits + m.sound_hits;
+    DROP TEMPORARY TABLE IF EXISTS tmp_match;
+  END IF;
+
   IF v_need_risk THEN
     -- one set-based pass over the risk window for every candidate (not one function call per place)
     UPDATE tmp_candidates c JOIN v_risk_score r ON r.license_no = c.license_no SET c.risk_score = r.risk_score;
@@ -238,8 +330,8 @@ BEGIN
        SET ok_risk = COALESCE(risk_score BETWEEN COALESCE(p_risk_min, 0) AND COALESCE(p_risk_max, 100), FALSE);
   END IF;
 
-  -- [total]
-  SELECT COUNT(*) AS total FROM tmp_candidates
+  -- [total, similar]
+  SELECT COUNT(*) AS total, v_similar AS similar FROM tmp_candidates
   WHERE ok_q AND ok_result AND ok_hood AND ok_cuisine AND ok_risk AND ok_within AND ok_violation;
 
   -- [cards] [recent]: the requested page in the requested order. Each CASE is NULL for the other sorts.
@@ -282,6 +374,127 @@ BEGIN
 
   DROP TEMPORARY TABLE IF EXISTS tmp_page;
   DROP TEMPORARY TABLE IF EXISTS tmp_candidates;
+  DROP TEMPORARY TABLE IF EXISTS tmp_words;
+END $$
+
+-- Suggestions while typing (the search field's dropdown). Same normal form and filler-word rule as sp_search.
+--   places         up to p_limit active places whose NAME has every word at a word start (sound-alikes too
+--                  when nothing matches that way), names starting with the query first, then nearest (with a
+--                  point, used for this call only) or A to Z
+--   cuisines       cuisine labels starting with the query ("th" -> Thai), most places first, up to 3
+--   neighborhoods  neighborhoods with a word starting with the query ("end" -> South End), up to 3
+-- Result sets: [places] [cuisines] [neighborhoods]
+CREATE PROCEDURE sp_suggest(IN p_q VARCHAR(100), IN p_lat DOUBLE, IN p_lng DOUBLE, IN p_limit INT)
+BEGIN
+  DECLARE v_key VARCHAR(1000);
+  DECLARE v_nwords INT DEFAULT 0;
+  DECLARE v_found INT DEFAULT 0;
+  SET p_limit = LEAST(GREATEST(COALESCE(p_limit, 6), 1), 10);
+  IF p_lat IS NULL OR p_lng IS NULL OR p_lat NOT BETWEEN 42.0 AND 42.6 OR p_lng NOT BETWEEN -71.4 AND -70.8 THEN
+    SET p_lat = NULL; SET p_lng = NULL;
+  END IF;
+  SET v_key = fn_search_key(p_q);
+
+  DROP TEMPORARY TABLE IF EXISTS tmp_words;
+  CREATE TEMPORARY TABLE tmp_words (w VARCHAR(100) NOT NULL, sx VARCHAR(40) NOT NULL);
+  INSERT INTO tmp_words (w, sx)
+  SELECT DISTINCT j.w, SOUNDEX(j.w)
+  FROM JSON_TABLE(CONCAT('["', REPLACE(v_key, ' ', '","'), '"]'), '$[*]' COLUMNS (w VARCHAR(100) PATH '$')) AS j
+  WHERE j.w <> '' AND j.w NOT IN ('and', 'the', 'of', 'at', 'n');
+  SELECT COUNT(*) INTO v_nwords FROM tmp_words;
+  IF v_nwords = 0 THEN
+    INSERT INTO tmp_words (w, sx)
+    SELECT DISTINCT j.w, SOUNDEX(j.w)
+    FROM JSON_TABLE(CONCAT('["', REPLACE(v_key, ' ', '","'), '"]'), '$[*]' COLUMNS (w VARCHAR(100) PATH '$')) AS j
+    WHERE j.w <> '';
+    SELECT COUNT(*) INTO v_nwords FROM tmp_words;
+  ELSE
+    SET v_key = TRIM(REGEXP_REPLACE(CONCAT(' ', v_key, ' '), ' (and|the|of|at|n)(?= )', ''));
+  END IF;
+
+  DROP TEMPORARY TABLE IF EXISTS tmp_hits;
+  CREATE TEMPORARY TABLE tmp_hits (
+    license_no VARCHAR(32) NOT NULL PRIMARY KEY,
+    prefix_hits INT NOT NULL,
+    sound_hits INT NOT NULL DEFAULT 0,
+    starts BOOLEAN NOT NULL
+  );
+  IF v_nwords > 0 THEN
+    -- names with at least one word starting with a query word (cheap LIKE; keeps tmp_hits small)
+    INSERT INTO tmp_hits (license_no, prefix_hits, starts)
+    SELECT st.license_no,
+           SUM(CONCAT(' ', st.name_key) LIKE CONCAT('% ', t.w, '%')),
+           MAX(st.name_key LIKE CONCAT(v_key, '%'))
+    FROM v_search_text st
+    JOIN ESTABLISHMENT e ON e.license_no = st.license_no AND e.license_status = 'Active'
+    CROSS JOIN tmp_words t
+    GROUP BY st.license_no
+    HAVING SUM(CONCAT(' ', st.name_key) LIKE CONCAT('% ', t.w, '%')) > 0;
+    SELECT COUNT(*) INTO v_found FROM tmp_hits WHERE prefix_hits = v_nwords;
+
+    IF v_found = 0 THEN
+      -- close spellings, only when nothing matched as typed (SOUNDEX, 4+ letters, length within 2)
+      INSERT INTO tmp_hits (license_no, prefix_hits, sound_hits, starts)
+      SELECT x.license_no, 0, x.s, FALSE
+      FROM (
+        SELECT st.license_no,
+               SUM(CHAR_LENGTH(t.w) >= 4 AND EXISTS (
+                 SELECT 1
+                 FROM JSON_TABLE(CONCAT('["', REPLACE(st.name_key, ' ', '","'), '"]'), '$[*]'
+                                 COLUMNS (nw VARCHAR(100) PATH '$')) AS nwj
+                 WHERE CHAR_LENGTH(nwj.nw) >= 3 AND SOUNDEX(nwj.nw) = t.sx
+                   AND ABS(CHAR_LENGTH(nwj.nw) - CHAR_LENGTH(t.w)) <= 2)) AS s
+        FROM v_search_text st
+        JOIN ESTABLISHMENT e ON e.license_no = st.license_no AND e.license_status = 'Active'
+        CROSS JOIN tmp_words t
+        GROUP BY st.license_no
+      ) AS x
+      WHERE x.s > 0
+      ON DUPLICATE KEY UPDATE sound_hits = VALUES(sound_hits);
+    END IF;
+  END IF;
+
+  CALL sp_page_reset();
+  INSERT INTO tmp_page (license_no, distance_m)
+  SELECT h.license_no,
+         IF(p_lat IS NULL OR e.latitude IS NULL, NULL,
+            ST_Distance_Sphere(POINT(p_lng, p_lat), POINT(e.longitude, e.latitude))) AS d
+  FROM tmp_hits h
+  JOIN ESTABLISHMENT e ON e.license_no = h.license_no
+  WHERE IF(v_found > 0, h.prefix_hits = v_nwords, h.prefix_hits + h.sound_hits >= v_nwords)
+  ORDER BY h.starts DESC, h.prefix_hits DESC, COALESCE(d, 1e9), e.business_name
+  LIMIT p_limit;
+
+  -- [places]: just what a suggestion row shows (name, neighborhood, latest result, distance)
+  SELECT c.license_no, c.business_name, c.neighborhood, p.distance_m,
+         c.latest_code, c.latest_label, c.latest_category, c.latest_at
+  FROM tmp_page p
+  JOIN v_establishment_card c ON c.license_no = p.license_no
+  ORDER BY p.ord;
+
+  -- [cuisines] The test sits in HAVING so it runs once per cuisine label (~40), not once per place: a WHERE on
+  -- a derived table would be pushed down to every row, and fn_search_key costs ~0.5 ms a call (regex compile).
+  SELECT e.cuisine AS label, e.cuisine_group, COUNT(*) AS count
+  FROM ESTABLISHMENT e
+  WHERE e.license_status = 'Active' AND e.cuisine_group IS NOT NULL AND v_key <> ''
+  GROUP BY e.cuisine, e.cuisine_group
+  HAVING CONCAT(' ', fn_search_key(e.cuisine)) LIKE CONCAT('% ', v_key, '%')
+  ORDER BY count DESC, label
+  LIMIT 3;
+
+  -- [neighborhoods]
+  SELECT n.neighborhood_id AS id, n.name, COUNT(e.license_no) AS count
+  FROM NEIGHBORHOOD n
+  LEFT JOIN ESTABLISHMENT e ON e.neighborhood_id = n.neighborhood_id AND e.license_status = 'Active'
+  WHERE v_key <> '' AND CONCAT(' ', fn_search_key(n.name)) LIKE CONCAT('% ', v_key, '%')
+  GROUP BY n.neighborhood_id, n.name
+  HAVING COUNT(e.license_no) > 0
+  ORDER BY count DESC, n.name
+  LIMIT 3;
+
+  DROP TEMPORARY TABLE IF EXISTS tmp_page;
+  DROP TEMPORARY TABLE IF EXISTS tmp_hits;
+  DROP TEMPORARY TABLE IF EXISTS tmp_words;
 END $$
 
 -- ------------------------------------------------------------------ one restaurant

@@ -208,3 +208,29 @@ JOIN INSPECTION i ON i.inspection_id = iv.inspection_id
 CROSS JOIN v_as_of a
 WHERE i.inspected_at > a.as_of - INTERVAL 12 MONTH
 GROUP BY vt.violation_code, vt.description, vt.plain_description, vt.severity, vt.category;
+
+
+-- ------------------------------------------------------------------ search text
+
+DROP FUNCTION IF EXISTS fn_search_key;
+DELIMITER $$
+-- The search normal form: lower case, apostrophes dropped ("Joe's" -> "joes"), every other run of non-letters
+-- or digits (including "&") turned into one space. Accents are handled by the utf8mb4_0900_ai_ci collation.
+-- Used for the user's query; v_search_text applies the same rule inline to every place.
+CREATE FUNCTION fn_search_key(p_text VARCHAR(1000))
+RETURNS VARCHAR(1000)
+DETERMINISTIC NO SQL
+RETURN TRIM(REGEXP_REPLACE(REGEXP_REPLACE(LOWER(COALESCE(p_text, '')), '[\'’`]', ''), '[^[:alnum:]]+', ' ')) $$
+DELIMITER ;
+
+-- Each place's searchable text in that normal form: its names, and everything about it (names + cuisine +
+-- neighborhood + street) so "pizza fenway" can match a pizza place in Fenway. Computed on read (about 3 ms for
+-- every active place).
+CREATE OR REPLACE VIEW v_search_text AS
+SELECT e.license_no,
+       TRIM(REGEXP_REPLACE(REGEXP_REPLACE(LOWER(CONCAT_WS(' ', e.business_name, e.dba_name)), '[\'’`]', ''),
+                           '[^[:alnum:]]+', ' ')) AS name_key,
+       TRIM(REGEXP_REPLACE(REGEXP_REPLACE(LOWER(CONCAT_WS(' ', e.business_name, e.dba_name, e.cuisine, n.name, e.address)),
+                                          '[\'’`]', ''), '[^[:alnum:]]+', ' ')) AS all_key
+FROM ESTABLISHMENT e
+LEFT JOIN NEIGHBORHOOD n ON n.neighborhood_id = e.neighborhood_id;

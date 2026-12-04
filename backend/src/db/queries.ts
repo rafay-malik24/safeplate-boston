@@ -12,6 +12,7 @@ export const CALL = {
   nearby: "CALL sp_nearby(?, ?, ?, ?)",
   /** [total] [cards] [recent] [facet: result] [facet: neighborhood] [facet: cuisine] [facet: within days] */
   search: "CALL sp_search(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  suggest: "CALL sp_suggest(?, ?, ?, ?)",
   /** [cards] [recent] [detail] */
   establishmentDetail: "CALL sp_establishment_detail(?)",
   /** [inspections] [violations] */

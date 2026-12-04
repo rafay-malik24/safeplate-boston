@@ -4,8 +4,8 @@
  * Nearby and search take a point for that request only: never cached, stored or logged.
  */
 import type { FastifyInstance } from "fastify";
-import type { RiskScope } from "@safeplate/shared";
-import { cardsFrom, set, toInspections, toReview, toRiskScope, type HistoryRow, type ReviewRow, type ViolationRow } from "../db/map.js";
+import type { ResultCategory, RiskScope } from "@safeplate/shared";
+import { bool, cardsFrom, isoDate, set, toInspections, toReview, toRiskScope, type HistoryRow, type ReviewRow, type ViolationRow } from "../db/map.js";
 import { isMissingParent } from "../db/pool.js";
 import { SQL } from "../db/queries.js";
 import { badRequest, notFound } from "../errors.js";
@@ -62,7 +62,8 @@ export default async function establishments(app: FastifyInstance) {
       q.limit,
       q.offset,
     ]);
-    const total = Number(set<{ total: number }>(sets, 0)[0]?.total ?? 0);
+    const head = set<{ total: number; similar: number | boolean | null }>(sets, 0)[0];
+    const total = Number(head?.total ?? 0);
     const { list } = cardsFrom(sets, 1);
     const within = set<Record<string, number | null>>(sets, 6)[0] ?? {};
     return {
@@ -76,6 +77,30 @@ export default async function establishments(app: FastifyInstance) {
         cuisine: set<{ value: string; count: number }>(sets, 5).map((r) => ({ value: r.value, count: Number(r.count) })),
         withinDays: ([30, 90, 180, 365] as const).map((days) => ({ days, count: Number(within[`d${days}`] ?? 0) })),
       },
+      similar: bool(head?.similar),
+    };
+  });
+
+  // Suggestions while typing (sp_suggest). Like search, the point is used for this request only.
+  addRoute(app, "suggest", async (req) => {
+    const q = req.query;
+    const sets = await app.db.callProc("suggest", [q.q, q.lat ?? null, q.lng ?? null, q.limit]);
+    type PlaceRow = {
+      license_no: string; business_name: string; neighborhood: string | null; distance_m: number | null;
+      latest_code: string | null; latest_label: string | null; latest_category: ResultCategory | null; latest_at: string | null;
+    };
+    return {
+      places: set<PlaceRow>(sets, 0).map((r) => ({
+        licenseNo: r.license_no,
+        businessName: r.business_name,
+        neighborhood: r.neighborhood,
+        latestResult: r.latest_code && r.latest_at
+          ? { code: r.latest_code, label: r.latest_label ?? r.latest_code, category: r.latest_category ?? "other", date: isoDate(r.latest_at) }
+          : null,
+        distanceM: r.distance_m == null ? null : Math.round(Number(r.distance_m)),
+      })),
+      cuisines: set<{ label: string; cuisine_group: string; count: number }>(sets, 1).map((r) => ({ label: r.label, group: r.cuisine_group, count: Number(r.count) })),
+      neighborhoods: set<{ id: number; name: string; count: number }>(sets, 2).map((r) => ({ id: r.id, name: r.name, count: Number(r.count) })),
     };
   });
 

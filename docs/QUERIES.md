@@ -132,7 +132,8 @@ That way every list in the app looks the same and the card SQL exists once.
 | Screen | Procedure | What it answers | SQL worth pointing at |
 |---|---|---|---|
 | Nearby ("Check where I am") | `sp_nearby(lat, lng, radius, limit)` | Active places within N meters, nearest first | **Spatial:** `ST_Distance_Sphere(POINT(lng, lat), …)`. A **bounding box** on the indexed lat/lng columns first, so MySQL only measures a few hundred places, not 11,000. The user's location is never stored or logged. |
-| Search + filters | `sp_search(q, results, neighborhoods, cuisines, risk range, within days, violation, exclude violation, lat, lng, sort, limit, offset)` | Search by name/street/neighborhood/cuisine with every filter, plus a count for each filter option | **FULLTEXT** `MATCH … AGAINST` in boolean mode, user text cleaned with `REGEXP_REPLACE` and LIKE wildcards escaped. **EXISTS / NOT EXISTS** for "cited / not cited for pests". **Facets:** each candidate gets a yes/no flag per filter, so one GROUP BY counts "what you'd get if you picked this". Sort via a `CASE` whitelist; LIMIT/OFFSET clamped inside the procedure. |
+| Search + filters | `sp_search(q, results, neighborhoods, cuisines, risk range, within days, violation, exclude violation, lat, lng, sort, limit, offset)` | Search by name/street/neighborhood/cuisine with every filter, plus a count for each filter option. Typos and partial matches come back flagged "similar" (see "How search matches" below). | **JSON_TABLE** splits the query into words; **REGEXP_REPLACE** normalizes text; **SOUNDEX** for close spellings; **FULLTEXT** `MATCH … AGAINST` for ranking. **EXISTS / NOT EXISTS** for "cited / not cited for pests". **Facets:** each candidate gets a yes/no flag per filter, so one GROUP BY counts "what you'd get if you picked this". Sort via a `CASE` whitelist; LIMIT/OFFSET clamped inside the procedure. |
+| Search suggestions (while typing) | `sp_suggest(q, lat, lng, limit)` | Up to 6 places whose name starts with your words, plus matching cuisines ("th" → Thai) and neighborhoods ("end" → South End) | the same word rules; `GROUP BY … HAVING` so the cuisine test runs once per label instead of once per place |
 | Restaurant page | `sp_establishment_detail(license)` | The card + license info, chain, followers, review average | correlated subqueries, LEFT JOIN |
 | Restaurant timeline | `sp_establishment_history(license)` | Every inspection and violation, newest first | join of 4 tables, ORDER BY severity |
 | "How it compares" | `sp_risk_distribution(neighborhood or NULL)` | Median risk in Boston / in this neighborhood, plus every place's dot | **Median** with `ROW_NUMBER()` and `COUNT(*) OVER ()`: take the middle one or two rows |
@@ -148,6 +149,43 @@ That way every list in the app looks the same and the card SQL exists once.
 The API also runs a few plain statements for accounts, sessions, follows and reviews. They live in
 `backend/src/db/queries.ts`, always with `?` placeholders and always with `AND user_id = ?` on anything
 that belongs to a user.
+
+### How search matches (`sp_search`, `sp_suggest`, `fn_search_key`, `v_search_text`)
+
+Example: someone types **"Burg and Shaw"** looking for *Burg & Shaw*.
+
+1. **Normalize.** `fn_search_key` lower-cases the text, drops apostrophes ("Joe's" → "joes") and turns
+   every other symbol into a space, so "&" becomes a space. The view `v_search_text` applies the same
+   rule to every place's name, and to its "everything" text: name + cuisine + neighborhood + street.
+2. **Split into words.** `JSON_TABLE` turns "burg and shaw" into rows: burg, and, shaw. Filler words
+   (and, the, of, at) are dropped, leaving burg and shaw.
+3. **Tier 1: every word starts a word somewhere.** It works like `' ' || text LIKE '% burg%'`, so
+   "burg" matches "Burg" (and would match "Burger"). Burg & Shaw matches both words, so it's the result.
+   Because the "everything" text includes cuisine and neighborhood, "pizza fenway" works too.
+4. **Tier 2: only if tier 1 found nothing, close spellings.** A word may instead *sound like* a word in
+   the name. `SOUNDEX('pizatalia') = SOUNDEX('pizzatalia') = 'P234'`, with words of 4+ letters and
+   lengths within 2. That's why a typo still finds Pizzatalia. It only runs when needed, because it's the
+   expensive step.
+5. **Tier 3: only if still nothing, similar names.** Places whose name has at least half the real words
+   (3+ letters) are returned. The response says `similar: true`, and the app shows "No exact match,
+   showing similar names".
+6. **Ranking:**
+   - +10 if the name starts with the whole query;
+   - +6 if the name contains the whole query at a word start;
+   - +3 per word found in the name, +1 per word found anywhere, +1 per sound-alike;
+   - plus the FULLTEXT score.
+   With a location, nearer places break ties.
+
+**Safety.**
+- User text is only ever a bound value, never part of the SQL.
+- It's normalized to letters, digits and spaces before matching.
+- A query made only of symbols ("%") is matched *literally*, with LIKE's wildcards escaped, so "%"
+  finds the place literally named "Corner Cafe 100%" and not everything.
+
+**Speed.**
+- Search takes about 1 s; most of that is finding each place's latest result.
+- Suggestions take about 0.2 s. The cuisine part was 2.3 s until its test moved from `WHERE` (which
+  MySQL pushed down to every place) to `HAVING` (once per cuisine label).
 
 ## 6. Triggers (`db/schema/06_triggers.sql`)
 

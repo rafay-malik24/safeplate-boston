@@ -416,8 +416,34 @@ export const paginated = <T extends z.ZodTypeAny>(item: T) =>
     offset: z.number().int().nonnegative(),
   });
 
-/** Search results: a page plus (UI addition) facet counts. */
-export const SearchResponse = paginated(EstablishmentSummary).extend({ facets: SearchFacets.optional() });
+/**
+ * Search results: a page plus (UI addition) facet counts. `similar` = no place matched every word of q, so these
+ * are close spellings or places matching some of the words (the UI says "showing similar names").
+ */
+export const SearchResponse = paginated(EstablishmentSummary).extend({ facets: SearchFacets.optional(), similar: z.boolean().optional() });
+
+/** Suggestions while typing in a search field. The point (optional) is used for this request only, never stored or logged. */
+export const SuggestQuery = z.object({
+  q: z.string().trim().min(1).max(100),
+  lat: z.coerce.number().pipe(Latitude).optional(),
+  lng: z.coerce.number().pipe(Longitude).optional(),
+  limit: Limit(10, 6),
+});
+
+export const SuggestResponse = z.object({
+  /** places whose name matches every word (close spellings when none do), names starting with q first */
+  places: z.array(z.object({
+    licenseNo: LicenseNo,
+    businessName: z.string().max(200),
+    neighborhood: z.string().max(80).nullable(),
+    latestResult: LatestResult.nullable(),
+    distanceM: z.number().nonnegative().nullable(),
+  })),
+  /** cuisine labels starting with q ("th" -> Thai), with their filter group and active place count */
+  cuisines: z.array(z.object({ label: z.string().max(60), group: z.string().max(40), count: z.number().int().nonnegative() })),
+  /** neighborhoods with a word starting with q ("end" -> South End) */
+  neighborhoods: z.array(z.object({ id: z.number().int().positive(), name: z.string().max(80), count: z.number().int().nonnegative() })),
+});
 
 export const CsrfResponse = z.object({ token: z.string() });
 export const HealthResponse = z.object({ status: z.literal("ok"), db: z.enum(["up", "down"]) });
@@ -459,6 +485,8 @@ export type ErrorResponse = z.infer<typeof ErrorResponse>;
 export type SearchSort = z.infer<typeof SearchSort>;
 export type SearchFacets = z.infer<typeof SearchFacets>;
 export type SearchResponse = z.infer<typeof SearchResponse>;
+export type SuggestQuery = z.infer<typeof SuggestQuery>;
+export type SuggestResponse = z.infer<typeof SuggestResponse>;
 export type RiskScope = z.infer<typeof RiskScope>;
 export type MonthlyResults = z.infer<typeof MonthlyResults>;
 export type ViolationCount = z.infer<typeof ViolationCount>;

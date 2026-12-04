@@ -27,6 +27,7 @@ export const routes = {
 
   nearby: { method: "GET", path: "/establishments/nearby", auth: "public", query: S.NearbyQuery, response: z.object({ items: z.array(S.NearbyEstablishment) }) },
   search: { method: "GET", path: "/establishments/search", auth: "public", query: S.SearchQuery, response: S.SearchResponse },
+  suggest: { method: "GET", path: "/establishments/suggest", auth: "public", query: S.SuggestQuery, response: S.SuggestResponse },
   establishment: { method: "GET", path: "/establishments/:licenseNo", auth: "public", params: S.LicenseNoParams, response: S.EstablishmentDetail },
   inspections: { method: "GET", path: "/establishments/:licenseNo/inspections", auth: "public", params: S.LicenseNoParams, response: z.object({ items: z.array(S.Inspection) }) },
   reviews: { method: "GET", path: "/establishments/:licenseNo/reviews", auth: "public", params: S.LicenseNoParams, response: z.object({ items: z.array(S.Review) }) },
