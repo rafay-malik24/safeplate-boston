@@ -24,7 +24,7 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
 ### Architecture (docs/decisions/architecture/)
 | ID | Title | Status |
 |---|---|---|
-| [ADR-001](decisions/architecture/ADR-001-typescript-fastify.md) | TypeScript + Fastify instead of Flask | Accepted |
+| [ADR-001](decisions/architecture/ADR-001-typescript-fastify.md) | TypeScript + Fastify instead of Flask | Superseded by ADR-014 (TypeScript kept) |
 | [ADR-002](decisions/architecture/ADR-002-handwritten-sql.md) | Handwritten SQL, no ORM | Accepted |
 | [ADR-003](decisions/architecture/ADR-003-workspaces-shared-zod.md) | npm workspaces + shared zod schemas | Accepted |
 | [ADR-004](decisions/architecture/ADR-004-responsive-web-pwa.md) | Responsive web app + PWA | Accepted |
@@ -32,11 +32,12 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
 | ADR-006 | Risk score and recovery as views | Phase 3 |
 | ADR-007 | Trigger-based alerts with bulk-load guard | Phase 3 |
 | ADR-008 | Nearby search: bounding box + ST_Distance_Sphere | Phase 3 |
-| ADR-009 | mysql2 pool and prepared statements | Phase 4 |
-| ADR-010 | Server-side sessions, bcrypt 12, CSRF | Phase 4 |
+| ADR-009 | mysql2 pool and prepared statements | Superseded by ADR-014 |
+| ADR-010 | Server-side sessions, bcrypt 12, CSRF | Passwords superseded by ADR-014 (sessions, CSRF kept) |
 | ADR-011 | OpenStreetMap tiles, no tile caching (+ Leaflet wrapper, see log) | Phase 5 |
 | [ADR-012](decisions/architecture/ADR-012-gsap-three-webgl.md) | GSAP + Three.js and the WebGL performance strategy | Accepted |
 | [ADR-013](decisions/architecture/ADR-013-font-licensing-hosting.md) | Font licensing and hosting | Accepted |
+| [ADR-014](decisions/architecture/ADR-014-cloudflare-d1-google.md) | Cloudflare Workers + D1, Google sign-in, guards against a surprise bill | Accepted |
 
 ## Log
 - 2026-11-26 · Project root is C:\Users\rafay\safeplate-boston, not the OneDrive "SafePlate"
@@ -284,3 +285,21 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
     went, and every app test still passes.
   - **Kept:** ADRs, DDRs, DECISIONS, PLAN and the app docs.
   - New docs/images/ holds the README logo, the C4 diagrams and the app screenshots, committed at Rafay's request.
+- 2026-12-13 · **Nearby radius ring** (Rafay: "add like a ring for the radius"): a dashed ring in the primary colour
+  around the search point with its distance on the top edge; the map fits the ring. Decorative (the header already
+  says "Within ½ mile of …").
+- 2026-12-13 · **Course done; launch on Cloudflare** (Rafay). The MySQL/Fastify version is tagged `course-final` and
+  removed from main. Picks: Workers Paid, Google sign-in only, Google Maps replacing Leaflet (OSM kept as the
+  fallback), strong cost guards. Record: ADR-014. Smaller calls:
+  - **Search ranking:** "McDonald's" now counts as an exact word match for "mcdonalds" (apostrophes dropped from
+    the search keys), so those places rank first; MySQL's FULLTEXT ranked them lower. Kept as an improvement.
+  - **Ties** (identical names in suggestions, equal scores in the risk comparison) now have a fixed order;
+    MySQL's was arbitrary.
+  - **/register** stays as a route but opens /login: the first Google sign-in creates the account.
+  - **Sample data** (dev:mock) has no Google, so the sign-in screen shows two labelled demo buttons there.
+  - **Local dev origin** is http://localhost:5173 (Vite proxies /api to wrangler dev on :8787), so the Origin
+    check and the Google redirect URI match the page.
+  - **Public GETs** carry `Cache-Control: public, max-age=60`; session-aware routes stay `no-store`.
+  - **Google map**: one Map object kept per visit (each new Map is a billed load), recreated only when the theme
+    changes (the dark scheme is fixed at creation); pins stay pointer-only, the list is the accessible way to pick.
+  - **Licenses:** Wrangler's local simulator depends on sharp's LGPL libvips binaries; dev-only, never shipped.

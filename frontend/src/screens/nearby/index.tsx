@@ -17,7 +17,7 @@ import { useNearby } from "../../data";
 import { useAreaPoint } from "./point";
 import { Button, ChipMulti, EmptyState, Icon, PlacePhoto, ResultMark } from "../../ui";
 import { gsap, LIFT_PX, useGSAP } from "./ease";
-import { PinMap } from "./PinMap";
+import { NearbyMap } from "./NearbyMap";
 import { catOf, fmt, hasPoint, nameOf, photoOf, type Place } from "./places";
 import { StoreSheet } from "./StoreSheet";
 import "./nearby.css";
@@ -304,7 +304,7 @@ export default function NearbyScreen() {
   );
 
   const map = origin ? (
-    <PinMap
+    <NearbyMap
       places={places}
       origin={origin}
       showOrigin={!ap.centre}
@@ -321,7 +321,7 @@ export default function NearbyScreen() {
       className="nb-map--fill"
     >
       {!phone && sel ? <InfoCard key={sel.licenseNo} p={sel} fromLabel={fromLabel} reducedMotion={reducedMotion} onClose={closeInfo} onOpen={() => openRecord(sel, cards.current.get(sel.licenseNo) ?? null)} /> : null}
-    </PinMap>
+    </NearbyMap>
   ) : null;
 
   return (

@@ -1,84 +1,83 @@
 # SafePlate Boston: Security Controls
 
 Baseline: OWASP Top 10 (2021/2025) and OWASP ASVS 4.0 Level 1. Each control lists the threat it
-addresses, where it lives, and how it is verified. Status: **P** = planned (phase), **✓** = done.
+addresses, where it lives, and how it is verified. Stack since 2026-12-13: one Cloudflare Worker (Hono) on D1,
+Google sign-in (docs/DEPLOY.md). The MySQL/Fastify controls of the course version are at tag `course-final`.
 
 ## Database access
-| # | Control | Protects against | Where | Verified by | Status |
-|---|---|---|---|---|---|
-| D1 | Parameterized queries only (`?` + `pool.execute`; `executemany` in ETL) | SQL injection (A03) | backend/src/db, etl/ | SQLi tests on search/filters | ✓ P4 |
-| D2 | Identifier whitelists (procedure names, ORDER BY) | Injection via identifiers | backend/src/db/queries.ts, sp_search CASE | Code review + tests | ✓ P4 |
-| D3 | `multipleStatements: false` | Stacked-query injection | pool config | Config test | ✓ P4 |
-| D4 | Least privilege: API = `safeplate_app` (SELECT/INSERT/UPDATE/DELETE/EXECUTE on safeplate.*); ETL/DDL = `safeplate_migrator` | Blast radius of a compromise (A01/A05) | db/setup/00_users.sql | `SHOW GRANTS` check | ✓ P3 |
-| D5 | Pagination and limits inside procedures; capped page sizes | Resource exhaustion | db/schema/05_procedures.sql | Tests | ✓ P3/P4 |
-
-## Secrets
-| # | Control | Protects against | Where | Verified by | Status |
-|---|---|---|---|---|---|
-| S1 | No hardcoded credentials (code, tests, seeds); everything from .env | Credential leaks (A07) | all | grep in review; .gitignore | ✓ P1 policy |
-| S2 | Env validated with zod at startup, fail fast | Misconfiguration (A05) | backend/src/env.ts | Startup test | ✓ P4 |
-| S3 | .env, option files, certs gitignored; `.env.example` placeholders only | Secret commits | .gitignore | git check | ✓ P1 |
-| S4 | Admin created by seed script from SEED_ADMIN_* env | Default credentials | scripts/seed-admin | Manual | ✓ P4 |
-| S5 | DB CLI uses a generated, gitignored option file (no password on argv) | Password exposure in process list/history | scripts/db-reset | Manual | ✓ P3 |
-
-## Passwords
-| # | Control | Protects against | Where | Verified by | Status |
-|---|---|---|---|---|---|
-| P1 | bcrypt, saltRounds 12; hashes start `$2b$12$` | Offline cracking (A02) | auth plugin | Test asserts prefix | ✓ P4 |
-| P2 | Reject passwords > 72 UTF-8 bytes; min 12 chars | Silent truncation; weak passwords | shared/src/schemas.ts | Tests | ✓ schema P1 / P4 test |
-| ✓ P3 | One generic login error + bcrypt.compare against a dummy hash for unknown emails | Account enumeration (timing) | auth plugin | Test | ✓ P4 |
-
-## Encryption
-| # | Control | Protects against | Where | Status |
+| # | Control | Protects against | Where | Verified by |
 |---|---|---|---|---|
-| E1 | Passwords hashed, never encrypted; no gratuitous field encryption | Reversible password storage | — | ✓ policy |
-| E2 | If ever needed: AES-256-GCM, 32-byte env key, fresh 12-byte IV, store IV+tag+ciphertext, verify tag; never CBC-without-MAC/ECB/reused IV | Weak crypto (A02) | backend/src/crypto.ts (only if needed) | not needed yet |
+| D1 | Bound parameters only (`?`); a list is ONE JSON parameter read with `json_each`; no SQL built from user text | SQL injection (A03) | worker/src/data/sql.ts, src/db.ts | Review; tests send hostile search text |
+| D2 | Sort orders and filters are zod enums mapped to fixed code paths | Injection via identifiers | shared/src/schemas.ts, src/data/catalog.ts | Tests |
+| D3 | Writes that belong together go in one D1 batch (a transaction) | Half-written state | src/routes/admin.ts, src/session.ts | Tests |
+| D4 | Page sizes and list caps in the schemas (follows ≤ 500 per account, alerts ≤ 100 per read) | Resource exhaustion | shared/src/schemas.ts, src/routes/me.ts | Tests |
 
-## Sessions and authentication
-| # | Control | Protects against | Where | Verified by | Status |
-|---|---|---|---|---|---|
-| A1 | Random 32-byte token cookie: HttpOnly, SameSite=Lax, Secure in prod, no Domain | Token theft via XSS; cross-site sends | auth plugin | Test cookie flags | ✓ P4 |
-| A2 | USER_SESSION stores only SHA-256(token) | DB leak → session hijack | 01_tables.sql | Review | ✓ P3/P4 |
-| A3 | New session on login; logout deletes it | Session fixation | auth plugin | Test | ✓ P4 |
-| A4 | 7-day idle, 30-day absolute expiry | Long-lived stolen sessions | auth plugin | Test | ✓ P4 |
-| A5 | CSRF token on every state-changing route + Origin must equal APP_ORIGIN | CSRF (A01) | csrf hook | Tests (missing token, foreign Origin) | ✓ P4 |
-| A6 | Server-side authorization on every route; role checks (owner/admin) | Broken access control (A01) | route preHandlers | 401/403 tests | ✓ P4 |
-| A7 | Object-level checks: `WHERE alert_id = ? AND user_id = ?` | IDOR | queries.ts | User A vs B tests | ✓ P4 |
+## Secrets and settings
+| # | Control | Protects against | Where | Verified by |
+|---|---|---|---|---|
+| S1 | No secrets in code, tests or config: Worker secrets via `wrangler secret put`; local `worker/.dev.vars` gitignored; `.dev.vars.example` placeholders only | Credential leaks (A07) | wrangler.jsonc, .gitignore | git check |
+| S2 | Settings validated with zod on first use; errors name the setting, never its value; placeholders refused | Misconfiguration (A05) | src/env.ts | Tests |
+| S3 | The admin role comes only from ADMIN_EMAILS, re-applied at every sign-in (removing an e-mail demotes it) | Privilege escalation | src/routes/auth.ts | Tests |
+| S4 | The Google Maps key is a browser key: referrer- and API-restricted, with a daily quota | Key theft → bill | docs/DEPLOY.md | Manual (Cloud Console) |
 
-## Abuse and input
-| # | Control | Protects against | Where | Verified by | Status |
-|---|---|---|---|---|---|
-| I1 | @fastify/rate-limit: ~5/min/IP on register + login, per-account backoff; moderate global limit | Brute force, credential stuffing | app.ts | Rate-limit tests | ✓ P4 |
-| I2 | zod on every input: types, lengths (review ≤ 2,000), lat/lng ranges, radius + page caps, enums | Injection, abuse, crashes | shared/src/schemas.ts | Tests | ✓ schemas P1 / P4 |
-| I3 | Request body size limit | Memory exhaustion | Fastify bodyLimit | Test | ✓ P4 |
-| I4 | Plain-text rendering only; no dangerouslySetInnerHTML | Stored XSS (A03) | frontend | Lint/grep | ✓ P1 |
+## Sign-in (Google OpenID Connect)
+| # | Control | Protects against | Where | Verified by |
+|---|---|---|---|---|
+| O1 | Authorization code flow with PKCE (S256); client secret only server-side | Code interception | src/routes/auth.ts | Tests |
+| O2 | `state` and `nonce` in a 10-minute HttpOnly cookie signed with HMAC (HKDF key from SESSION_SECRET); `state` must match; the cookie is cleared on use | Login CSRF, replay | src/routes/auth.ts, src/crypto.ts | Tests: wrong state, forged/missing cookie |
+| O3 | ID token from Google's token endpoint over TLS; `iss`, `aud`, `exp`, `nonce`, `email_verified` checked | Token substitution, unverified e-mail | src/routes/auth.ts | Tests for each claim |
+| O4 | Accounts keyed by Google's `sub`, never by e-mail | Account takeover via e-mail reuse | d1/schema.sql APP_USER | Tests |
+| O5 | `returnTo` limited to same-site paths (no `//`, `\`, schemes, control characters, /api, /login) | Open redirect | safeReturnTo | Tests |
+| O6 | No passwords anywhere (none stored, none sent to SafePlate) | Credential stuffing, hash leaks | — | design |
+| O7 | `/auth/dev` (sign in without Google) exists only with DEV_LOGIN=1 on an `http://localhost` origin | Backdoor in production | src/env.ts | Test |
+
+## Sessions
+| # | Control | Protects against | Where | Verified by |
+|---|---|---|---|---|
+| A1 | Random 32-byte token cookie: HttpOnly, SameSite=Lax, Path=/, no Domain; `__Host-` prefix + Secure on HTTPS | Token theft via XSS; cross-site sends | src/session.ts | Tests (flags) |
+| A2 | USER_SESSION stores only SHA-256(token) | DB leak → session hijack | d1/schema.sql | Review |
+| A3 | A new session on every sign-in (the old one deleted); logout deletes it | Session fixation | src/session.ts | Tests |
+| A4 | 7-day idle, 30-day absolute expiry, both checked in SQL | Long-lived stolen sessions | src/session.ts | Review |
+| A5 | Every POST/DELETE: Origin (or Referer) must equal APP_ORIGIN, and X-CSRF-Token must be the HMAC of the session hash | CSRF (A01) | src/app.ts, src/session.ts | Tests: no token, anonymous token, foreign/missing Origin |
+| A6 | Auth and role checks from the shared route table on every route | Broken access control (A01) | src/route.ts | 401/403 tests |
+| A7 | Object-level checks: `WHERE alert_id = ? AND user_id = ?`, etc. | IDOR | src/routes/me.ts | User A vs B tests |
+
+## Abuse, input and cost
+| # | Control | Protects against | Where | Verified by |
+|---|---|---|---|---|
+| I1 | Rate limits (Workers binding, per Cloudflare location): 300/min per IP on the API, 10/min per IP on Google sign-in, 30/min per user on writes; 429 + Retry-After | Brute force, scraping, bill run-up | wrangler.jsonc, src/app.ts | Tests |
+| I2 | zod on every input: types, lengths (review ≤ 2,000), lat/lng ranges, radius and page caps, enums; every response checked against its schema too | Injection, abuse, data leaks | shared/src/schemas.ts, src/route.ts | Tests |
+| I3 | JSON only (415 otherwise); 32 KB body limit (256 KB on the admin route) | Memory exhaustion | src/route.ts | Tests |
+| I4 | Plain-text rendering only; no dangerouslySetInnerHTML | Stored XSS (A03) | frontend | grep |
+| C1 | CPU cap 200 ms per request; sampled logs (10%) | Runaway cost | wrangler.jsonc | config |
+| C2 | Spend guard: cron every 10 min estimates this cycle's overage from the Analytics API and, at BUDGET_USD, answers 503 and switches workers.dev off | A surprise bill | src/guard.ts | Tests (math, trip, failed read never trips) |
 
 ## Headers and transport
-| # | Control | Protects against | Status |
+| # | Control | Protects against | Where |
 |---|---|---|---|
-| H1 | @fastify/helmet CSP: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; media-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'. (The Fontshare hosts from ADR-013 were dropped with the lab's type pairings; the app self-hosts Geologica and SUSE Mono.) | XSS, clickjacking, data exfiltration | ✓ P4 |
-| H2 | HSTS (prod), X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin (keeps a Referer for OSM) | Downgrade, MIME sniffing, referrer leaks | ✓ P4 |
-| H3 | CORS off (same-origin); if ever needed: strict allowlist, never `*` with credentials | Cross-origin data theft | ✓ design |
-| H4 | HTTPS in production | Eavesdropping | P6 |
+| H1 | Pages (`frontend/public/_headers`): CSP `default-src 'self'`; scripts only from self and Google Maps' hosts, never inline (`'unsafe-eval'` and inline styles only because Google Maps documents them as needed); images from self, OSM tiles and Google; `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`; Permissions-Policy allows geolocation for the site only | XSS, clickjacking, data exfiltration | _headers |
+| H2 | API: CSP `default-src 'none'; frame-ancestors 'none'`, `Cache-Control: no-store` (public data: `public, max-age=60`), nosniff, Referrer-Policy no-referrer, X-Frame-Options DENY, CORP/COOP same-origin | Sniffing, framing, caching of private data | src/app.ts |
+| H3 | HSTS; HTTPS only on workers.dev | Downgrade, eavesdropping | src/app.ts, _headers |
+| H4 | No CORS (same origin) | Cross-origin data theft | design |
 
 ## Privacy and logging
-| # | Control | Protects against | Status |
-|---|---|---|---|
-| L1 | Location used only for its request; never stored or logged (nearby query params redacted from logs) | Location tracking | ✓ P4/P5 |
-| L2 | pino redacts password, cookie, set-cookie, authorization, token, csrf fields | Secrets in logs (A09) | ✓ P4 |
-| L3 | DELETE /me cascades to sessions, follows, alerts, reviews | Data retention | ✓ P3/P4 |
-| L4 | Service worker never caches /api user data or map tiles | Data left on shared devices | P6 |
+| # | Control | Protects against |
+|---|---|---|
+| L1 | Location used only for its request; never stored or logged (logs carry route names, never query strings or bodies) | Location tracking |
+| L2 | Logs never include cookies, tokens, secrets, request bodies or ID tokens | Secrets in logs (A09) |
+| L3 | DELETE /me cascades to sessions, follows, alerts and reviews | Data retention |
+| L4 | Google gets only the sign-in exchange and, with the Maps key, map requests (privacy page says so) | Undisclosed sharing |
 
 ## Dependencies
-| # | Control | Status |
-|---|---|---|
-| X1 | Lockfiles committed; `npm audit --omit=dev` and `pip-audit` show no high/critical before each phase commit | every phase |
-| X2 | Only needed packages; licenses MIT/ISC/BSD/Apache-2.0 (fonts OFL); THIRD_PARTY_LICENSES.md regenerated | every phase |
+| # | Control |
+|---|---|
+| X1 | Lockfile committed; `npm audit --omit=dev` before each batch |
+| X2 | Licenses MIT/ISC/BSD/Apache-2.0 (fonts OFL); THIRD_PARTY_LICENSES.md regenerated. Wrangler's local simulator pulls sharp's LGPL libvips binaries: dev-only, never shipped |
 
-## Security tests (Vitest, Phase 4)
-1. SQL injection strings in search and filters return normal results, never errors or extra rows.
-2. User A cannot read, mark, or delete user B's alerts, follows, or reviews.
-3. Protected routes: 401 without a session, 403 for the wrong role.
-4. State-changing requests without a valid CSRF token, or with a foreign Origin, are rejected.
-5. Login and register rate limits trigger.
-6. Passwords < 12 chars or > 72 bytes rejected; stored hashes start with `$2b$12$`.
+## Security tests (Vitest: `npm run test:api`, worker/test/)
+1. 401 without a session, 403 for the wrong role; the admin role only from ADMIN_EMAILS.
+2. CSRF: no token, a signed-out token, a foreign or missing Origin are all refused.
+3. User A can't read, mark or remove user B's alerts or follows.
+4. Google callback refuses a wrong state, a missing or forged flow cookie, a wrong nonce, audience, issuer or expiry, an unverified e-mail; `returnTo` never leaves the app.
+5. Session cookie flags; DELETE /me removes the account and everything it owns.
+6. Kill flag → 503; rate limit → 429; spend-guard math and trip.

@@ -1,5 +1,9 @@
 # SafePlate Boston: every query, in plain English
 
+> This guide covers the **course version** (MySQL), frozen at tag `course-final`; its file paths point there. The
+> live app runs on Cloudflare D1 (ADR-014): the same formulas, computed once per data load in
+> `worker/src/data/derive.ts` and `snapshots.ts`.
+
 This guide is for explaining the database to someone else (a TA, a classmate, a teammate). Each entry says
 what question the SQL answers, how it does it, and which SQL features it shows off. File names point to
 the real code.

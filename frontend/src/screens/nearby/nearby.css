@@ -161,3 +161,9 @@
 @keyframes nb-ring-in { from { opacity: 0; } }
 .nb-rm .nb-ring, .nb-rm .nb-ring-tag__t { animation: none; }
 .nb-rm .nb-marker.is-hot .nb-pin { transform: none; }
+/* Google Maps (GooglePinMap): the kept map element, pins anchored at their tip, centred dot + ring tag */
+.nb-gmap { position: absolute; inset: 0; background: var(--ui-surface-2); }
+.nb-map--google :focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.nb-gm-pin { width: 36px; height: 48px; margin-bottom: -2px; cursor: pointer; pointer-events: auto; }
+.nb-gm-centre { position: relative; width: 0; height: 0; overflow: visible; }
+.nb-gm-centre.nb-you > svg { position: absolute; left: -15px; top: -15px; }

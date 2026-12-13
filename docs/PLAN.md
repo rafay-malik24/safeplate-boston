@@ -4,6 +4,9 @@ Read this first in every session. Each phase ends with a ≤10-line summary, upd
 its decision records (docs/decisions/), and a git commit. Rafay runs /clear between phases.
 
 ## Resume notes (update as you go)
+- 2026-12-13: **Course done; launching on Cloudflare** (ADR-014, docs/DEPLOY.md). Current phase: **7 (launch)**. The MySQL
+  version is frozen at tag `course-final`. Next: Rafay's one-time setup (Workers Paid, workers.dev subdomain, Google
+  OAuth client + Maps key + quota, spend-guard API token), then create D1, import, set secrets, deploy.
 - 2026-12-04: main carries only the app. The effects lab, design research, research tooling and phase briefs
   are archived on branch `archive/effects-lab`; the Lottie trial was declined (branch `lottie-trial` kept, unmerged).
   Notes below that mention design-lab/, research/ or /fx refer to that archive.
@@ -181,3 +184,18 @@ Rafay's review, 2026-12-03:
 - [ ] Later: settings API for the email-alert preference, forgot/change password, download my data
 - [ ] Landing page (E01 preloader, E14 wheel, F1b) when Rafay says
 - [ ] Final pass vs docs/SECURITY.md, docs/ACCESSIBILITY.md, and 4.10 licenses/legal; commit
+
+## Phase 7: launch on Cloudflare (2026-12-13, ADR-014)
+- [x] Nearby radius ring (dashed, distance on the top edge, map fits it)
+- [x] D1 schema + lookups (d1/), ETL `--sqlite`, d1-build (derive + snapshots + export); parity with MySQL measured
+- [x] Worker API on Hono (all routes), sessions, CSRF, Google OIDC (PKCE), admin role from ADMIN_EMAILS
+- [x] Cost guards: rate limits, CPU cap, sampled logs, spend guard (cron) + kill flag
+- [x] Frontend: Continue with Google, demo sign-in on sample data, copy (account, privacy, terms)
+- [x] Worker tests (Vitest + local D1, 30 pass); Playwright suites updated; MySQL code removed from main
+- [x] Google Maps on Nearby (lazy, one map per visit, OSM fallback) + page CSP (_headers)
+- [x] Docs: DEPLOY, SECURITY, README, CLAUDE, ADR-014
+- [ ] Rafay: Workers Paid + subdomain; Google OAuth client; Maps key (referrer + API restriction, daily quota), Map ID; CF API token
+- [ ] Create D1, import, set secrets, APP_ORIGIN + BILLING_DAY, deploy; check sign-in, the map and the guard's log line
+- [ ] Monthly data refresh that keeps users' rows (upsert places, insert new inspections so followers get alerts, derive, snapshots)
+- [ ] Retake README screenshots (sign-in screen changed); re-render or retire the course C4 diagrams
+- [ ] Custom domain (Cache API + WAF rules), then edge caching for public GETs

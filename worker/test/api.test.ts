@@ -30,6 +30,17 @@ describe("public data", () => {
     expect(sug.places[0].latestResult).not.toBeNull();
   });
 
+  it("hostile search text is just text: normal answers, never errors or extra rows", async () => {
+    for (const q of ["' OR 1=1 --", "\"); DROP TABLE ESTABLISHMENT; --", "%", "_", "*", "\\", "harbor' UNION SELECT * FROM APP_USER --"]) {
+      const r = await h.req(`/establishments/search?q=${encodeURIComponent(q)}&limit=50`);
+      expect(r.status, q).toBe(200);
+      expect((await json(r)).items.length, q).toBeLessThanOrEqual(3);
+      const s = await h.req(`/establishments/suggest?q=${encodeURIComponent(q)}`);
+      expect([200, 400], q).toContain(s.status);
+    }
+    expect((await h.env.DB.prepare("SELECT COUNT(*) AS n FROM ESTABLISHMENT").first<{ n: number }>())?.n).toBe(3);
+  });
+
   it("detail carries the derived latest result and risk", async () => {
     const d = await json(await h.req("/establishments/L-1"));
     expect(d.latestResult).toMatchObject({ code: "HE_Fail", category: "fail", violationCount: 2 });

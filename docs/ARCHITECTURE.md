@@ -1,5 +1,15 @@
 # SafePlate Boston: Architecture
 
+> **Since 2026-12-13 the app runs on Cloudflare** (ADR-014): one Worker (Hono) serves the static React build and
+> `/api/v1` from a D1 (SQLite) database; Google OpenID Connect is the only sign-in; Google Maps draws Nearby (Leaflet/OSM
+> as the fallback). Derived values are written per data load (`worker/src/data/derive.ts`) and data-wide answers are
+> JSON snapshots, because D1 bills by rows read. Deploy, costs and the spend guard: [DEPLOY.md](DEPLOY.md). Controls:
+> [SECURITY.md](SECURITY.md).
+>
+> The sections below describe the **course version** (MySQL views, procedures, Fastify), frozen at tag `course-final`.
+> The schema (4.2), the ETL (4.3), the trigger and the risk and recovery definitions (4.4) still describe the same data
+> and formulas; the MySQL connection layer (4.5), the Fastify API (4.6) and the password sign-in in 4.8 are history.
+
 Status: database, ETL, API and app built and wired (2026-12-03); PWA/Lighthouse polish next. Each phase fills in its part and
 records decisions in docs/decisions/architecture/ (ADR-xxx).
 
