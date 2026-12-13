@@ -130,7 +130,46 @@ You'll see the site offline (workers.dev off) and, in the Worker logs, `SPEND GU
 - `npm run dev:mock` runs the app on sample data with no server.
 - `npm run test:api` runs the Worker tests (a local D1 through wrangler).
 
+## Refreshing the City data
+
+Analyze Boston offers no feed SafePlate may poll. Its robots.txt disallows `/api/` and `/datastore/`, and its dataset
+pages answer scripts with a Turnstile challenge (checked 2026-12-13). So a person downloads the files in a browser,
+and everything after that is one command. On the 1st of each month a GitHub Action opens a reminder issue
+(`.github/workflows/data-refresh-reminder.yml`).
+
+1. Download both CSVs into `data/raw/`. See step 2 of "Run it locally" in the README.
+2. Run `npm run d1:refresh -- --dry-run`. It builds the data (ETL → derive → snapshots), compares the build with the
+   live database and prints what would change. Nothing is written.
+3. Run `npm run d1:refresh`. It does the same, applies the changes, then plans again to confirm nothing is left.
+
+What the refresh does (`worker/scripts/refresh-core.ts`):
+- It reads a slice of the live database: places, chains, violation types, snapshots, and the inspections of the
+  last 4 months with a fingerprint of their violations. It writes only rows that changed, matched on natural keys.
+  Live row ids stay the same, so links keep working.
+- New inspections go in through the alerts trigger, so followers of a place that fails get an alert.
+- It never deletes City rows a user could point at. A place missing from the new files is marked Inactive. An
+  inspection missing from them stays. It never touches accounts, follows, reviews, alerts or sessions.
+- It stops without writing anything if any of these is true:
+  - the new files are older than the live data;
+  - the inspections file has under 98% of the last load's rows;
+  - active places drop below 90%;
+  - the change is unexpectedly large: over 10,000 new inspections or 6,000 changed places.
+
+  After reading the summary, `--allow-large` lets you go past the last three checks.
+- Every statement is safe to run twice. If an apply stops halfway, run it again.
+- The live database pauses queries for the second or two the import takes.
+
+Cost: a refresh reads about 30,000 rows from D1 and writes only what changed, usually a few thousand rows. That's a
+fraction of a cent even beyond the included amounts. It runs on your computer with your wrangler login, so it needs
+no new keys.
+
+Options:
+- `--skip-build` reuses `data/build/safeplate.sqlite`.
+- `--local` targets the wrangler dev database. Add `--persist-to DIR` to target a copy of it.
+- `--window-days N` sets how far back inspections are re-checked (default 120). A City correction to an older
+  inspection is missed unless you rerun with a bigger window, such as `--window-days 10000`. That reads more but is
+  still cheap.
+
 ## Not done yet
 
-- **Monthly City data refresh.** `d1-data.sql` loads an empty database. A refresh must keep users' follows and reviews: upsert places, insert only new inspections so followers get alerts, then derive and snapshot again. That path still has to be built.
 - **Custom domain.** With one, the Cache API and WAF rules become available. workers.dev doesn't offer either.

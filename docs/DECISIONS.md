@@ -303,3 +303,21 @@ status or changed lines are edited. Reversals mark the old record "Superseded by
   - **Google map**: one Map object kept per visit (each new Map is a billed load), recreated only when the theme
     changes (the dark scheme is fixed at creation); pins stay pointer-only, the list is the accessible way to pick.
   - **Licenses:** Wrangler's local simulator depends on sharp's LGPL libvips binaries; dev-only, never shipped.
+- 2026-12-13 · **City data refresh** (Rafay: "set that up then and make sure it isn't something that I could get
+  charged a lot for"). Analyze Boston can't be polled: robots.txt disallows `/api/` and `/datastore/` (Crawl-delay 10),
+  and the dataset pages answer scripts with a Turnstile challenge (`x-opengov-turnstile: required`). We don't get around
+  either. So the download stays manual and `npm run d1:refresh` does everything after it. It diffs a fresh build against
+  the live D1 on natural keys and writes only what changed. Live ids are kept; new inspections fire the alerts trigger;
+  City rows are never deleted (missing places → Inactive). It stops on older data, a cut-short file (under 98% of the
+  last load's rows, under 90% of active places) or an unexpectedly large change. A monthly GitHub issue is the
+  reminder. If the City grants automated access, the same command can run in CI. Smaller calls:
+  - Inspections are re-checked over a 120-day window, which is where the City adds and corrects. Older corrections
+    need `--window-days`.
+  - The recovery snapshot's internal inspection ids come from the build, so they don't match the live database's ids.
+    The API drops them before responding, so this is harmless. `latest_inspection_id` is re-pointed by
+    (license, time).
+  - The Free plan was ruled out by measurement. Building the catalog takes 25–115 ms of CPU against Free's 10 ms limit,
+    and the first import is millions of rows written against Free's 100,000 a day.
+  - The root `d1:build` script now passes its flags through (`npm run d1:build -- --skip-etl`), which it silently
+    didn't before.
+

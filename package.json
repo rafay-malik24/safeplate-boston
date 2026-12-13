@@ -23,8 +23,9 @@
     "licenses": "node scripts/licenses.mjs",
     "audit:prod": "npm audit --omit=dev",
     "test:e2e": "node frontend/scripts/e2e-real.mjs",
-    "d1:build": "npm run d1:build -w @safeplate/worker",
+    "d1:build": "npm run d1:build -w @safeplate/worker --",
     "d1:local": "npm run d1:local -w @safeplate/worker",
+    "d1:refresh": "npm run d1:refresh -w @safeplate/worker --",
     "deploy": "npm run build && npm run deploy -w @safeplate/worker"
   },
   "devDependencies": {

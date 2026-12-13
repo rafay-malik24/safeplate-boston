@@ -6,7 +6,9 @@ its decision records (docs/decisions/), and a git commit. Rafay runs /clear betw
 ## Resume notes (update as you go)
 - 2026-12-13: **Course done; launching on Cloudflare** (ADR-014, docs/DEPLOY.md). Current phase: **7 (launch)**. The MySQL
   version is frozen at tag `course-final`. Next: Rafay's one-time setup (Workers Paid, workers.dev subdomain, Google
-  OAuth client + Maps key + quota, spend-guard API token), then create D1, import, set secrets, deploy.
+  OAuth client + Maps key + quota, spend-guard API token), then import, set secrets, deploy. D1 `safeplate` exists
+  (ENAM, schema + lookups applied); the data import waits for Workers Paid (over the Free plan's daily writes).
+  City data refresh: `npm run d1:refresh` after a browser download (Analyze Boston blocks scripts).
 - 2026-12-04: main carries only the app. The effects lab, design research, research tooling and phase briefs
   are archived on branch `archive/effects-lab`; the Lottie trial was declined (branch `lottie-trial` kept, unmerged).
   Notes below that mention design-lab/, research/ or /fx refer to that archive.
@@ -195,7 +197,9 @@ Rafay's review, 2026-12-03:
 - [x] Google Maps on Nearby (lazy, one map per visit, OSM fallback) + page CSP (_headers)
 - [x] Docs: DEPLOY, SECURITY, README, CLAUDE, ADR-014
 - [ ] Rafay: Workers Paid + subdomain; Google OAuth client; Maps key (referrer + API restriction, daily quota), Map ID; CF API token
-- [ ] Create D1, import, set secrets, APP_ORIGIN + BILLING_DAY, deploy; check sign-in, the map and the guard's log line
-- [ ] Monthly data refresh that keeps users' rows (upsert places, insert new inspections so followers get alerts, derive, snapshots)
+- [x] D1 `safeplate` created (ENAM) with schema + lookups
+- [ ] Import the data, set secrets, APP_ORIGIN + BILLING_DAY, deploy; check sign-in, the map and the guard's log line
+- [x] City data refresh that keeps users' rows: `npm run d1:refresh` (diff on natural keys, alerts fire, guards; 6 tests +
+      a stale-copy run on the full data); monthly reminder issue. Download stays manual (robots.txt + Turnstile)
 - [ ] Retake README screenshots (sign-in screen changed); re-render or retire the course C4 diagrams
 - [ ] Custom domain (Cache API + WAF rules), then edge caching for public GETs

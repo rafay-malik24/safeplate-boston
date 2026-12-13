@@ -22,7 +22,8 @@ never both on one element (ADR-012).
 - shared/ zod schemas + types for every API request/response (used by the worker and frontend)
 - frontend/ React app (screens in src/screens, UI kit in src/ui, API client + sample data in src/data, photos in src/media)
 - worker/ Cloudflare Worker: src/ (app, routes, session, Google sign-in, guard.ts spend guard, data/ derive + catalog +
-  snapshots), scripts/d1-build.ts, test/ (Vitest on a local D1), wrangler.jsonc · d1/ schema.sql + lookups.sql
+  snapshots), scripts/ (d1-build, d1-refresh + refresh-core: new CSVs → live D1 keeping users' rows), test/ (Vitest on
+  a local D1), wrangler.jsonc · d1/ schema.sql + lookups.sql · .github/workflows/ (monthly data-refresh reminder issue)
 - etl/ Python loader (`--sqlite PATH` for the D1 build) + mapping CSVs
 - docs/ DEPLOY, ARCHITECTURE, QUERIES (course version), SECURITY, ACCESSIBILITY, DESIGN_SYSTEM, DECISIONS (+ decisions/ ADRs, DDRs), PLAN,
   IMAGE_CREDITS, THIRD_PARTY_LICENSES, images/ (logo, C4 diagrams, screenshots)
@@ -83,7 +84,8 @@ never both on one element (ADR-012).
 
 ## Commands
 `npm install` · `npm run dev` (wrangler dev :8787 on the local D1 + app http://localhost:5173) · `npm run dev:mock` (app on
-sample data) · `npm run d1:build` (ETL → derive → snapshots → data/build/) · `npm run d1:local` · `npm run typecheck` ·
+sample data) · `npm run d1:build` (ETL → derive → snapshots → data/build/) · `npm run d1:local` ·
+`npm run d1:refresh` (after downloading new CSVs: diff + apply to the live D1; `-- --dry-run` first) · `npm run typecheck` ·
 `npm run build` · `npm run test:api` (Worker, Vitest + local D1) · `npm run test:a11y` · `npm run test:e2e` (real stack) ·
 `npm run licenses` · `npm run deploy`. Deploy guide: docs/DEPLOY.md.
 

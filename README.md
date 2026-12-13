@@ -264,6 +264,7 @@ Cloudflare: [docs/DEPLOY.md](docs/DEPLOY.md).
 |---|---|
 | `npm run dev` / `npm run dev:mock` | App + Worker on the local D1 / app only on sample data |
 | `npm run d1:build` · `npm run d1:local` | Build the data from the City CSVs · load it into the local D1 |
+| `npm run d1:refresh` | Update the live data from newly downloaded CSVs, keeping every account, follow and review (`-- --dry-run` to preview; [docs/DEPLOY.md](docs/DEPLOY.md#refreshing-the-city-data)) |
 | `npm run typecheck` · `npm run build` | TypeScript checks · production build |
 | `npm run test:api` | Worker API + security tests (a throwaway local D1) |
 | `npm run test:a11y` | Browser tests with axe accessibility checks, desktop + phone (sample data) |

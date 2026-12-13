@@ -1,0 +1,45 @@
+# Opens a "refresh the City data" issue on the 1st of each month (and closes last month's).
+# The refresh itself can't run here: Analyze Boston's robots.txt disallows /api/ and its pages answer scripts with
+# a Turnstile challenge, so the download is done by a person in a browser (docs/DEPLOY.md, "Refreshing the City data").
+# Cost: a few seconds of Actions time a month. No secrets; only the built-in token, allowed to write issues.
+name: City data refresh reminder
+
+on:
+  schedule:
+    - cron: "17 13 1 * *" # 13:17 UTC on the 1st (morning in Boston)
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: data-refresh-reminder
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Open this month's reminder
+        run: |
+          gh label create data-refresh --color 0E8A16 --description "Monthly City data refresh" 2>/dev/null || true
+          for n in $(gh issue list --label data-refresh --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Replaced by this month's reminder."
+          done
+          cat > "$RUNNER_TEMP/body.md" <<'EOF'
+          Time to bring SafePlate's City data up to date. About 5 minutes:
+
+          1. In your browser, download both CSVs from Analyze Boston into `data/raw/`:
+             - [Food Establishment Inspections](https://data.boston.gov/dataset/food-establishment-inspections) → `data/raw/food_inspections.csv`
+             - [Active Food Establishment Licenses](https://data.boston.gov/dataset/active-food-establishment-licenses) → `data/raw/active_licenses.csv`
+          2. From the repo root: `npm run d1:refresh -- --dry-run` and read the summary.
+          3. If it looks right: `npm run d1:refresh`. It adds only new and changed rows, keeps every account, follow and
+             review, and sends follower alerts for new fails. It stops on its own if a download looks cut short.
+
+          Close this issue when done. Details: docs/DEPLOY.md, "Refreshing the City data".
+          EOF
+          gh issue create --label data-refresh --title "Refresh the City data ($(date -u '+%B %Y'))" --body-file "$RUNNER_TEMP/body.md"

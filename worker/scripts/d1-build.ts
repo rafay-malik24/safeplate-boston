@@ -3,6 +3,7 @@
  *
  *   npm run d1:build                  ETL → data/build/safeplate.sqlite → derive → snapshots → import file
  *   npm run d1:build -- --skip-etl    reuse the existing SQLite file (derive + snapshots + export only)
+ *   npm run d1:build -- --no-export   stop after the snapshots (what npm run d1:refresh diffs against the live data)
  *
  * 1. etl/load.py --sqlite writes a fresh SQLite file with d1/schema.sql, d1/lookups.sql and every City row.
  * 2. derive.ts fills the stored per-place values; snapshots.ts the data-wide answers (SNAPSHOT).
@@ -16,7 +17,7 @@ import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { deriveInspections, derivePlaces } from "../src/data/derive";
 import { buildSnapshots } from "../src/data/snapshots";
-import type { Param, Sql, Stmt } from "../src/data/sql";
+import { nodeSql } from "./node-sql";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const DB_FILE = resolve(ROOT, "data/build/safeplate.sqlite");
@@ -28,37 +29,6 @@ const MAX_STATEMENT = 90_000;
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(3)}s] ${m}`);
-
-function nodeSql(db: DatabaseSync): Sql {
-  const p = (params: Param[] = []) => params as (string | number | null)[];
-  return {
-    async all<T>(sql: string, params?: Param[]) {
-      return db.prepare(sql).all(...p(params)) as T[];
-    },
-    async first<T>(sql: string, params?: Param[]) {
-      return (db.prepare(sql).get(...p(params)) as T | undefined) ?? null;
-    },
-    async run(sql: string, params?: Param[]) {
-      const r = db.prepare(sql).run(...p(params));
-      return { changes: Number(r.changes), lastId: Number(r.lastInsertRowid) };
-    },
-    async batch(stmts: Stmt[]) {
-      db.exec("BEGIN");
-      try {
-        const cache = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
-        for (const s of stmts) {
-          let st = cache.get(s.sql);
-          if (!st) cache.set(s.sql, (st = db.prepare(s.sql)));
-          st.run(...p(s.params));
-        }
-        db.exec("COMMIT");
-      } catch (e) {
-        db.exec("ROLLBACK");
-        throw e;
-      }
-    },
-  };
-}
 
 const literal = (v: unknown): string => {
   if (v === null || v === undefined) return "NULL";
@@ -115,6 +85,11 @@ async function main() {
     ...snaps.map(([key, value]) => ({ sql: "INSERT INTO SNAPSHOT (key, json) VALUES (?, ?)", params: [key, JSON.stringify(value)] })),
   ]);
   log(`  ${snaps.length} snapshots`);
+  if (process.argv.includes("--no-export")) {
+    db.close();
+    log("done (no export)");
+    return;
+  }
   db.exec("ANALYZE; VACUUM;");
 
   log(`export → ${OUT_FILE}`);

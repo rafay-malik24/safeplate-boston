@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "d1:build": "tsx scripts/d1-build.ts",
+    "d1:refresh": "tsx scripts/d1-refresh.ts",
     "d1:local": "wrangler d1 execute safeplate --local --file=../d1/schema.sql && wrangler d1 execute safeplate --local --file=../d1/lookups.sql && wrangler d1 execute safeplate --local --file=../data/build/d1-data.sql"
   },
   "dependencies": {
