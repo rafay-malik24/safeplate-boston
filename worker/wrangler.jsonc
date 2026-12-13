@@ -16,7 +16,7 @@
     "run_worker_first": ["/api/*"]
   },
 
-  "d1_databases": [{ "binding": "DB", "database_name": "safeplate" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "safeplate", "database_id": "2973044c-42ec-48c5-81e5-7685662df509" }],
 
   // Per-IP and per-user limits, counted per Cloudflare location (period must be 10 or 60 seconds).
   "ratelimits": [
