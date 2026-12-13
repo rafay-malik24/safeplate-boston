@@ -44,8 +44,6 @@ export const routes = {
   reviewsVsInspections: { method: "GET", path: "/insights/reviews-vs-inspections", auth: "public", query: S.MinReviewsQuery, response: z.object({ items: z.array(S.ReviewsVsInspections) }) },
   neighborhoodInsights: { method: "GET", path: "/insights/neighborhoods", auth: "public", response: z.object({ items: z.array(S.NeighborhoodInsight), city: S.CityInsight.optional() }) },
 
-  register: { method: "POST", path: "/auth/register", auth: "public", body: S.RegisterBody, response: S.User },
-  login: { method: "POST", path: "/auth/login", auth: "public", body: S.LoginBody, response: S.User },
   logout: { method: "POST", path: "/auth/logout", auth: "user", response: Ok },
   me: { method: "GET", path: "/auth/me", auth: "user", response: S.User },
   csrf: { method: "GET", path: "/auth/csrf", auth: "public", response: S.CsrfResponse },

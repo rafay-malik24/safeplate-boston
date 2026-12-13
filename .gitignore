@@ -70,3 +70,10 @@ design-lab/posters/*.png
 
 # Generated SQL with passwords (npm run db:users)
 db/setup/*.local.sql
+data/build/
+
+# Cloudflare local state and secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

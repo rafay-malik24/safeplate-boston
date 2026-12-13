@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * `npm run dev`: the API (Fastify, :3000) and the frontend (Vite, :5173, VITE_API=http so it talks to the API
- * through Vite's /api proxy). Cross-platform: plain child processes with the env set here, no shell syntax.
+ * `npm run dev`: the API (the Cloudflare Worker under `wrangler dev`, :8787, on the local D1 copy) and the frontend
+ * (Vite, :5173, VITE_API=http so it talks to the API through Vite's /api proxy; worker/.dev.vars sets
+ * APP_ORIGIN=http://localhost:5173 to match). Cross-platform: plain child processes with the env set here, no shell syntax.
  * Ctrl+C stops both; if either exits, the other is stopped too. `npm run dev:mock` runs the frontend alone on
  * mock data.
  */
@@ -47,5 +48,5 @@ function stop(code = 0) {
 process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
 
-run("API", ["run", "dev", "-w", "@safeplate/backend"], {});
+run("API", ["run", "dev", "-w", "@safeplate/worker"], {});
 run("frontend", ["run", "dev", "-w", "@safeplate/frontend"], { VITE_API: "http" });

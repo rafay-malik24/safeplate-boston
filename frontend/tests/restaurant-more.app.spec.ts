@@ -243,7 +243,7 @@ async function longHistory(page: Page) {
   await page.goto("/login?latency=0");
   await settled(page);
   await inPage(page, `
-    await api.login({ email: "admin@example.com", password: "a-demo-password-1" });
+    m.getMockControl().signInAs("admin@example.com");
     for (const v of ${JSON.stringify(ADDED)}) await api.adminInspection({ licenseNo: "${ALLSTON}", ...v });
     await api.logout();
   `);

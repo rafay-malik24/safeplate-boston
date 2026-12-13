@@ -14,7 +14,7 @@ export interface HttpOptions {
   fetch?: typeof fetch;
 }
 
-const AUTH_CHANGES: ReadonlySet<RouteName> = new Set<RouteName>(["login", "register", "logout", "deleteMe"]);
+const AUTH_CHANGES: ReadonlySet<RouteName> = new Set<RouteName>(["logout", "deleteMe"]);
 
 function toQuery(q: Record<string, unknown> | undefined): string {
   if (!q) return "";

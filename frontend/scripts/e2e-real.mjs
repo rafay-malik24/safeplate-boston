@@ -1,8 +1,9 @@
 /**
- * End-to-end smoke test against the REAL stack (`npm run dev`: API + loaded MySQL), not the mock.
+ * End-to-end smoke test against the REAL stack (`npm run dev`: the Worker on local D1 + Vite), not the mock.
  *   node frontend/scripts/e2e-real.mjs            (from the repo root; needs the dev servers running)
  * Visits every route at phone and desktop width, fails on console errors, failed requests (except the expected
- * 401 from /auth/me while signed out) and axe violations, then walks the signed-in flow: create an account,
+ * 401 from /auth/me while signed out) and axe violations, then walks the signed-in flow: sign in through the
+ * local-only /auth/dev route (DEV_LOGIN=1 in worker/.dev.vars; production signs in with Google),
  * follow a place, write a review, check Following, and delete the account again (cascades its follows,
  * reviews and alerts, so nothing is left behind). It never records an inspection on a real restaurant.
  */
@@ -70,17 +71,11 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, r
 const page = await ctx.newPage();
 watch(page, "flow");
 const email = `e2e-${Date.now()}@example.com`;
-const password = `E2e-${Math.random().toString(36).slice(2)}-long-enough`;
-await page.goto(BASE + "/register");
-await settle(page);
-await page.getByLabel(/name/i).first().fill("E2E Tester");
-await page.getByLabel(/email/i).first().fill(email);
-await page.getByLabel(/password/i).first().fill(password);
-await page.getByRole("button", { name: /create account/i }).click();
+await page.goto(`${BASE}/api/v1/auth/dev?email=${encodeURIComponent(email)}&name=E2E%20Tester&returnTo=%2Faccount`);
 await settle(page);
 const me = await page.evaluate(async () => (await fetch("/api/v1/auth/me")).status);
-console.log("flow    register → /auth/me", me);
-if (me !== 200) note("register did not sign in");
+console.log("flow    dev sign-in → /auth/me", me);
+if (me !== 200) note("dev sign-in did not sign in (is DEV_LOGIN=1 set in worker/.dev.vars?)");
 
 await page.goto(`${BASE}/r/${lic}`);
 await settle(page);

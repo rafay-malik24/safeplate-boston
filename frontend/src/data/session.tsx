@@ -1,101 +1,38 @@
 /**
- * Mock session + location.
- * - SessionProvider / useSession(): who is signed in (from useMe), plus signIn / register / signOut that check the
- *   form's shape with the shared LoginBody / RegisterBody / Password schemas first (field errors for the form),
- *   then call the API. Passwords are never stored: they pass through one request (see hooks.ts `seal`) and the
- *   mock keeps only name, email and role. The mock's session flag and accounts live in sessionStorage only.
- *   Demo sign-in: sam@example.com (diner) or admin@example.com (admin) with any password of 12+ characters.
+ * Session + location.
+ * - SessionProvider / useSession(): who is signed in (from useMe) and signOut. Signing in is Google only: a full-page
+ *   visit to /api/v1/auth/google/start (googleSignInUrl), which comes back to the return path with a session cookie.
+ *   The app never sees a password. On the sample data (npm run dev:mock) the demo accounts sign in with
+ *   useDemoSignIn instead: sam@example.com (diner) or admin@example.com (admin).
  * - useGeolocation(): the device location on request only (a button press), held in this component's state, never
  *   stored or logged; until then (or if it is refused or outside Boston) a labelled demo point near Northeastern.
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { Latitude, LoginBody, Longitude, Password, RegisterBody, type User } from "@safeplate/shared";
-import { isApiError } from "./api";
-import { useLogin, useLogout, useMe, useRegister } from "./hooks";
+import { API_PREFIX, Latitude, Longitude, type User } from "@safeplate/shared";
+import { useLogout, useMe } from "./hooks";
 import { DEMO_POINT, type LatLng } from "./places";
 
 /* ------------------------------------------------------------------ session */
-
-export type AuthField = "name" | "email" | "password";
-export type FieldErrors = Partial<Record<AuthField, string>>;
-export type AuthResult = { ok: true; user: User } | { ok: false; message: string; fieldErrors: FieldErrors };
 
 export interface SessionValue {
   user: User | null;
   status: "loading" | "signedIn" | "signedOut";
   isAdmin: boolean;
-  signIn(input: { email: string; password: string }): Promise<AuthResult>;
-  register(input: { name: string; email: string; password: string }): Promise<AuthResult>;
   signOut(): Promise<void>;
-  /** busy while a sign-in, registration or sign-out is in flight */
+  /** busy while a sign-out is in flight */
   pending: boolean;
 }
 
-/** Plain-language messages for the form (the schema's own message for the password rule). */
-const FIELD_MESSAGE: Record<AuthField, string> = {
-  name: "Enter your name (up to 80 characters).",
-  email: "Enter an email address like name@example.com.",
-  password: "Enter your password.",
-};
-
-function fieldErrors(issues: readonly { path: PropertyKey[]; message: string }[], passwordRule: boolean): FieldErrors {
-  const out: FieldErrors = {};
-  for (const i of issues) {
-    const f = i.path[0];
-    if ((f === "name" || f === "email" || f === "password") && !out[f]) out[f] = f === "password" && passwordRule ? i.message : FIELD_MESSAGE[f];
-  }
-  return out;
+/** Where "Continue with Google" goes: the API starts the Google sign-in and returns to `next` (a same-site path). */
+export function googleSignInUrl(next: string | null | undefined): string {
+  return `${API_PREFIX}/auth/google/start?returnTo=${encodeURIComponent(next || "/account")}`;
 }
-
-/** Check a sign-in form without sending it. */
-export function validateLogin(input: { email: string; password: string }): FieldErrors {
-  const r = LoginBody.safeParse(input);
-  return r.success ? {} : fieldErrors(r.error.issues, false);
-}
-/** Check a create-account form without sending it (12 characters minimum, 72 bytes maximum). */
-export function validateRegister(input: { name: string; email: string; password: string }): FieldErrors {
-  const r = RegisterBody.safeParse(input);
-  return r.success ? {} : fieldErrors(r.error.issues, true);
-}
-/** The password rule alone, for the as-you-type hint: null when it passes, else the message. */
-export function passwordProblem(pw: string): string | null {
-  const r = Password.safeParse(pw);
-  return r.success ? null : (r.error.issues[0]?.message ?? "Check your password.");
-}
-
-const failure = (e: unknown, fallback: string): AuthResult => ({
-  ok: false,
-  message: isApiError(e) ? e.message : fallback,
-  fieldErrors: {},
-});
 
 const SessionContext = createContext<SessionValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const me = useMe();
-  const login = useLogin();
-  const reg = useRegister();
   const logout = useLogout();
-
-  const signIn = useCallback<SessionValue["signIn"]>(async (input) => {
-    const errs = validateLogin(input);
-    if (Object.keys(errs).length) return { ok: false, message: "Check the highlighted fields.", fieldErrors: errs };
-    try {
-      return { ok: true, user: await login.signIn(input) };
-    } catch (e) {
-      return failure(e, "Couldn't sign you in. Try again.");
-    }
-  }, [login]);
-
-  const register = useCallback<SessionValue["register"]>(async (input) => {
-    const errs = validateRegister(input);
-    if (Object.keys(errs).length) return { ok: false, message: "Check the highlighted fields.", fieldErrors: errs };
-    try {
-      return { ok: true, user: await reg.signUp(input) };
-    } catch (e) {
-      return failure(e, "Couldn't create your account. Try again.");
-    }
-  }, [reg]);
 
   const signOut = useCallback(async () => {
     await logout.mutateAsync();
@@ -106,9 +43,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     user,
     status: me.isPending ? "loading" : user ? "signedIn" : "signedOut",
     isAdmin: user?.role === "admin",
-    signIn, register, signOut,
-    pending: login.isPending || reg.isPending || logout.isPending,
-  }), [user, me.isPending, signIn, register, signOut, login.isPending, reg.isPending, logout.isPending]);
+    signOut,
+    pending: logout.isPending,
+  }), [user, me.isPending, signOut, logout.isPending]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

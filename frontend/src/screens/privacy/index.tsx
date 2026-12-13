@@ -20,15 +20,16 @@ export default function PrivacyScreen() {
             <p>Without it, SafePlate measures distances from a demo point near Northeastern, and says so wherever it does.</p>
           </DocSection>
           <DocSection icon="lock" title="Signing in">
+            <p>You sign in with your Google account. Google tells SafePlate your name, your email address and an account number; SafePlate never sees your Google password.</p>
             <p>Signing in sets one cookie that keeps you signed in. It holds a random token; our database keeps only a one-way hash of it, never the token itself. It ends when you sign out, after 7 days without use, or after 30 days.</p>
             <p>There are no advertising or tracking cookies. Browsing, searching and the map work without an account.</p>
           </DocSection>
           <DocSection icon="user" title="What an account keeps">
             <DocList
               items={[
-                { icon: "mail", title: "Email address", line: "To sign in. Never shared or sold." },
-                { icon: "user", title: "Display name", line: "Shown next to any review you post." },
-                { icon: "lock", title: "Password", line: "Only as a one-way hash (bcrypt). Nobody can read it, us included." },
+                { icon: "mail", title: "Email address", line: "From Google, to recognize your account. Never shared or sold." },
+                { icon: "user", title: "Display name", line: "Your name on Google, shown next to any review you post." },
+                { icon: "lock", title: "Google account number", line: "So Google sign-in finds your account next time. No password is ever stored." },
                 { icon: "follow", title: "Places you follow", line: "And the date you started following each one." },
                 { icon: "bell", title: "Your alerts", line: "Which inspection each one is about, when it arrived, and whether you've read it." },
                 { icon: "utensils", title: "Reviews you post", line: "Your rating and text, with your display name." },

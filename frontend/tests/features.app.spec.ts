@@ -70,7 +70,7 @@ const api = <T,>(page: Page, call: string): Promise<T> =>
 async function signIn(page: Page) {
   await page.goto("/login?latency=0");
   await settled(page);
-  await api(page, `login({ email: "sam@example.com", password: "a-demo-password-1" })`);
+  await page.evaluate(`import("/src/data/client.ts").then((m) => m.getMockControl().signInAs("sam@example.com"))`);
 }
 
 /* ------------------------------------------------------------------ reviews */

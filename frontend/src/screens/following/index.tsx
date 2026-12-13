@@ -6,7 +6,7 @@
  * - The places you follow: latest result + date, risk estimate, what changed since you followed (from the
  *   inspection history), the last five results oldest to newest, Unfollow with an 8 s Undo toast.
  * - Email alert settings. New account (no follows): how following works + places nearby to follow.
- * - Signed out: a calm explainer with Sign in / Create account.
+ * - Signed out: a calm explainer with Sign in (Google; the first sign-in creates the account).
  * Desktop: inbox beside the followed list + settings. Phone: segmented tabs (Alerts · Following · Settings).
  */
 import "./following.css";
@@ -86,7 +86,6 @@ function SignedOut() {
           </p>
           <div className="fo-onb__acts">
             <Button variant="primary" icon="login" to="/login?next=%2Ffollowing">Sign in</Button>
-            <Button to="/register?next=%2Ffollowing">Create account</Button>
           </div>
           <p className="fo-privacy">
             <Icon name="lock" size={20} />

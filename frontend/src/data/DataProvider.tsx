@@ -18,7 +18,7 @@ export function createQueryClient() {
   const expired = (e: unknown) => { if (isUnauthorized(e)) onUnauthorized(client); };
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError: (e, q) => { if (q.queryKey[1] === "me") expired(e); } }),
-    mutationCache: new MutationCache({ onError: (e, _v, _c, m) => { if (!/^(login|register)$/.test(String(m.options.mutationKey?.[0] ?? ""))) expired(e); } }),
+    mutationCache: new MutationCache({ onError: (e) => expired(e) }),
     defaultOptions: {
       queries: {
         staleTime: 5 * 60_000,

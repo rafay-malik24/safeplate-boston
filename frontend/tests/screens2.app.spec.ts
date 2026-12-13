@@ -193,8 +193,8 @@ test("restaurant: signed out, Follow asks to sign in and links to /login with a 
 test("restaurant: signed in, Follow toggles at once and says so in a toast", async ({ page }) => {
   await page.goto("/r/L-282342");
   await settled(page);
-  // the mock adapter's demo account (any password of 12+ characters); kept as a string so it runs in the page as-is
-  await page.evaluate(`import("/src/data/client.ts").then((m) => m.getApi().login({ email: "sam@example.com", password: "a-demo-password-1" }))`);
+  // the mock adapter's demo account (the real app signs in with Google); kept as a string so it runs in the page as-is
+  await page.evaluate(`import("/src/data/client.ts").then((m) => m.getMockControl().signInAs("sam@example.com"))`);
   await page.goto("/r/L-282342?latency=0"); // the session and follow list load at once, so the button shows the real state
   await settled(page);
   const btn = page.locator(TOP).getByRole("button", { name: /^(Follow|Following) Juniper Grill$/ }).first();

@@ -30,7 +30,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Phase 4: Fastify on :3000 serves /api/v1; same-origin in production.
-    proxy: { "/api": "http://localhost:3000" },
+    proxy: { "/api": "http://127.0.0.1:8787" }, // the Worker (wrangler dev)
     headers: {
       // Keeps a Referer on OSM tile requests (tile usage policy) without leaking paths.
       "Referrer-Policy": "strict-origin-when-cross-origin",

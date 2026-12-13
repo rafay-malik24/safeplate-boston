@@ -17,7 +17,7 @@ export default function TermsScreen() {
             <p>We load the City's data as it is published and show each result with its date, but records can arrive late, be corrected or be incomplete. The City of Boston's own records are the source of truth: check them before any decision that matters.</p>
           </DocSection>
           <DocSection icon="user" title="Your account">
-            <p>Keep your password to yourself. You can delete your account at any time from Account.</p>
+            <p>Keep your Google account secure: anyone signed in to it can use your SafePlate account. You can delete your account at any time from Account.</p>
             <p>Reviews should describe your own visit. Reviews that are abusive, off-topic or include someone's personal details may be removed.</p>
           </DocSection>
           <DocSection icon="eye" title="Names and photos">

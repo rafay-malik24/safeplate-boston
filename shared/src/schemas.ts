@@ -289,33 +289,6 @@ export const DataFreshness = z.object({
 
 // ---------- Requests ----------
 
-/** UTF-8 byte length without TextEncoder, so shared/ stays runtime-neutral (lone surrogates count as U+FFFD, 3 bytes). */
-const utf8Bytes = (s: string) => {
-  let n = 0;
-  for (const ch of s) {
-    const c = ch.codePointAt(0)!;
-    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-  }
-  return n;
-};
-
-/** bcrypt reads only 72 bytes, so longer passwords are rejected, never truncated (4.8). */
-export const Password = z
-  .string()
-  .min(12, "Use at least 12 characters.")
-  .refine((s) => utf8Bytes(s) <= 72, "Use at most 72 bytes (about 72 plain characters).");
-
-export const RegisterBody = z.object({
-  name: z.string().trim().min(1).max(80),
-  email: z.string().trim().toLowerCase().email().max(254),
-  password: Password,
-});
-
-export const LoginBody = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(1).max(256),
-});
-
 const Limit = (max: number, dflt: number) => z.coerce.number().int().min(1).max(max).default(dflt);
 const Offset = z.coerce.number().int().min(0).max(10_000).default(0);
 
@@ -486,8 +459,6 @@ export type User = z.infer<typeof User>;
 export type Follow = z.infer<typeof Follow>;
 export type Alert = z.infer<typeof Alert>;
 export type DataFreshness = z.infer<typeof DataFreshness>;
-export type RegisterBody = z.infer<typeof RegisterBody>;
-export type LoginBody = z.infer<typeof LoginBody>;
 export type NearbyQuery = z.infer<typeof NearbyQuery>;
 export type SearchQuery = z.infer<typeof SearchQuery>;
 export type ReviewBody = z.infer<typeof ReviewBody>;

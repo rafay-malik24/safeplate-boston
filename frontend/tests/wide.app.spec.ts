@@ -130,7 +130,7 @@ async function open(page: Page, r: { path: string; signedIn?: boolean }) {
   if (r.signedIn) {
     await page.goto("/login?latency=0");
     await settled(page);
-    await page.evaluate(`import("/src/data/client.ts").then((m) => m.getApi().login({ email: "sam@example.com", password: "a-demo-password-1" }))`);
+    await page.evaluate(`import("/src/data/client.ts").then((m) => m.getMockControl().signInAs("sam@example.com"))`);
   }
   await page.goto(r.path + (r.path.includes("?") ? "&" : "?") + "latency=0");
   await settled(page);

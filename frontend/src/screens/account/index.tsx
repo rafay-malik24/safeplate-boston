@@ -1,6 +1,6 @@
 /**
  * Account (design-lab/ui/account.js).
- * - Signed out: Sign in · Create account tabs beside "Why have an account?", then Display settings and About the data.
+ * - Signed out: Continue with Google beside "Why have an account?", then Display settings and About the data.
  * - Signed in: profile (name, email, followed places + unread alerts → Following), email alerts, display settings
  *   (theme Light / Dark / System and Reduce motion, saved in this browser), profile and sign-in, data and privacy
  *   (location is used per request only and never stored; what an account keeps; delete with a confirmation sheet),
@@ -13,7 +13,7 @@ import { Link } from "react-router";
 import { PushedBack, Screen, useAnnounce, usePreferences, type ThemePref } from "../../app";
 import { useAlerts, useDeleteMe, useFollows, useSession } from "../../data";
 import { Button, FieldError, Icon, ResultMark, Segmented, Sheet, TextLink, useToast, useAsOf, plural, type IconName } from "../../ui";
-import { AuthTabs, WhyPanel } from "../login/auth";
+import { SignInPanel, WhyPanel } from "../login/auth";
 import { EmailAlertsCard } from "./alertPrefs";
 
 const TAB = { sp: { nav: "tab" as const } };
@@ -44,7 +44,10 @@ export default function AccountScreen() {
       ) : (
         <>
           <div className="ac-auth">
-            <AuthTabs onStart={() => { focusTitle.current = true; }} onDone={(_u, how) => announce(how)} />
+            <section className="ac-panel">
+              <h2 className="sr-only">Sign in</h2>
+              <SignInPanel level={3} next="/account" onDone={(_u, how) => { focusTitle.current = true; announce(how); }} />
+            </section>
             <WhyPanel />
           </div>
           <div className="ac-grid">
@@ -101,7 +104,7 @@ function SignedIn({ onLeave }: { onLeave: () => void }) {
             <ul className="ac-rows" role="list">
               <Row title="Name" line={u.name} />
               <Row title="Email" line={u.email} />
-              <Row title="Password" line="At least 12 characters. Stored only as a one-way hash, never readable, even by us." />
+              <Row title="Sign-in" line="With your Google account. SafePlate never sees or stores your Google password." />
               <Row title="Signed-in session" line="A secure cookie keeps you signed in. It ends when you sign out, after 7 days without use, or after 30 days." />
             </ul>
           </section>

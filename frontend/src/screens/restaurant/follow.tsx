@@ -1,7 +1,7 @@
 /**
  * Follow for screens (Restaurant, Search, Chain): signed in → optimistic follow / unfollow (the data layer updates
  * the cache at once and rolls back on error) + a toast with Undo; signed out → a calm sign-in prompt (a Sheet)
- * that sends the person to /login (or /register) with ?next=<this page> so they come straight back.
+ * that sends the person to /login with ?next=<this page> so they come straight back.
  *
  *   const follow = useFollowActions();
  *   <FollowToggle following={follow.isFollowing(p.licenseNo)} onChange={(v) => follow.set(p, v)} … />
@@ -72,7 +72,6 @@ export function useFollowActions(): FollowActions {
       footer={
         <div className="rx-signin__acts">
           <Button variant="primary" to={`/login?next=${next}`} onClick={close} full>Sign in</Button>
-          <Button variant="secondary" to={`/register?next=${next}`} onClick={close} full>Create an account</Button>
           <Button variant="tertiary" onClick={close}>Not now</Button>
         </div>
       }

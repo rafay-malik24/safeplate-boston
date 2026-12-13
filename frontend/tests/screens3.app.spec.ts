@@ -9,7 +9,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-const PW = "correct horse battery staple";
 const isMobile = () => test.info().project.name === "app-mobile";
 const ROUTES = ["/following", "/insights", "/account", "/login", "/register", "/privacy", "/about", "/terms", "/admin", "/no-such-page"];
 
@@ -70,9 +69,7 @@ async function overflow(page: Page) {
 async function signIn(page: Page, who: "sam" | "admin") {
   await page.goto("/login?latency=0");
   await settled(page);
-  await page.getByLabel("Email").fill(who === "admin" ? "admin@example.com" : "sam@example.com");
-  await page.getByLabel("Password", { exact: true }).fill(PW);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: who === "admin" ? "Continue as the demo admin" : "Continue as Sam Rivera (demo)" }).click();
   await page.waitForURL(/\/account$/);
   await settled(page);
 }
@@ -124,75 +121,41 @@ test("reflow at 320 px: no sideways scrolling", async ({ page }) => {
   }
 });
 
-test("sign in: shared-schema errors inline + summary, one generic message, ?next= only same-origin", async ({ page }) => {
+test("sign in: Google only, no password fields; ?error= explains a failed sign-in; success returns to ?next=", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("/login?latency=0&next=%2Finsights");
+  await page.goto("/login?latency=0&next=%2Finsights&error=cancelled");
   await settled(page);
-  const email = page.getByLabel("Email");
-  const pw = page.getByLabel("Password", { exact: true });
-  await expect(email).toHaveAttribute("autocomplete", "username");
-  await expect(pw).toHaveAttribute("autocomplete", "current-password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const summary = top(page).locator(".ac-summary");
   await expect(summary).toBeFocused();
-  await expect(summary).toContainText("Please check 2 things");
-  await expect(email).toHaveAttribute("aria-invalid", "true");
-  await expect(top(page).getByText("Enter an email address like name@example.com.").first()).toBeVisible();
-  // show / hide password
-  await pw.fill("short");
-  await page.getByRole("button", { name: "Show password" }).click();
-  await expect(pw).toHaveAttribute("type", "text");
-  await page.getByRole("button", { name: "Hide password" }).click();
-  await expect(pw).toHaveAttribute("type", "password");
-  // a wrong email or password gets one generic message, never which one
-  await email.fill("nobody@example.com");
-  await pw.fill(PW);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(summary).toContainText("We couldn't sign you in");
-  await expect(summary).toContainText("Email or password is incorrect.");
-  await expect(pw).toHaveValue("");
-  // success returns to ?next=
-  await email.fill("sam@example.com");
-  await pw.fill(PW);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(summary).toContainText("Sign-in was cancelled");
+  await expect(top(page).getByLabel("Password")).toHaveCount(0);
+  await expect(top(page).getByText(/never sees your password/)).toBeVisible();
+  // the sample data has no Google: labelled demo buttons stand in for it
+  await page.getByRole("button", { name: "Continue as Sam Rivera (demo)" }).click();
   await page.waitForURL(/\/insights$/);
   await settled(page);
   expect(errors()).toEqual([]);
 });
 
+test("sign in: an unknown ?error= gets the general message", async ({ page }) => {
+  await page.goto("/login?latency=0&error=%3Cscript%3E");
+  await settled(page);
+  await expect(top(page).locator(".ac-summary")).toContainText("We couldn't sign you in with Google");
+});
+
 test("sign in: an off-site ?next= is ignored", async ({ page }) => {
   await page.goto("/login?latency=0&next=%2F%2Fevil.example%2Fx");
   await settled(page);
-  await page.getByLabel("Email").fill("sam@example.com");
-  await page.getByLabel("Password", { exact: true }).fill(PW);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Continue as Sam Rivera (demo)" }).click();
   await page.waitForURL(/^http:\/\/localhost:\d+\/account$/);
 });
 
-test("create account: password rules up front, 12 characters and 72 bytes, then signed in", async ({ page }) => {
-  const errors = watchErrors(page);
+test("create account: /register opens sign-in (Google creates the account) and keeps ?next=", async ({ page }) => {
   await page.goto("/register?latency=0&next=%2Ffollowing");
+  await page.waitForURL(/\/login\?next=%2Ffollowing$/);
   await settled(page);
-  const pw = page.getByLabel("Password", { exact: true });
-  await expect(pw).toHaveAttribute("autocomplete", "new-password");
-  await expect(page.getByLabel("Name")).toHaveAttribute("autocomplete", "name");
-  await expect(top(page).getByText(/Use 12 to 72 characters/)).toBeVisible();
-  await page.getByLabel("Name").fill("Test Person");
-  await page.getByLabel("Email").fill("new.person@example.com");
-  await pw.fill("tooshort");
-  await page.getByRole("button", { name: "Create account", exact: true }).click();
-  await expect(top(page).locator(".ac-summary")).toContainText("Please check one thing");
-  await expect(top(page).locator(".uk-err").filter({ hasText: "Use at least 12 characters." })).toBeVisible();
-  // fixed as you type after the first try; 72 bytes is the upper bound (emoji count 4 each)
-  await pw.fill("😀".repeat(19));
-  await expect(top(page).locator(".uk-err").filter({ hasText: "Use at most 72 bytes" })).toBeVisible();
-  await pw.fill("a long enough passphrase");
-  await expect(top(page).locator(".uk-err")).toHaveCount(0);
-  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("button", { name: "Continue as Sam Rivera (demo)" }).click();
   await page.waitForURL(/\/following$/);
-  await settled(page);
-  await expect(top(page).getByRole("heading", { name: "Follow places to see their new results" })).toBeVisible();
-  expect(errors()).toEqual([]);
 });
 
 test("following: mark read updates the badge; mark all read clears it; unfollow has Undo", async ({ page }) => {
@@ -225,7 +188,6 @@ test("following signed out: a calm explainer with sign in and create account", a
   await page.goto("/following");
   await settled(page);
   await expect(top(page).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?next=%2Ffollowing");
-  await expect(top(page).getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/register?next=%2Ffollowing");
 });
 
 test("admin: a Fail creates alerts for followers, and they show up in Following", async ({ page }) => {
@@ -239,7 +201,7 @@ test("admin: a Fail creates alerts for followers, and they show up in Following"
   await page.goto("/account?latency=0");
   await settled(page);
   await top(page).getByRole("button", { name: "Sign out" }).click();
-  await expect(top(page).getByRole("tab", { name: "Sign in" })).toBeVisible();
+  await expect(top(page).getByRole("heading", { name: "Sign in to SafePlate" })).toBeVisible();
 
   await signIn(page, "admin");
   await page.goto("/admin?latency=0");
@@ -289,7 +251,7 @@ test("account: theme and reduce motion apply at once; delete asks first", async 
   await expect(sheet).toBeHidden();
   await top(page).getByRole("button", { name: "Delete account" }).click();
   await page.getByRole("dialog", { name: "Delete your account?" }).getByRole("button", { name: "Delete account" }).click();
-  await expect(top(page).getByRole("tab", { name: "Sign in" })).toBeVisible();
+  await expect(top(page).getByRole("heading", { name: "Sign in to SafePlate" })).toBeVisible();
   await expect(page.locator("h1:focus")).toHaveText("Account");
   expect(errors()).toEqual([]);
 });

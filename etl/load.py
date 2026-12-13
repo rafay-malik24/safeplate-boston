@@ -1,9 +1,10 @@
 """
-SafePlate Boston ETL: City of Boston CSVs -> MySQL (run as safeplate_migrator).
+SafePlate Boston ETL: City of Boston CSVs -> a SQLite file for Cloudflare D1 (or the MySQL version's database).
 
-    etl/.venv/Scripts/python -I etl/load.py            # Windows (macOS/Linux: etl/.venv/bin/python)
+    etl/.venv/Scripts/python -I etl/load.py --sqlite data/build/safeplate.sqlite   # D1 (npm run d1:build runs this)
+    etl/.venv/Scripts/python -I etl/load.py            # MySQL, as safeplate_migrator (the course version)
     ... --dry-run                                       # clean + summarize, write nothing
-    ... --db safeplate_test                             # another database
+    ... --db safeplate_test                             # another MySQL database
 
 Inputs (data/raw/, gitignored, never committed):
     food_inspections.csv   Food Establishment Inspections (one row per violation, no inspection ID)
@@ -25,14 +26,19 @@ import argparse
 import csv
 import os
 import re
+import sqlite3
 import sys
 import time
 from collections import Counter
 from pathlib import Path
 
 import pandas as pd
-import pymysql
 from dotenv import dotenv_values
+
+try:  # only the MySQL path needs it
+    import pymysql
+except ImportError:  # pragma: no cover
+    pymysql = None
 
 ROOT = Path(__file__).resolve().parent.parent
 ETL = ROOT / "etl"
@@ -475,12 +481,104 @@ def load(env: dict, db: str, est, vtypes, insp, ivs, as_of, source_rows) -> None
         conn.close()
 
 
+# ------------------------------------------------------------------ load into SQLite (Cloudflare D1)
+
+def sql_ts(v):
+    """Datetime-ish -> 'YYYY-MM-DD HH:MM:SS' text (the D1 schema's time format), or None."""
+    v = none_if_nan(v)
+    if v is None:
+        return None
+    if hasattr(v, "strftime"):
+        return v.strftime("%Y-%m-%d %H:%M:%S")
+    return str(v)
+
+
+def load_sqlite(path: Path, est, vtypes, insp, ivs, as_of, source_rows) -> None:
+    """A fresh SQLite file with d1/schema.sql + d1/lookups.sql and every City row. Derived columns and snapshots
+    are filled afterwards by scripts/d1-build.ts. Parameterized executemany only."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.unlink()
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.executescript((ROOT / "d1/schema.sql").read_text(encoding="utf-8"))
+        conn.executescript((ROOT / "d1/lookups.sql").read_text(encoding="utf-8"))
+        conn.execute("INSERT INTO SETTING (key, value) VALUES ('disable_alerts', '1')")
+        hood_ids = {name: nid for nid, name in conn.execute("SELECT neighborhood_id, name FROM NEIGHBORHOOD")}
+        missing_hoods = sorted(set(est["neighborhood"].dropna()) - set(hood_ids))
+        if missing_hoods:
+            raise SystemExit(f"Neighborhoods missing from d1/lookups.sql: {missing_hoods}")
+
+        def put(sql: str, rows: list, label: str) -> None:
+            t = time.time()
+            for part in chunks(rows):
+                conn.executemany(sql, part)
+            conn.commit()
+            log(f"  {label}: {len(rows):,} rows ({time.time() - t:.0f}s)")
+
+        log("loading (SQLite):")
+        chains = sorted(set(est["chain_name"].dropna()))
+        put("INSERT INTO CHAIN (chain_name) VALUES (?)", [(c,) for c in chains], "CHAIN")
+        chain_ids = {name: cid for cid, name in conn.execute("SELECT chain_id, chain_name FROM CHAIN")}
+
+        put("INSERT INTO VIOLATION_TYPE (violation_code, description, severity, category, plain_description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            [(code, r["description"], int(r["severity"]), r["category"], none_if_nan(r["plain"])) for code, r in vtypes.iterrows()],
+            "VIOLATION_TYPE")
+
+        est_rows = []
+        for k, r in est.iterrows():
+            lat, lng = none_if_nan(r["latitude"]), none_if_nan(r["longitude"])
+            est_rows.append((
+                k, r["business_name"], none_if_nan(r["dba_name"]), none_if_nan(r["legal_owner"]), none_if_nan(r["address"]),
+                none_if_nan(r["zip"]), None if pd.isna(r["property_id"]) else int(r["property_id"]),
+                None if lat is None else round(float(lat), 6), None if lng is None else round(float(lng), 6),
+                r["license_category"], none_if_nan(r["category_description"]), r["license_status"],
+                sql_ts(r["issued_at"]), sql_ts(r["expires_at"]),
+                hood_ids.get(r["neighborhood"]) if r["neighborhood"] else None,
+                chain_ids.get(r["chain_name"]) if isinstance(r["chain_name"], str) else None,
+                none_if_nan(r["cuisine"]), none_if_nan(r["cuisine_group"])))
+        put("INSERT INTO ESTABLISHMENT (license_no, business_name, dba_name, legal_owner, address, zip, property_id, "
+            "latitude, longitude, license_category, category_description, license_status, issued_at, expires_at, "
+            "neighborhood_id, chain_id, cuisine, cuisine_group) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            est_rows, "ESTABLISHMENT")
+
+        put("INSERT INTO INSPECTION (license_no, result_code, inspected_at) VALUES (?, ?, ?)",
+            [(r.licenseno, r.result, sql_ts(r.inspected_at)) for r in insp.itertuples(index=False)], "INSPECTION")
+        ids = {(lic, at): iid for iid, lic, at in conn.execute("SELECT inspection_id, license_no, inspected_at FROM INSPECTION")}
+
+        iv_rows = []
+        for r in ivs.itertuples(index=False):
+            iid = ids.get((r.licenseno, sql_ts(r.inspected_at)))
+            if iid is None:
+                rejected["violation row whose license has no establishment"] += 1
+                continue
+            iv_rows.append((iid, r.violation, none_if_nan(r.status), sql_ts(r.status_date), none_if_nan(r.comments)))
+        put("INSERT INTO INSPECTION_VIOLATION (inspection_id, violation_code, status, status_date, comments) "
+            "VALUES (?, ?, ?, ?, ?)", iv_rows, "INSPECTION_VIOLATION")
+
+        conn.execute("DELETE FROM CHAIN WHERE chain_id NOT IN (SELECT DISTINCT chain_id FROM ESTABLISHMENT WHERE chain_id IS NOT NULL)")
+        conn.execute("INSERT INTO DATA_LOAD (as_of_date, source_rows, rejected_rows) VALUES (?, ?, ?)",
+                     (str(as_of)[:10], int(source_rows), sum(rejected.values())))
+        conn.execute("DELETE FROM SETTING WHERE key = 'disable_alerts'")
+        conn.commit()
+        log("row counts:")
+        for table in ["NEIGHBORHOOD", "CHAIN", "RESULT_TYPE", "VIOLATION_CATEGORY", "VIOLATION_TYPE", "ESTABLISHMENT",
+                      "INSPECTION", "INSPECTION_VIOLATION", "DATA_LOAD"]:
+            n = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # table names from the fixed list above
+            log(f"  {table:<22}{n:>10,}")
+    finally:
+        conn.close()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--inspections", type=Path, default=ROOT / "data/raw/food_inspections.csv")
     ap.add_argument("--licenses", type=Path, default=ROOT / "data/raw/active_licenses.csv")
     ap.add_argument("--db", help="database name (default: DB_NAME from .env)")
     ap.add_argument("--dry-run", action="store_true", help="clean and summarize only; write nothing")
+    ap.add_argument("--sqlite", type=Path, help="write a fresh SQLite file for Cloudflare D1 instead of MySQL")
     args = ap.parse_args()
 
     env = {**dotenv_values(ROOT / ".env"), **{k: v for k, v in os.environ.items() if k.startswith("DB_")}}
@@ -495,7 +593,11 @@ def main() -> None:
         log("violation categories: " + ", ".join(f"{k} {v}" for k, v in vtypes["category"].value_counts().items()))
         log("cuisine groups (active): " + ", ".join(
             f"{k} {v}" for k, v in est[est.license_status == "Active"]["cuisine_group"].fillna("(none)").value_counts().items()))
+    elif args.sqlite:
+        load_sqlite(args.sqlite, est, vtypes, insp, ivs, as_of, source_rows)
     else:
+        if pymysql is None:
+            sys.exit("PyMySQL isn't installed; use --sqlite PATH for the D1 build.")
         missing = [k for k in ("DB_MIGRATOR_USER", "DB_MIGRATOR_PASSWORD", "DB_NAME") if not env.get(k)]
         if missing:
             sys.exit(f"Set {', '.join(missing)} in .env first.")

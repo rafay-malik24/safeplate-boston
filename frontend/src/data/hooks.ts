@@ -22,7 +22,7 @@ import {
 import { useCallback, useRef } from "react";
 import type { EstablishmentDetail, EstablishmentSummary, Follow, ResponseOf, User } from "@safeplate/shared";
 import { isApiError, type BodyOf, type ParamsOf, type QueryOf } from "./api";
-import { getApi } from "./client";
+import { getApi, getMockControl } from "./client";
 
 /* ------------------------------------------------------------------ query keys */
 
@@ -232,17 +232,6 @@ const useSignedIn = () => !!useMe().data;
 
 export const useCsrf = (enabled = false) => useQuery({ queryKey: qk.csrf(), queryFn: () => getApi().csrf(), enabled, staleTime: Infinity });
 
-/**
- * Credentials go into the mutation as a one-shot box: TanStack keeps mutation variables in memory, so the
- * password is read once by the request and then cleared. It is never stored anywhere.
- */
-interface Sealed<T> {
-  open(): T;
-}
-function seal<T extends { password: string }>(body: T): Sealed<T> {
-  let v: T | null = body;
-  return { open: () => { const x = v; v = null; if (!x) throw new Error("Credentials already used."); return x; } };
-}
 function onSignedIn(qc: QueryClient, user: User) {
   qc.setQueryData(qk.me(), user);
   void qc.invalidateQueries({ queryKey: [R, "me"] });
@@ -260,27 +249,21 @@ export function onUnauthorized(qc: QueryClient) {
   onSignedOut(qc);
 }
 
-/** login.signIn({ email, password }) → User; errors are ApiError (401 = "Email or password is incorrect."). */
-export function useLogin() {
+/**
+ * Sample data only: sign in as one of the demo accounts. The real app signs in with Google, a full-page redirect to
+ * /api/v1/auth/google/start (session.tsx googleSignInUrl), so it never handles a credential at all.
+ */
+export function useDemoSignIn() {
   const qc = useQueryClient();
   const m = useMutation({
-    mutationKey: ["login"],
-    mutationFn: (v: Sealed<BodyOf<"login">>) => getApi().login(v.open()),
+    mutationFn: async (email: string) => {
+      const control = getMockControl();
+      if (!control) throw new Error("Demo sign-in only works on the sample data.");
+      return control.signInAs(email);
+    },
     onSuccess: (user) => onSignedIn(qc, user),
-    gcTime: 0,
   });
-  return { ...m, signIn: (body: BodyOf<"login">) => m.mutateAsync(seal(body)) };
-}
-/** register.signUp({ name, email, password }) → User (signed in). 409 = email already has an account. */
-export function useRegister() {
-  const qc = useQueryClient();
-  const m = useMutation({
-    mutationKey: ["register"],
-    mutationFn: (v: Sealed<BodyOf<"register">>) => getApi().register(v.open()),
-    onSuccess: (user) => onSignedIn(qc, user),
-    gcTime: 0,
-  });
-  return { ...m, signUp: (body: BodyOf<"register">) => m.mutateAsync(seal(body)) };
+  return { ...m, signInAs: (email: string) => m.mutateAsync(email) };
 }
 export function useLogout() {
   const qc = useQueryClient();

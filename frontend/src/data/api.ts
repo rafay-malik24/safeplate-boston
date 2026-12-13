@@ -4,7 +4,7 @@
  * one they talk to. Arguments are positional in route order: params, then query, then body (only the parts a
  * route has), e.g.
  *   api.search({ q: "pho", sort: "near", lat, lng })      api.establishment({ licenseNo })
- *   api.addReview({ licenseNo }, { rating: 4, body })      api.login({ email, password })
+ *   api.addReview({ licenseNo }, { rating: 4, body })      api.me()
  * Query and body fields with a default (sort, limit, radius, ...) may be omitted.
  */
 import type { z } from "zod";
@@ -34,8 +34,8 @@ export type BodyOf<R extends RouteName> = Def<R> extends { body: infer S extends
 
 /**
  * health · meta · nearby · search · establishment · inspections · reviews · addReview · chains · chainCompare ·
- * neighborhoods · violationCategories · violationTypes · recovery · reviewsVsInspections · neighborhoodInsights · register ·
- * login · logout · me · csrf · follows · follow · unfollow · alerts · readAlert · deleteMe · adminInspection ·
+ * neighborhoods · violationCategories · violationTypes · recovery · reviewsVsInspections · neighborhoodInsights ·
+ * logout · me · csrf · follows · follow · unfollow · alerts · readAlert · deleteMe · adminInspection ·
  * adminDeleteReview (exactly the keys of `routes`).
  */
 export type SafePlateApi = { [R in RouteName]: (...args: ArgsOf<R>) => Promise<ResponseOf<R>> };

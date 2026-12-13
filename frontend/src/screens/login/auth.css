@@ -28,6 +28,8 @@
   .ac-formhead h2, .ac-formhead h3 { font-size: var(--ui-fs-xl); line-height: var(--ui-lh-xl); }
   .ac-formhead p { margin: 2px 0 0; color: var(--ui-muted); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-sm); }
   .ac-form { display: grid; gap: 18px; margin-top: 20px; }
+  /* long sign-in labels wrap inside the button at 320 px instead of pushing the page sideways */
+  .ac-form .uk-btn { white-space: normal; height: auto; min-height: 48px; padding-block: 12px; line-height: 1.25; text-align: center; }
   .ac-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--ui-muted); font-size: 13px; line-height: 18px; }
   .ac-rule.is-met { color: var(--ui-text); }
   .ac-rule__n { font-variant-numeric: tabular-nums; }

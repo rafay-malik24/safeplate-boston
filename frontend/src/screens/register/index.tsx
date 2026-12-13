@@ -1,6 +1,6 @@
-/** Create account (/register): the account.js create form (shared schema rules shown up front); success returns to ?next=. */
-import { AuthPage } from "../login/auth";
+/** /register: accounts come from signing in with Google, so this opens /login (keeping ?next=). */
+import { RegisterRedirect } from "../login/auth";
 
 export default function RegisterScreen() {
-  return <AuthPage mode="create" />;
+  return <RegisterRedirect />;
 }

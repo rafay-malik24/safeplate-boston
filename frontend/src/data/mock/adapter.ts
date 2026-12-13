@@ -11,8 +11,8 @@
  */
 import { z } from "zod";
 import {
-  AdminInspectionBody, FollowBody, IdParams, LicenseNoParams, LoginBody, MinReviewsQuery, NearbyQuery, Password,
-  RecoveryQuery, RegisterBody, ReviewBody, routes, SearchQuery, SuggestQuery,
+  AdminInspectionBody, FollowBody, IdParams, LicenseNoParams, MinReviewsQuery, NearbyQuery,
+  RecoveryQuery, ReviewBody, routes, SearchQuery, SuggestQuery,
   type Alert, type EstablishmentDetail, type EstablishmentSummary, type Follow, type Inspection, type LatestResult,
   type RecoveryInsight, type RecoverySummary, type ResponseOf, type ResultCategory, type Review, type RiskScope, type RouteName,
   type SearchFacets, type User,
@@ -49,6 +49,8 @@ export interface MockControl {
   reset(): void;
   /** current settings, for a dev overlay */
   settings(): { latency: LatencySetting; errors: ErrorSetting };
+  /** sign in as a seeded demo account (the real app signs in with Google instead) */
+  signInAs(email: string): User;
 }
 export type MockApi = SafePlateApi & { readonly control: MockControl };
 
@@ -554,24 +556,6 @@ export function createMockApi(options: MockOptions = {}): MockApi {
     },
     neighborhoodInsights: () => ({ items: clone([...NEIGHBORHOOD_INSIGHTS]), city: clone(CITY_INSIGHT) }),
 
-    register: (body) => {
-      const b = parseIn(RegisterBody, body); // validates the password's shape; the password goes no further
-      if (db.users.some((u) => u.email === b.email)) throw new ApiError(409, "conflict", "An account with that email already exists. Sign in instead.");
-      const u: MockUser = { userId: db.next.userId++, name: b.name, email: b.email, role: "diner" };
-      db.users.push(u);
-      db.sessionUserId = u.userId; // a new session (rotated)
-      commit();
-      return toUser(u);
-    },
-    login: (body) => {
-      const b = parseIn(LoginBody, body);
-      const u = db.users.find((x) => x.email === b.email);
-      // demo rule: a known email with any password of 12+ characters (≤ 72 bytes); one generic error otherwise
-      if (!u || !Password.safeParse(b.password).success) throw new ApiError(401, "unauthorized", "Email or password is incorrect.");
-      db.sessionUserId = u.userId;
-      commit();
-      return toUser(u);
-    },
     logout: () => {
       requireUser();
       db.sessionUserId = null;
@@ -711,6 +695,13 @@ export function createMockApi(options: MockOptions = {}): MockApi {
       commit();
     },
     settings: () => ({ latency, errors }),
+    signInAs(email) {
+      const u = db.users.find((x) => x.email === email.trim().toLowerCase());
+      if (!u) throw new ApiError(404, "not_found", "No demo account with that email.");
+      db.sessionUserId = u.userId; // a new session (rotated)
+      commit();
+      return toUser(u);
+    },
   };
   return Object.assign(api, { control });
 }

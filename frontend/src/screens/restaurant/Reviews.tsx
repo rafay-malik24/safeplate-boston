@@ -92,7 +92,6 @@ function SignInToReview({ place, level }: { place: EstablishmentDetail; level: 3
       <p>Sign in to share how your visit to {placeName(place)} went. One review per person; you can edit yours later.</p>
       <div className="rv-signin__acts">
         <Button variant="primary" icon="login" to={`/login?next=${next}`}>Sign in to review</Button>
-        <Button variant="secondary" to={`/register?next=${next}`}>Create an account</Button>
       </div>
     </div>
   );
