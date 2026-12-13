@@ -5,7 +5,8 @@
  * 2.5.8, DECISIONS 2026-11-27); the photo list is the map's keyboard / screen-reader equivalent with the same
  * onPick. Hover / focus on a pin or its list card lifts the pin on the 1000 ms circ-out curve Grab&Go authored for
  * its card hover; selecting glides the map to the pin on the same curve (0.6 s) and pins an info card above it
- * (rendered by the parent as children).
+ * (rendered by the parent as children). The search radius is drawn as a dashed ring around the origin with its
+ * distance on the top edge (decorative: the header says "Within ½ mile of …"), and the view fits the ring.
  */
 import L from "leaflet";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -43,6 +44,10 @@ export interface PinMapProps {
   origin: { lat: number; lng: number };
   /** draw the "you are here" dot at the origin (off when measuring from a neighborhood's centre) */
   showOrigin?: boolean;
+  /** search radius in metres: drawn as a ring around the origin; the view fits it (else the pins) */
+  radiusM?: number;
+  /** short distance shown on the ring's top edge ("½ mi") */
+  radiusLabel?: string;
   selected: string | null;
   hot: string | null;
   onPick: (id: string) => void;
@@ -57,7 +62,7 @@ export interface PinMapProps {
   children?: ReactNode;
 }
 
-export function PinMap({ places, origin, showOrigin = true, selected, hot, onPick, onHot, reducedMotion, theme, label, anchorY, className = "", children }: PinMapProps) {
+export function PinMap({ places, origin, showOrigin = true, radiusM, radiusLabel, selected, hot, onPick, onHot, reducedMotion, theme, label, anchorY, className = "", children }: PinMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -72,6 +77,10 @@ export function PinMap({ places, origin, showOrigin = true, selected, hot, onPic
     const m = L.map(el.current!, { zoomControl: false, scrollWheelZoom: false, zoomSnap: 0.5 });
     L.control.zoom({ position: "bottomright" }).addTo(m);
     L.tileLayer(MAP_TILE_URL, { attribution: MAP_ATTRIBUTION, maxZoom: 19 }).addTo(m);
+    // the ring's distance tag: above the ring (overlay pane, 400), under the pins (marker pane, 600)
+    const tagPane = m.createPane("nb-ringtag");
+    tagPane.style.zIndex = "450";
+    tagPane.style.pointerEvents = "none";
     const c = m.getContainer();
     c.setAttribute("role", "region");
     map.current = m;
@@ -133,12 +142,44 @@ export function PinMap({ places, origin, showOrigin = true, selected, hot, onPic
       wire();
       markers.current.set(p.licenseNo, mk);
     }
-    const bounds = L.latLngBounds([[origin.lat, origin.lng], ...places.map((p) => [p.latitude, p.longitude] as [number, number])]);
-    m.fitBounds(bounds, { padding: [56, 56], animate: false, maxZoom: 17 });
     return () => {
       group.remove();
     };
   }, [places, origin.lat, origin.lng, showOrigin]);
+
+  // the search radius: a dashed ring around the origin, its distance on the top edge (separate from the pins so
+  // a filter change doesn't redraw it)
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !radiusM) return;
+    const group = L.layerGroup().addTo(m);
+    L.circle([origin.lat, origin.lng], { radius: radiusM, className: "nb-ring", interactive: false }).addTo(group);
+    if (radiusLabel) {
+      const tag = document.createElement("span");
+      tag.className = "nb-ring-tag__t";
+      tag.setAttribute("aria-hidden", "true");
+      tag.textContent = radiusLabel;
+      L.marker([origin.lat + radiusM / 111_320, origin.lng], {
+        icon: L.divIcon({ className: "sp-marker nb-ring-tag", html: tag, iconSize: [0, 0], iconAnchor: [0, 0] }),
+        pane: "nb-ringtag",
+        keyboard: false,
+        interactive: false,
+      }).addTo(group);
+    }
+    return () => {
+      group.remove();
+    };
+  }, [origin.lat, origin.lng, radiusM, radiusLabel]);
+
+  // the view: the whole ring (every result lies inside it), or the pins + origin when there is no radius
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const bounds = radiusM
+      ? L.latLng(origin.lat, origin.lng).toBounds(radiusM * 2)
+      : L.latLngBounds([[origin.lat, origin.lng], ...places.map((p) => [p.latitude, p.longitude] as [number, number])]);
+    m.fitBounds(bounds, { padding: [56, 56], animate: false, maxZoom: 17 });
+  }, [places, origin.lat, origin.lng, radiusM]);
 
   // hover / selection classes (pins and list stay in sync through the parent's state)
   useEffect(() => {

@@ -154,4 +154,10 @@
 .nb-marker.is-sel .nb-pin { transform: scale(1.34); }
 .nb-marker.is-sel .nb-pin-body { fill: var(--ui-primary); }
 .nb-rm .nb-pin { transition: none; }
+/* search radius ring + its distance tag (decorative; the header states the radius) */
+.nb-map .nb-ring { stroke: var(--ui-primary); stroke-width: 2.5px; stroke-opacity: 1; stroke-dasharray: 9 7; stroke-linecap: round; fill: var(--ui-primary); fill-opacity: .07; animation: nb-ring-in 400ms ease-out both; }
+.nb-ring-tag { overflow: visible; }
+.nb-ring-tag__t { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: 999px; background: var(--ui-inverse); color: var(--ui-on-inverse); font: 600 var(--ui-fs-xs)/var(--ui-lh-xs) var(--ui-font-mono); white-space: nowrap; box-shadow: var(--ui-shadow-1); animation: nb-ring-in 400ms ease-out both; }
+@keyframes nb-ring-in { from { opacity: 0; } }
+.nb-rm .nb-ring, .nb-rm .nb-ring-tag__t { animation: none; }
 .nb-rm .nb-marker.is-hot .nb-pin { transform: none; }

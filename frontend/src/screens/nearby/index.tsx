@@ -308,6 +308,8 @@ export default function NearbyScreen() {
       places={places}
       origin={origin}
       showOrigin={!ap.centre}
+      radiusM={r.m}
+      radiusLabel={r.label}
       selected={selected}
       hot={hot}
       onPick={(id) => pick(id, "map")}
