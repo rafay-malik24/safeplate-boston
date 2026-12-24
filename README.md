@@ -226,7 +226,7 @@ You need **Node.js 24+**, **Python 3.12+** and **Git**. No database server: D1 r
 
 1. **Install the code.**
    ```bash
-   git clone <repo-url> safeplate-boston
+   git clone https://github.com/rafay-malik24/safeplate-boston
    cd safeplate-boston
    npm install
    ```
