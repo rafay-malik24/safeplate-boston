@@ -5,7 +5,7 @@
  * Any other neighborhood measures distances and walk times from its `center` (the average position of its active
  * places, from the API), falling back to the demo point while the list loads or when a neighborhood has no centre.
  * "Your location" asks the device once through the data layer's useGeolocation (per request only: never stored or
- * logged, CLAUDE.md); a neighborhood choice lives in memory for this visit. Screens read it with useArea().
+ * logged); a neighborhood choice lives in memory for this visit. Screens read it with useArea().
  */
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";

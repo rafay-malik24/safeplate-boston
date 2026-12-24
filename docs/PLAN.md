@@ -35,8 +35,8 @@ its decision records (docs/decisions/), and a git commit. Rafay runs /clear betw
 
 ## Phase 1: repo, docs, design research, Style Lab
 - [x] git init, npm workspaces (shared, backend, frontend), .gitignore, .env.example, .nvmrc
-- [x] CLAUDE.md, docs/ARCHITECTURE.md, docs/SECURITY.md, docs/ACCESSIBILITY.md, docs/PLAN.md
-- [x] .claude/agents/design-researcher.md
+- [x] Project rules, docs/ARCHITECTURE.md, docs/SECURITY.md, docs/ACCESSIBILITY.md, docs/PLAN.md
+- [x] Design-research brief
 - [x] Design research via subagent → docs/DESIGN_RESEARCH.md (research/study.ts)
 - [x] docs/DECISIONS.md + ADR-001..004 (Accepted)
 - [x] README.md (teammate setup)
@@ -56,7 +56,7 @@ Rule changes logged in DECISIONS.md (GSAP/Three/Lenis/photography/Fontshare/perf
 built from its Effects catalog entry, traced and compared with the reference (≤ ~10 %), ≥ 2 revision
 passes incl. the anti-generic critique, axe + reduced-motion checks, committed.
 ### Setup
-- [x] Rule changes: CLAUDE.md, ARCHITECTURE 4.7 + 4.10, DECISIONS log
+- [x] Rule changes: project rules, ARCHITECTURE 4.7 + 4.10, DECISIONS log
 - [x] Deps: gsap 3.15.1 + @gsap/react, three 0.187; research: sharp, lighthouse
 - [x] Motion tracer + compare tool (research/trace.ts, compare.ts; validated on known ground truth)
 - [x] /fx lab, /fx/view/:id, /fx/composer, /fx/compose, /fx/palette/:id, /fx/type/:id; dev-only Reference vs ours
@@ -195,7 +195,7 @@ Rafay's review, 2026-12-03:
 - [x] Frontend: Continue with Google, demo sign-in on sample data, copy (account, privacy, terms)
 - [x] Worker tests (Vitest + local D1, 30 pass); Playwright suites updated; MySQL code removed from main
 - [x] Google Maps on Nearby (lazy, one map per visit, OSM fallback) + page CSP (_headers)
-- [x] Docs: DEPLOY, SECURITY, README, CLAUDE, ADR-014
+- [x] Docs: DEPLOY, SECURITY, README, project rules, ADR-014
 - [ ] Rafay: Workers Paid + subdomain; Google OAuth client; Maps key (referrer + API restriction, daily quota), Map ID; CF API token
 - [x] D1 `safeplate` created (ENAM) with schema + lookups
 - [ ] Import the data, set secrets, APP_ORIGIN + BILLING_DAY, deploy; check sign-in, the map and the guard's log line

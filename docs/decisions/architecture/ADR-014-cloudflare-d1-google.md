@@ -1,7 +1,7 @@
 # ADR-014: Cloudflare Workers + D1, Google sign-in, and guards against a surprise bill
 
 - Status: Accepted (2026-12-13). Supersedes ADR-001 (Fastify), ADR-009 (mysql2 pool) and ADR-010's passwords.
-- Deciders: Rafay (picks), Claude (design)
+- Deciders: Rafay
 
 ## Context
 The CS 3200 submission is done (frozen at tag `course-final`). Rafay wants real users, Google sign-in instead of
